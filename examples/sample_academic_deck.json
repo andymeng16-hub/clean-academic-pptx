@@ -145,10 +145,50 @@
         "title": "Dynamic Effects Of Carbon Pricing On Clean Patenting (Normalized To t = -1)",
         "xlabel": "Years Relative To Municipal Carbon Pricing Adoption",
         "ylabel": "Estimated ATT (95% Confidence Interval)",
-        "periods": [-4, -3, -2, -1, 0, 1, 2, 3, 4],
-        "estimates": [-0.012, 0.008, -0.005, 0.000, 0.032, 0.089, 0.134, 0.168, 0.181],
-        "ci_low": [-0.046, -0.025, -0.036, 0.000, -0.004, 0.044, 0.086, 0.114, 0.123],
-        "ci_high": [0.022, 0.041, 0.026, 0.000, 0.068, 0.134, 0.182, 0.222, 0.239],
+        "periods": [
+          -4,
+          -3,
+          -2,
+          -1,
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "estimates": [
+          -0.012,
+          0.008,
+          -0.005,
+          0.0,
+          0.032,
+          0.089,
+          0.134,
+          0.168,
+          0.181
+        ],
+        "ci_low": [
+          -0.046,
+          -0.025,
+          -0.036,
+          0.0,
+          -0.004,
+          0.044,
+          0.086,
+          0.114,
+          0.123
+        ],
+        "ci_high": [
+          0.022,
+          0.041,
+          0.026,
+          0.0,
+          0.068,
+          0.134,
+          0.182,
+          0.222,
+          0.239
+        ],
         "cutoff": -0.5,
         "cutoff_label": "Policy Adoption (t = 0)",
         "pretrend_p": 0.72,
@@ -192,17 +232,67 @@
           "(3) PPML Count",
           "(4) Donut DiD"
         ],
-        "alignments": ["left", "right", "right", "right", "right"],
-        "col_widths": [0.36, 0.16, 0.16, 0.16, 0.16],
-        "highlight_rows": [0],
+        "alignments": [
+          "left",
+          "right",
+          "right",
+          "right",
+          "right"
+        ],
+        "col_widths": [
+          0.36,
+          0.16,
+          0.16,
+          0.16,
+          0.16
+        ],
+        "highlight_rows": [
+          0
+        ],
         "summary_divider_before": 4,
         "rows": [
-          ["Carbon Pricing ATT", "0.136***", "0.129***", "0.148***", "0.141***"],
-          ["", "(0.024)", "(0.026)", "(0.029)", "(0.027)"],
-          ["Brown Patent Placebo", "-0.021", "-0.018", "-0.015", "-0.019"],
-          ["", "(0.019)", "(0.021)", "(0.022)", "(0.020)"],
-          ["Firm & Industry-Year FE", "Yes", "Yes", "Yes", "Yes"],
-          ["Observations", "48,600", "48,600", "48,600", "43,740"]
+          [
+            "Carbon Pricing ATT",
+            "0.136***",
+            "0.129***",
+            "0.148***",
+            "0.141***"
+          ],
+          [
+            "",
+            "(0.024)",
+            "(0.026)",
+            "(0.029)",
+            "(0.027)"
+          ],
+          [
+            "Brown Patent Placebo",
+            "-0.021",
+            "-0.018",
+            "-0.015",
+            "-0.019"
+          ],
+          [
+            "",
+            "(0.019)",
+            "(0.021)",
+            "(0.022)",
+            "(0.020)"
+          ],
+          [
+            "Firm & Industry-Year FE",
+            "Yes",
+            "Yes",
+            "Yes",
+            "Yes"
+          ],
+          [
+            "Observations",
+            "48,600",
+            "48,600",
+            "48,600",
+            "43,740"
+          ]
         ],
         "note": "Note. Municipal-clustered standard errors (142 clusters) appear in parentheses. Col. (3) estimates Poisson Pseudo-Maximum Likelihood for zero-inflated patent counts. Col. (4) excludes t = -1. * p < 0.10, ** p < 0.05, *** p < 0.01."
       },
@@ -279,7 +369,7 @@
       "right_title": "Paper And Replication",
       "meta_phrases": [
         "Lin Chen, Sample University",
-        "Contact: l.chen@sample-univ.edu",
+        "Contact: L.chen@sample-Univ.edu",
         "Replication Package: Open Archive",
         "Working Paper Draft: October 2026"
       ],

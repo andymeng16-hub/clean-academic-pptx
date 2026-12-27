@@ -1,4 +1,4 @@
-# `academic-editorial-ppt` (`v2.2.0`)
+# `academic-editorial-ppt` (`v2.3.0`)
 
 **Swiss 12×8 Editorial Grid, Academic Humanizer & Hard-Constraint PPTX Skill (EN / ZH)**
 
@@ -10,8 +10,8 @@ A self-contained, WorkBuddy- and low-reasoning-LLM-safe agent skill for **buildi
 
 | Rule | Mandate | Automated Gatekeeper |
 |---|---|---|
-| **01** | **Open Typography, Zero Cards** — Zero rounded rectangles, side-accent cards, repeated card grids, or floating shadows (including zero PowerPoint theme hairline shadows and open-typography Causal Loop Diagrams). | `build_academic_deck.py` + `audit_pptx_design.py` (`R01`) |
-| **02** | **Zero AI Slop, KPI Stacks & Line Cages** — Zero gradients, glow, glassmorphism, decorative geometry, capsules, emojis, icon spam, `>= 3` stacked KPI dashboards (`R02-AI-KPI-STACK`), or `> 6` divider hairlines on non-diagram slides (`R02-LINE-CLUTTER`). | `validate_deck_spec.py` + `audit_pptx_design.py` (`R02`) |
+| **01** | **Open Typography, Zero Cards, Zero Headers/Footers & Zero Shadows** — Zero rounded rectangles, side-accent cards, repeated card grids, top headers/running footers (keep **ONLY** bottom-left `source`/`Note.` and bottom-right slide page number; `R01-HEADER-CHROME`), or shadows on any graphic or Office theme (`ppt/theme/theme*.xml` stripped; `R01-SHADOW` + `R01-THEME-SHADOW`). | `build_academic_deck.py` + `audit_pptx_design.py` (`R01`) |
+| **02** | **Zero AI Slop, Title Underlines, KPI Stacks & Line Cages** — Zero gradients, glow, glassmorphism, decorative geometry, capsules, emojis, icon spam, horizontal rules beneath titles (`R02-TITLE-UNDERLINE`), `>= 3` stacked KPI dashboards (`R02-AI-KPI-STACK`), or `> 6` divider hairlines on non-diagram slides (`R02-LINE-CLUTTER`). | `validate_deck_spec.py` + `audit_pptx_design.py` (`R02`) |
 | **03** | **True 2D X+Y Swiss Grid + Overflow Guard** — Locks every module to integer `(C1..C12, R1..R8)` rails (`R03-GRID-X-OFF`, `R03-GRID-Y-OFF`), enforces `>= 9.5 pt` back-row readability (`R03-MIN-FONT`), zero overlaps, and mathematical text-overflow detection (`R03-TEXT-OVERFLOW`) for non-vision models. | `grid_engine.py` + `audit_pptx_design.py` (`R03`) |
 | **04** | **17 WCAG-Verified Palettes & `<= 2` Fonts** — 7 academic/consulting palettes (incl. `oxford_editorial`, `crimson_consulting`, `mauve_monograph`), 6 archival nature color cards (`backdrop_mode: "paper_grain"`), and 4 Impressionist tonal fashion cards (`70-25-5` + `chart_ramp`). | `design_tokens.py` + `backdrop_factory.py` (`R04`) |
 | **05** | **23 Independent Narrative Layouts & 22 Charts** — 12 academic layouts, 5 native-vector PM layouts (Gantt, WBS, CPM, RACI, Stage-Gate), 6 multi-panel/architecture/consulting matrix layouts + 22 publication-grade charts (ABS 4* econometrics, think-cell, Venn, open-typography CLD). | `build_academic_deck.py` + `chart_factory.py` (`R05`) |

@@ -9,7 +9,7 @@ description: >-
   when executed by fast or low-reasoning LLMs (e.g. WorkBuddy).
 license: MIT
 metadata:
-  version: "2.2.0"
+  version: "2.3.0"
   architecture: "Mode A (From Scratch) + Mode B (Existing PPTX Redesign: Alignment + Storyline ADD/DELETE/MERGE/SPLIT/REORDER Auditor) + WorkBuddy 5-Gate Pipeline (--pilot N + Citation Manifest) + True 2D X+Y 12x8 Swiss Grid + 23 Archetypes + 22 Charts (incl. Causal Loop Diagrams) + 17 WCAG Palettes + Anti-Metaphor & ST-06 Auditor (EN/ZH)"
   standards: "Swiss International Typographic Style, Editorial Design, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
 ---
@@ -20,7 +20,10 @@ metadata:
 
 Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
 
-1. **NEVER WRITE CUSTOM `python-pptx` CODE**: You are ONLY permitted to author a strict JSON spec (`deck.json`) and invoke the single bundled gatekeeper script below. Freehand PowerPoint generation is strictly forbidden.
+1. **NEVER WRITE CUSTOM `python-pptx` CODE & STRIP ALL CHROME / SHADOWS / TITLE LINES**:
+   - You are ONLY permitted to author `deck.json` and run the bundled gatekeeper below.
+   - **STRIP ALL HEADERS & FOOTERS FIRST**: Keep **ONLY** bottom-left `source` / `Note.` and bottom-right slide page number (`01`, `02`, ...) — zero top headers, zero header banners/logos, zero running footers (`R01-HEADER-CHROME`).
+   - **ZERO HORIZONTAL LINE UNDER TITLES** (`R02-TITLE-UNDERLINE`) and **ZERO SHADOWS ON ANY SHAPE, CONNECTOR, CHART, PICTURE, OR THEME** (`R01-SHADOW`, `R01-THEME-SHADOW`).
 2. **MANDATORY COMMANDS (MODE A FROM SCRATCH & MODE B EXISTING PPTX REDESIGN)**:
    ```bash
    # Mode B ONLY (when given an EXISTING .pptx): extract media/text + audit 2D alignment + diagnose Storyline ADD/DELETE/MERGE/SPLIT/REORDER FIRST!
@@ -50,8 +53,8 @@ Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
 
 | Rule | Hard Gate Enforced by `validate_deck_spec.py`, `audit_slide_text.py`, & `audit_pptx_design.py` |
 |---|---|
-| **R01 — Open Typography, Zero Cards** | Blocks rounded rectangles (`R01-ROUNDED`), left-accent stripes (`R01-ACCENT-CARD`), filled text boxes (`R01-TEXT-BOX-CARD`), repeated card grids (`R01-REPEATED-CARDS`), and drop shadows (`R01-SHADOW`). |
-| **R02 — Zero AI Slop, KPI Stacks, or Line Cages** | Blocks gradients (`R02-GRADIENT`), glow/blur (`R02-GLOW-EFFECT`), glassmorphism (`R02-GLASSMORPHISM`), decorative shapes (`R02-DECORATIVE-GEOM`), capsules (`R02-CAPSULE-TAG`), emojis (`R02-EMOJI`), icon clutter (`R02-ICON-SLOP`), **3+ stacked KPI numbers (`R02-AI-KPI-STACK`)**, and **>6 hairlines on non-diagram slides (`R02-LINE-CLUTTER`)**. |
+| **R01 — Open Typography, Zero Cards, Zero Headers, Zero Shadows** | Blocks rounded rectangles (`R01-ROUNDED`), left-accent stripes (`R01-ACCENT-CARD`), filled text boxes (`R01-TEXT-BOX-CARD`), repeated card grids (`R01-REPEATED-CARDS`), top header chrome/banners (`R01-HEADER-CHROME`, keep ONLY bottom `source` & page number), and ALL shadows (`R01-SHADOW`, `R01-THEME-SHADOW`). |
+| **R02 — Zero AI Slop, Title Underlines, KPI Stacks, or Line Cages** | Blocks gradients (`R02-GRADIENT`), glow/blur (`R02-GLOW-EFFECT`), glassmorphism (`R02-GLASSMORPHISM`), decorative shapes (`R02-DECORATIVE-GEOM`), capsules (`R02-CAPSULE-TAG`), emojis (`R02-EMOJI`), icon clutter (`R02-ICON-SLOP`), **horizontal rules below titles (`R02-TITLE-UNDERLINE`)**, **3+ stacked KPI numbers (`R02-AI-KPI-STACK`)**, and **>6 hairlines on non-diagram slides (`R02-LINE-CLUTTER`)**. |
 | **R03 — True 2D Swiss Grid + Overflow Guard** | Locks every block horizontally (`C1..C12`) AND vertically (`R1..R8`) (`R03-GRID-X-OFF`, `R03-GRID-Y-OFF`), blocks overlaps (`R03-OVERLAP`), enforces negative space (`>= 28%` content, `>= 45%` covers), and checks **mathematical text overflow (`R03-TEXT-OVERFLOW`)** so even non-vision models cannot clip text. |
 | **R04 — Restrained WCAG Visual System** | Locks 1 Primary + 1 Accent + Neutrals (`R04-COLOR-DRIFT`, `R04-CUSTOM-PALETTE-LOCKED`) and `<= 2` font families (`R04-FONT-LIMIT`). Supports `backdrop_mode: "paper_grain"` and `dark_canvas: true` on covers/dividers. |
 | **R05 — Independent Narrative Layouts** | Blocks consecutive duplicate layouts (`R05-CONSECUTIVE-DUP`), low deck diversity (`R05-LOW-DIVERSITY`), and the banned 3-column-card + bottom-banner cliché (`R05-CLICHE-3COL-BANNER`). |

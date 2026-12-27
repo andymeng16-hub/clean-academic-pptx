@@ -288,12 +288,20 @@ def audit_pptx(
                 AuditIssue("ERROR", "R02-GRADIENT", s_idx, "Gradient fill (a:gradFill) detected; flat solid paper/ink required.")
             )
 
-        # Shadows (R01)
+        # Shadows on slide shapes & inherited theme effectRef shadows on any shape/connector (R01)
         for shdw_tag in ("outerShdw", "innerShdw", "prstShdw"):
             if root.xpath(f".//a:{shdw_tag}", namespaces={"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}):
                 report.issues.append(
-                    AuditIssue("ERROR", "R01-SHADOW", s_idx, f"Floating drop shadow (a:{shdw_tag}) detected; flat editorial plane required.")
+                    AuditIssue("ERROR", "R01-SHADOW", s_idx, f"Floating drop shadow (a:{shdw_tag}) detected; zero shadows permitted on any graphic.")
                 )
+        for styled_el in root.xpath(".//p:sp | .//p:cxnSp | .//p:pic", namespaces={"p": "http://schemas.openxmlformats.org/presentationml/2006/main"}):
+            eff_refs = styled_el.xpath("./p:style/a:effectRef/@idx", namespaces={"p": "http://schemas.openxmlformats.org/presentationml/2006/main", "a": "http://schemas.openxmlformats.org/drawingml/2006/main"})
+            has_empty_eff = bool(styled_el.xpath("./p:spPr/a:effectLst[not(*)]", namespaces={"p": "http://schemas.openxmlformats.org/presentationml/2006/main", "a": "http://schemas.openxmlformats.org/drawingml/2006/main"}))
+            if eff_refs and str(eff_refs[0]) not in ("0", "") and not has_empty_eff:
+                report.issues.append(
+                    AuditIssue("ERROR", "R01-THEME-SHADOW", s_idx, f"Shape/connector inherits non-zero theme shadow effectRef idx='{eff_refs[0]}'; zero shadows permitted on any graphic.")
+                )
+                break
 
         # Glow / SoftEdge / Reflection / Blur (R02)
         for eff_tag in ("glow", "softEdge", "reflection", "blur"):
@@ -338,9 +346,18 @@ def audit_pptx(
             height = _emu_to_in(shape.height)
             rect = Rect(left, top, width, height, label=f"s{s_idx}_sh{sh_idx}")
 
-            # Connectors (structural hairlines) are counted for R02-LINE-CLUTTER enforcement
+            # Connectors (structural hairlines) are counted for R02-LINE-CLUTTER, R01-HEADER-CHROME, and R02-TITLE-UNDERLINE
             if shape.shape_type == MSO_SHAPE_TYPE.LINE:
                 line_count += 1
+                is_horiz = height <= 0.05 and width >= 0.40
+                if is_horiz and top < 0.72:
+                    report.issues.append(
+                        AuditIssue("ERROR", "R01-HEADER-CHROME", s_idx, f"Top header horizontal rule detected at y={top:.2f} in; remove all header rules and chrome.")
+                    )
+                elif is_horiz and 0.72 <= top <= 1.72 and layout_name not in ("gantt_roadmap", "wbs_hierarchy", "timeline_process"):
+                    report.issues.append(
+                        AuditIssue("ERROR", "R02-TITLE-UNDERLINE", s_idx, f"Horizontal rule directly beneath title detected at y={top:.2f} in; zero title underlines permitted.")
+                    )
                 continue
 
             # Pictures (exclude full-bleed archival paper texture backdrops from foreground overlap/coverage math)
@@ -436,7 +453,12 @@ def audit_pptx(
 
             # Collect text geometry & typography metrics
             if shape.has_text_frame and txt:
-                # Exclude folio/footer micro-chrome from content negative-space overlap math
+                # Flag any top header text chrome above content_top (keep ONLY bottom source + page number!)
+                if top < 0.68 and layout_name != "cover_editorial":
+                    report.issues.append(
+                        AuditIssue("ERROR", "R01-HEADER-CHROME", s_idx, f"Top header text '{txt[:30]}' at y={top:.2f} in; strip all headers/footers except bottom source and page number.")
+                    )
+                # Exclude bottom footer chrome (source + page number) from content negative-space overlap math
                 is_chrome = (top < grid.spec.header_rule_y) or (top >= grid.spec.footer_top - 0.06)
                 if not is_chrome:
                     content_rects.append(rect)

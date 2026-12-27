@@ -19,6 +19,7 @@ This extracts all text, tables, speaker notes, and genuine embedded figures (`ex
 ## Track 1 — Structural Alignment & Anti-Slop Re-Typesetting (对齐与视觉重构)
 
 Fix every structural defect reported in `extracted_deck.json`:
+0. **Strip ALL Headers, Non-Source Footers, Title Underlines & Shadows FIRST**: Immediately remove every top header banner, top kicker text, top header logo, running footer, horizontal line beneath any title (`R02-TITLE-UNDERLINE`), and all shape/connector/theme shadows (`R01-SHADOW`, `R01-THEME-SHADOW`). Preserve **ONLY** bottom-left `source` / `Note.` and bottom-right slide page number (`01`, `02`, ...).
 1. **True 2D X+Y Grid Realignment**: Snap every title, chart, table, and bullet rail to exact integer `(C1..C12, R1..R8)` cells (`R03-GRID-X-OFF`, `R03-GRID-Y-OFF`).
 2. **Strip AI Slop & Wireframe Cages**: Remove all rounded rectangles, side-accent stripes, shadows, gradients, decorative icons, >6 divider hairlines (`R02-LINE-CLUTTER`), and 3+ stacked KPI stat dumps (`R02-AI-KPI-STACK`).
 3. **Preserve Genuine Evidence**: Reuse authentic empirical figures saved under `extracted_media/` (or re-render raw data into palette-matched `chart_factory.py` plots / `booktabs` three-line tables) without altering a single number or citation.

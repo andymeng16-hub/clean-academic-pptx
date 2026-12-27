@@ -186,11 +186,56 @@ class EditorialDeckBuilder:
         self.prs = Presentation()
         self.prs.slide_width = Inches(self.grid.spec.slide_width)
         self.prs.slide_height = Inches(self.grid.spec.slide_height)
+        self._strip_theme_shadows()
         self.blank_layout = self.prs.slide_layouts[6]
         self._tmp_dir = Path(tempfile.mkdtemp(prefix="aeppt_assets_"))
         self._asset_counter = 0
         self.backdrop_mode = deck_spec.get("backdrop_mode", "solid")  # "solid" or "paper_grain"
         self._backdrop_cache: Dict[str, Path] = {}
+
+    def _strip_theme_shadows(self) -> None:
+        """
+        Eliminate ALL default Office theme shadow/3D effects inside ppt/theme/theme*.xml
+        (handling both raw Part theme1.xml and XmlPart notes-master theme2.xml) so
+        PowerPoint, Keynote, WPS, and Google Slides can NEVER apply inherited drop shadows
+        to any shape, connector, chart, picture, or table.
+        """
+        ns_a = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
+        for part in self.prs.part.package.iter_parts():
+            if "theme" in str(part.partname).lower() and str(part.partname).lower().endswith(".xml"):
+                try:
+                    xml_el = getattr(part, "_element", None)
+                    root = xml_el if xml_el is not None else etree.fromstring(part.blob)
+                    changed = False
+                    # Use local-name() / QName so lxml works cleanly on both BaseOxmlElement and raw _Element
+                    a_eff_lst = qn("a:effectLst")
+                    a_eff_style_lst = qn("a:effectStyleLst")
+                    a_scene3d = qn("a:scene3d")
+                    a_sp3d = qn("a:sp3d")
+                    a_obj_def = qn("a:objectDefaults")
+                    a_eff_ref = qn("a:effectRef")
+
+                    for esl in root.iter(a_eff_style_lst):
+                        for eff_lst in esl.iter(a_eff_lst):
+                            if len(eff_lst):
+                                for child in list(eff_lst):
+                                    eff_lst.remove(child)
+                                changed = True
+                        for tag in (a_scene3d, a_sp3d):
+                            for el in list(esl.iter(tag)):
+                                parent = el.getparent()
+                                if parent is not None:
+                                    parent.remove(el)
+                                    changed = True
+                    for obj_def in root.iter(a_obj_def):
+                        for eff_ref in obj_def.iter(a_eff_ref):
+                            if eff_ref.get("idx") != "0":
+                                eff_ref.set("idx", "0")
+                                changed = True
+                    if changed and xml_el is None:
+                        part._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+                except Exception:
+                    pass
 
     def _get_grain_backdrop(self, hex_color: str) -> Path:
         key = hex_color.upper()
@@ -563,56 +608,20 @@ class EditorialDeckBuilder:
         slide_data: Dict[str, Any],
         dark_mode: bool = False,
     ) -> None:
+        """
+        Minimal editorial chrome: ZERO top header text, ZERO top header rule, ZERO running footer.
+        Preserves ONLY bottom-left `source` / `Note.` and bottom-right slide page number.
+        """
         chrome_col = (self.vs.palette.dark_ink or self.vs.palette.paper) if dark_mode else self.vs.palette.muted
-        rule_col = (self.vs.palette.dark_accent or self.vs.palette.hairline) if dark_mode else self.vs.palette.hairline
 
-        kicker = (slide_data.get("kicker") or self.spec.get("short_title") or "").strip()
-        if kicker:
-            self._add_textbox(
-                slide,
-                self.grid.folio_left_rect(),
-                kicker.upper(),
-                font_family=self.vs.fonts.body,
-                font_size=TYPE_SCALE["kicker"],
-                bold=True,
-                color_hex=chrome_col,
-                align=PP_ALIGN.LEFT,
-                tracking=110,
-            )
-
-        folio_str = f"{slide_idx:02d}"
-        self._add_textbox(
-            slide,
-            self.grid.folio_right_rect(),
-            folio_str,
-            font_family=self.vs.fonts.body,
-            font_size=TYPE_SCALE["kicker"],
-            bold=False,
-            color_hex=chrome_col,
-            align=PP_ALIGN.RIGHT,
-            tracking=80,
-        )
-
-        # Clean full-grid 0.5pt editorial header hairline
-        self._add_hairline(
-            slide,
-            self.grid.col_left(1),
-            self.grid.spec.header_rule_y,
-            self.grid.col_right(12),
-            self.grid.spec.header_rule_y,
-            pt_width=0.5,
-            hex_color=rule_col,
-        )
-
-        # Optional crisp footer (ABS 4* self-contained Note. left, venue/short-title right)
+        # Bottom-left: source / Note. ONLY
         source_note = (slide_data.get("source") or "").strip()
-        running_footer = (self.spec.get("running_footer") or "").strip()
         if source_note:
             is_abs_note = source_note.startswith(("Note.", "Notes.", "注："))
             foot_rect = Rect(
                 self.grid.col_left(1),
                 self.grid.spec.footer_top - (0.04 if is_abs_note else 0.0),
-                self.grid.span_width(9 if is_abs_note else 8),
+                self.grid.span_width(10),
                 0.42 if is_abs_note else self.grid.spec.footer_height,
                 label="footer_left",
             )
@@ -626,16 +635,26 @@ class EditorialDeckBuilder:
                 align=PP_ALIGN.LEFT,
                 line_spacing=1.12,
             )
-        if running_footer:
-            self._add_textbox(
-                slide,
-                self.grid.footer_right_rect(),
-                running_footer,
-                font_family=self.vs.fonts.body,
-                font_size=TYPE_SCALE["footer"],
-                color_hex=chrome_col,
-                align=PP_ALIGN.RIGHT,
-            )
+
+        # Bottom-right: clean slide page number ONLY (zero running footer text)
+        folio_rect = Rect(
+            self.grid.col_left(11),
+            self.grid.spec.footer_top,
+            self.grid.span_width(2),
+            self.grid.spec.footer_height,
+            label="footer_page_num",
+        )
+        self._add_textbox(
+            slide,
+            folio_rect,
+            f"{slide_idx:02d}",
+            font_family=self.vs.fonts.body,
+            font_size=TYPE_SCALE["kicker"],
+            bold=False,
+            color_hex=chrome_col,
+            align=PP_ALIGN.RIGHT,
+            tracking=80,
+        )
 
     def _add_booktabs_table(self, slide, rect: Rect, table_spec: Dict[str, Any], compact: bool = False) -> None:
         headers: List[str] = table_spec["headers"]
@@ -798,19 +817,7 @@ class EditorialDeckBuilder:
             line_spacing=1.08,
         )
 
-        # Focal Accent short rule (1.15 in wide) — editorial punctuation, NOT a heavy bar
-        rule_y = self.grid.gutter_y(4) + 0.04
-        self._add_hairline(
-            slide,
-            self.grid.col_left(1),
-            rule_y,
-            self.grid.col_left(1) + 1.15,
-            rule_y,
-            pt_width=1.75,
-            hex_color=accent_hex,
-        )
-
-        # Capitalized Subtitle Phrase (Cols 1-7/8, Row 5-6)
+        # Capitalized Subtitle Phrase (Cols 1-7/8, Row 5-6) — zero horizontal underline beneath title
         if data.get("subtitle"):
             self._add_textbox(
                 slide,
@@ -822,19 +829,7 @@ class EditorialDeckBuilder:
                 line_spacing=1.25,
             )
 
-        # Bottom subtle structural hairline separating title from author metadata
-        meta_rule_y = self.grid.gutter_y(6) + 0.04
-        self._add_hairline(
-            slide,
-            self.grid.col_left(1),
-            meta_rule_y,
-            self.grid.col_right(rule_right_col),
-            meta_rule_y,
-            pt_width=0.5,
-            hex_color=hair_hex,
-        )
-
-        # Left lower rail: Author & Affiliation
+        # Left lower rail: Author & Affiliation (separated purely by whitespace — zero divider line)
         author_lines = data.get("meta_phrases") or []
         if author_lines:
             self._add_phrase_list(
@@ -948,19 +943,7 @@ class EditorialDeckBuilder:
             line_spacing=1.15,
         )
 
-        # Short focal Accent rule in left rail
-        ry = self.grid.gutter_y(4) + 0.02
-        self._add_hairline(
-            slide,
-            self.grid.col_left(1),
-            ry,
-            self.grid.col_left(1) + 0.90,
-            ry,
-            pt_width=1.5,
-            hex_color=self.vs.palette.accent,
-        )
-
-        # Optional concise metadata phrase(s) anchored low in left rail (leaving middle open space)
+        # Optional concise metadata phrase(s) anchored low in left rail (pure whitespace below title — zero underline)
         if data.get("meta_phrases"):
             self._add_phrase_list(
                 slide,
@@ -1159,10 +1142,9 @@ class EditorialDeckBuilder:
             valign=MSO_ANCHOR.MIDDLE,
         )
 
-        # Equation band (Cols 1-7, Rows 2-3): single subtle top anchor rule, zero boxed bottom rule
+        # Equation band (Cols 1-7, Rows 2-3): framed purely by whitespace (zero horizontal rule below title)
         eq_top = self.grid.row_top(2)
         eq_bot = self.grid.row_bottom(3)
-        self._add_hairline(slide, self.grid.col_left(1), eq_top, self.grid.col_right(7), eq_top, 0.9, self.vs.palette.primary)
 
         if data.get("equation_label"):
             self._add_textbox(
@@ -1271,8 +1253,7 @@ class EditorialDeckBuilder:
         top_y = self.grid.row_top(b_row)
         # Asymmetric 5 : 6 open split (Cols 1-5 vs Cols 7-12; Col 6 is open breath — zero vertical wall line)
 
-        # Left column header strictly on R[b_row], bullets strictly on R[b_row+1..8]
-        self._add_hairline(slide, self.grid.col_left(1), top_y, self.grid.col_right(5), top_y, 1.0, self.vs.palette.muted)
+        # Left column header strictly on R[b_row], bullets strictly on R[b_row+1..8] (zero horizontal lines below title)
         self._add_textbox(
             slide,
             self.grid.cell(1, 5, b_row, 1),
@@ -1292,7 +1273,6 @@ class EditorialDeckBuilder:
         )
 
         # Right focal column header strictly on R[b_row], bullets strictly on R[b_row+1..8]
-        self._add_hairline(slide, self.grid.col_left(7), top_y, self.grid.col_right(12), top_y, 1.5, self.vs.palette.accent)
         self._add_textbox(
             slide,
             self.grid.cell(7, 6, b_row, 1),
@@ -1300,7 +1280,7 @@ class EditorialDeckBuilder:
             font_family=self.vs.fonts.body,
             font_size=TYPE_SCALE["column_header"],
             bold=True,
-            color_hex=self.vs.palette.primary,
+            color_hex=self.vs.palette.accent,
             valign=MSO_ANCHOR.MIDDLE,
         )
         self._add_beamer_bullets(
@@ -1347,16 +1327,17 @@ class EditorialDeckBuilder:
         }[n]
 
         for idx, (row, (r_start, r_span)) in enumerate(zip(rows[:n], band_map)):
-            rule_y = self.grid.row_top(r_start) if idx == 0 else self.grid.gutter_y(r_start - 1)
-            self._add_hairline(
-                slide,
-                self.grid.col_left(1),
-                rule_y,
-                self.grid.col_right(12),
-                rule_y,
-                pt_width=1.0 if idx == 0 else 0.5,
-                hex_color=self.vs.palette.primary if idx == 0 else self.vs.palette.hairline,
-            )
+            if idx > 0:
+                rule_y = self.grid.gutter_y(r_start - 1)
+                self._add_hairline(
+                    slide,
+                    self.grid.col_left(1),
+                    rule_y,
+                    self.grid.col_right(12),
+                    rule_y,
+                    pt_width=0.5,
+                    hex_color=self.vs.palette.hairline,
+                )
 
             index_str = str(row.get("index", f"{idx + 1:02d}"))
             self._add_textbox(
@@ -1416,16 +1397,7 @@ class EditorialDeckBuilder:
         n_m = max(1, min(2, len(metrics)))
         m_bands = {1: [(3, 6)], 2: [(3, 3), (6, 3)]}[n_m]
 
-        # Single understated short accent anchor above the focal pull-stat (zero vertical wall or horizontal separator lines)
-        self._add_hairline(
-            slide,
-            self.grid.col_left(1),
-            self.grid.gutter_y(2),
-            self.grid.col_left(1) + 0.90,
-            self.grid.gutter_y(2),
-            1.5,
-            self.vs.palette.accent,
-        )
+        # Pure open typography for hero metric (zero horizontal line below title, zero divider lines)
 
         for idx, (m, (r_start, r_span)) in enumerate(zip(metrics[:n_m], m_bands)):
             self._add_textbox(
@@ -1609,11 +1581,7 @@ class EditorialDeckBuilder:
             line_spacing=1.1,
         )
 
-        rule_y = self.grid.gutter_y(2) + 0.04
-        self._add_hairline(
-            slide, self.grid.col_left(1), rule_y, self.grid.col_left(1) + 1.0, rule_y, 1.75, self.vs.palette.accent
-        )
-
+        # Open typography takeaways directly below title (zero horizontal underline below title)
         self._add_beamer_bullets(
             slide,
             self.grid.cell(1, 7, 3, 6),
@@ -2265,7 +2233,6 @@ class EditorialDeckBuilder:
         bot_y = self.grid.row_bottom(8)
 
         if variant == "rail_plus_panels":
-            self._add_hairline(slide, self.grid.col_left(1), top_y, self.grid.col_right(4), top_y, 1.2, self.vs.palette.accent)
             if data.get("left_title"):
                 self._add_textbox(
                     slide,
@@ -2315,9 +2282,6 @@ class EditorialDeckBuilder:
         elif variant == "columns_3":
             spans = [(1, 4), (5, 4), (9, 4)]
             for idx, (panel, (cs, sp)) in enumerate(zip(panels[:3], spans)):
-                pl = self.grid.col_left(cs)
-                pw = self.grid.span_width(sp)
-                self._add_hairline(slide, pl, top_y, pl + pw, top_y, 1.4 if panel.get("focal") else 0.75, self.vs.palette.accent if panel.get("focal") else self.vs.palette.hairline)
                 self._add_textbox(
                     slide,
                     self.grid.cell(cs, sp, b_row, 1),
@@ -2341,12 +2305,9 @@ class EditorialDeckBuilder:
                     pic = slide.shapes.add_picture(str(fpath), Inches(frect.left), Inches(frect.top), width=Inches(frect.width), height=Inches(frect.height))
                     _disable_shadow(pic)
         else:
-            # columns_2: C1-6 | C7-12, Panel Header R[b_row], Chart R[b_row+1..6], Bullets R7..R8 (zero vertical wall line)
+            # columns_2: C1-6 | C7-12, Panel Header R[b_row], Chart R[b_row+1..6], Bullets R7..R8 (zero lines under title)
             spans = [(1, 6), (7, 6)]
             for idx, (panel, (cs, sp)) in enumerate(zip(panels[:2], spans)):
-                pl = self.grid.col_left(cs)
-                pw = self.grid.span_width(sp)
-                self._add_hairline(slide, pl, top_y, pl + pw, top_y, 1.4 if panel.get("focal") else 0.75, self.vs.palette.accent if panel.get("focal") else self.vs.palette.hairline)
                 self._add_textbox(
                     slide,
                     self.grid.cell(cs, sp, b_row, 1),
@@ -2406,15 +2367,6 @@ class EditorialDeckBuilder:
                     color_hex=self.vs.palette.primary,
                     valign=MSO_ANCHOR.BOTTOM,
                 )
-            self._add_hairline(
-                slide,
-                self.grid.col_left(1),
-                self.grid.gutter_y(2),
-                self.grid.col_left(1) + 0.90,
-                self.grid.gutter_y(2),
-                1.4,
-                self.vs.palette.accent,
-            )
             self._add_beamer_bullets(
                 slide,
                 self.grid.cell(1, 3, 3, 6),
@@ -2621,14 +2573,10 @@ class EditorialDeckBuilder:
                 valign=MSO_ANCHOR.BOTTOM,
             )
 
-        # Top Context Tier: 3 MECE pillars locked strictly to C1-4 | C5-8 | C9-12 on R2-R4
+        # Top Context Tier: 3 MECE pillars locked strictly to C1-4 | C5-8 | C9-12 on R2-R4 (zero horizontal lines below title)
         top_cols = data.get("top_columns") or []
         col_spans = [(1, 4), (5, 4), (9, 4)]
-        top_rule_y = self.grid.row_top(2)
         for col_item, (cs, sp) in zip(top_cols[:3], col_spans):
-            cl = self.grid.col_left(cs)
-            cw = self.grid.span_width(sp)
-            self._add_hairline(slide, cl, top_rule_y, cl + cw, top_rule_y, 0.9, self.vs.palette.primary)
             self._add_textbox(
                 slide,
                 self.grid.cell(cs, sp, 2, 1),
@@ -2938,15 +2886,6 @@ class EditorialDeckBuilder:
                 color_hex=self.vs.palette.accent,
                 valign=MSO_ANCHOR.BOTTOM,
             )
-        self._add_hairline(
-            slide,
-            self.grid.col_left(9),
-            self.grid.row_top(3),
-            self.grid.col_right(12),
-            self.grid.row_top(3),
-            1.5,
-            self.vs.palette.accent,
-        )
 
         has_rb = bool(data.get("right_bottom_bullets") or data.get("right_bottom_title"))
         top_r_span = 2 if has_rb else 6
@@ -3023,6 +2962,8 @@ class EditorialDeckBuilder:
             slide = self._new_slide(layout_name, idx, total, sdata)
             dispatch[layout_name](slide, sdata)
 
+        # Strip shadows across ALL themes (including lazily initialized notes-master theme2.xml) right before save
+        self._strip_theme_shadows()
         output_path.parent.mkdir(parents=True, exist_ok=True)
         self.prs.save(str(output_path))
         return output_path

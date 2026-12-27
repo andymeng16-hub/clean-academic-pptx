@@ -126,6 +126,8 @@ class SlideExtract:
     extracted_images: List[str] = field(default_factory=list)
     paragraphs: List[str] = field(default_factory=list)
     tables: List[List[List[str]]] = field(default_factory=list)
+    extracted_source: str = ""
+    stripped_chrome: List[str] = field(default_factory=list)
     speaker_notes: str = ""
     audit_codes: List[str] = field(default_factory=list)
     recommended_action: str = "KEEP_AND_REALIGN"
@@ -199,14 +201,21 @@ def ingest_and_audit_pptx(
         paragraphs: List[str] = []
         tables: List[List[List[str]]] = []
         extracted_images: List[str] = []
+        source_lines: List[str] = []
+        stripped_chrome: List[str] = []
         img_counter = 0
         has_big_numeral = False
 
         for shape in slide.shapes:
             if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
+                top_in = float(shape.top or 0) / EMU_PER_INCH
                 w_in = float(shape.width or 0) / EMU_PER_INCH
                 h_in = float(shape.height or 0) / EMU_PER_INCH
-                # Skip tiny icon slop (< 0.6 in) & full-canvas background textures (> 12.8 in)
+                # Mandatory Rule 0: strip small header/footer logos/banners on top or bottom chrome rails
+                if (top_in < 0.68 or top_in > 6.80) and h_in < 0.72:
+                    stripped_chrome.append(f"Header/footer logo image ({w_in:.2f}x{h_in:.2f} in at y={top_in:.2f} in)")
+                    continue
+                # Skip tiny icon slop (< 0.75 in) & full-canvas background textures (> 12.8 in)
                 if max(w_in, h_in) >= 0.75 and not (w_in >= 12.8 and h_in >= 7.0):
                     img_counter += 1
                     try:
@@ -236,10 +245,16 @@ def ingest_and_audit_pptx(
                     max_pt = max((r.font.size.pt for r in p.runs if r.font.size is not None), default=12.0)
                     if max_pt >= 60.0 and re.match(r"^\d{1,2}$", txt):
                         has_big_numeral = True
-                    # Ignore micro footer/page numbers at top/bottom edges
-                    if top_in < 0.55 and len(txt) <= 12:
+                    # Mandatory Rule 0: strip ALL top headers (keep ONLY body content, bottom source/Note., and page number)
+                    if top_in < 0.68 and not (s_idx == 1 and max_pt >= 18.0):
+                        stripped_chrome.append(f"Top header: {txt[:50]}")
                         continue
-                    if top_in > 6.95 and max_pt <= 10.0:
+                    # Bottom footer band: preserve ONLY Source/Note. citations; strip running footers, dates, logos, org banners
+                    if top_in > 6.80:
+                        if re.match(r"^(?:source|sources|note|notes|data\s+source|来源|注|资料来源|数据来源)\s*[:：.]", txt, re.I):
+                            source_lines.append(txt)
+                        elif not re.match(r"^\d{1,3}(?:\s*/\s*\d{1,3})?$", txt):
+                            stripped_chrome.append(f"Running footer: {txt[:50]}")
                         continue
                     # Exclude pure numeric/KPI callouts (e.g., "02", "+14.6%") from slide title candidates
                     is_numeric_badge = bool(re.match(r"^[+-]?\d+(?:[.,]\d+)?%?$|^p\s*[<=>]", txt, re.I)) and len(txt) <= 12
@@ -279,6 +294,8 @@ def ingest_and_audit_pptx(
             extracted_images=extracted_images,
             paragraphs=body_paras,
             tables=tables,
+            extracted_source=" ".join(source_lines).strip(),
+            stripped_chrome=stripped_chrome,
             speaker_notes=notes_txt,
             audit_codes=slide_codes,
             suggested_archetype=SUGGESTED_ARCHETYPE_BY_ROLE.get(role, "thesis_asymmetric_split"),
@@ -451,6 +468,7 @@ def ingest_and_audit_pptx(
         "",
         f"- **Mode**: `{mode}` | **Input Slides**: `{total_slides}` | **Existing Design Violations**: `{design_report.error_count}` error(s), `{design_report.warn_count}` warning(s)",
         f"- **Detected Fonts**: `{design_report.metrics.get('font_families', [])}` | **Avg Negative Space**: `{design_report.metrics.get('avg_negative_space_pct', 0)}%`",
+        "- **Mandatory Cleanup Rule 0**: Strip ALL top headers, header banners, header logos, running footers, title-underline rules, and shape/theme shadows on every slide — preserve **ONLY** bottom-left `source` / `Note.` and bottom-right slide page number.",
         "",
         "## 1. Storyline Add / Delete / Merge / Split / Reorder Recommendations",
         "",

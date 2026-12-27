@@ -201,6 +201,15 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             self.assertTrue(audit.passed, audit_pptx_design.format_audit_report(audit))
             self.assertEqual(audit.warn_count, 0, audit_pptx_design.format_audit_report(audit))
             self.assertEqual(audit.metrics["slides"], 9)
+            # Verify ALL ppt/theme/theme*.xml parts (incl. notes-master theme2.xml) contain ZERO shadow definitions!
+            import zipfile
+            with zipfile.ZipFile(out_pptx, "r") as zf:
+                theme_files = [n for n in zf.namelist() if "theme" in n.lower() and n.endswith(".xml")]
+                self.assertGreaterEqual(len(theme_files), 1)
+                for name in theme_files:
+                    xml_txt = zf.read(name).decode("utf-8", errors="ignore")
+                    for bad_shdw in ("outerShdw", "innerShdw", "prstShdw"):
+                        self.assertNotIn(bad_shdw, xml_txt, f"Residual theme shadow {bad_shdw} in {name}")
             slides_png, sheet_png = render_preview.render_with_pillow(out_pptx, td_path / "prev", width_px=800, grid_overlay=True)
             self.assertEqual(len(slides_png), 9)
             self.assertTrue(sheet_png.exists())
@@ -366,7 +375,14 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             r.font.name = "Verdana"
             r.font.size = Pt(14)
 
-            # Inject 3 stacked oversized KPI dashboard callouts + 8 excessive wireframe hairlines
+            # Inject banned top header chrome text + top header rule (y=0.58)
+            hdr = slide.shapes.add_textbox(Inches(0.67), Inches(0.24), Inches(6.0), Inches(0.32))
+            hr = hdr.text_frame.paragraphs[0].add_run()
+            hr.text = "01 BANNED HEADER BANNER"
+            hr.font.name = "Helvetica Neue"
+            hr.font.size = Pt(10)
+
+            # Inject 3 stacked oversized KPI dashboard callouts + 8 excessive wireframe hairlines (incl. title underline at y=1.0, 1.4)
             for k_idx, val in enumerate(("48,600", "+14.6%", "0.72")):
                 ktb = slide.shapes.add_textbox(Inches(0.8), Inches(4.8 + k_idx * 0.5), Inches(2.0), Inches(0.4))
                 kr = ktb.text_frame.paragraphs[0].add_run()
@@ -388,8 +404,11 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             for req in (
                 "R01-ROUNDED",
                 "R01-SHADOW",
+                "R01-THEME-SHADOW",
+                "R01-HEADER-CHROME",
                 "R01-ACCENT-CARD",
                 "R02-GRADIENT",
+                "R02-TITLE-UNDERLINE",
                 "R02-AI-KPI-STACK",
                 "R02-LINE-CLUTTER",
                 "R04-COLOR-DRIFT",
@@ -537,13 +556,19 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
         add_slide("Carbon Pricing And Corporate Patenting", "Author Name\nSample University")
         # 2. Redundant Agenda fluff on short deck -> DELETE
         add_slide("Agenda", "Introduction\nMethod\nResults\nConclusion")
-        # 3. Main Results placed BEFORE Identification -> REORDER + rounded card + off-grid X
-        add_slide(
+        # 3. Main Results placed BEFORE Identification -> REORDER + rounded card + off-grid X + banned header/footer chrome
+        s3 = add_slide(
             "Main Results: Dynamic Treatment Effects On Clean Patenting",
             "Regulated firms increase clean patent applications by 14.6 percent over four post-adoption years across treated cities.\nStandard errors cluster at the municipal level across 142 sample cities.",
             left_in=1.15,
             add_card=True,
         )
+        h3 = s3.shapes.add_textbox(Inches(0.67), Inches(0.22), Inches(6.0), Inches(0.30))
+        h3.text_frame.paragraphs[0].add_run().text = "SEMINAR RUNNING HEADER"
+        f3_org = s3.shapes.add_textbox(Inches(8.5), Inches(6.95), Inches(4.0), Inches(0.30))
+        f3_org.text_frame.paragraphs[0].add_run().text = "Sample University Running Footer"
+        f3_src = s3.shapes.add_textbox(Inches(0.67), Inches(6.95), Inches(7.0), Inches(0.30))
+        f3_src.text_frame.paragraphs[0].add_run().text = "Source: Municipal Patent Registry, 2013 to 2023."
         # 4. Overloaded Identification slide AFTER Results -> SPLIT + REORDER
         overloaded_body = "\n".join(
             [
@@ -572,10 +597,17 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             actions = {a["action"] for a in payload["storyline_actions"]}
             for expected_action in ("DELETE", "SPLIT", "MERGE", "REORDER", "ADD"):
                 self.assertIn(expected_action, actions, f"Missing {expected_action} in {payload['storyline_actions']}")
-            # Verify alignment & card defects were also captured
-            s3_codes = payload["slides"][2]["audit_codes"]
+            # Verify alignment, card, chrome stripping, and source preservation
+            s3_data = payload["slides"][2]
+            s3_codes = s3_data["audit_codes"]
             self.assertIn("R01-ROUNDED", s3_codes)
             self.assertIn("R03-GRID-X-OFF", s3_codes)
+            self.assertIn("R01-HEADER-CHROME", s3_codes)
+            self.assertEqual(s3_data["extracted_source"], "Source: Municipal Patent Registry, 2013 to 2023.")
+            self.assertTrue(any("Top header" in x for x in s3_data["stripped_chrome"]))
+            self.assertTrue(any("Running footer" in x for x in s3_data["stripped_chrome"]))
+            self.assertNotIn("SEMINAR RUNNING HEADER", s3_data["paragraphs"])
+            self.assertNotIn("Sample University Running Footer", s3_data["paragraphs"])
 
 
 if __name__ == "__main__":
