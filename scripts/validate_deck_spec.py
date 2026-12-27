@@ -494,6 +494,16 @@ def validate_deck_spec(
                 )
 
         layout = slide.get("layout")
+        if slide.get("subtitle") and layout != "cover_editorial":
+            report.issues.append(
+                ValidationIssue(
+                    "ERROR",
+                    "R05-CONTENT-SUBTITLE",
+                    f"{sloc}.subtitle",
+                    f"Subtitles are disallowed on '{layout}' slides; keep ONE crisp slide title only.",
+                    "Delete `subtitle` on content/section slides (only `cover_editorial` may carry a cover subtitle).",
+                )
+            )
         if layout not in VALID_LAYOUTS:
             report.issues.append(
                 ValidationIssue(

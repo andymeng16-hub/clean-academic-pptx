@@ -372,7 +372,7 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                     "title": "Four-Stage Identification And Donut Protocol",
                     "milestones": [
                         {"period": "2013-2015", "title": "Pre-Policy Baseline", "text": "Match treated and never-treated firms on pre-2015 patent stock and assets."},
-                        {"period": "t = -1", "title": "Donut Exclusion Window", "focal": True, "text": "Drop the legislative announcement year to eliminate anticipation bias."},
+                        {"period": "t = -1", "title": "Donut Exclusion Window", "focal": True, "text": "Drop legislative announcement year to remove anticipation bias."},
                         {"period": "2016-2020", "title": "Staggered Cohort Entry", "text": "Estimate cohort-specific group-time ATT across four municipal waves."},
                         {"period": "2021-2023", "title": "Dynamic Horizon Check", "text": "Track four-year citation quality and survival persistence across cohorts."},
                     ],
@@ -464,7 +464,7 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
     def test_workbuddy_low_token_hard_constraints_and_quarantine(self) -> None:
         import subprocess
 
-        # 1. Schema validator rejects hallucinated AI keys, invalid enums, custom_palette, and budget overflows
+        # 1. Schema validator rejects hallucinated AI keys, invalid enums, custom_palette, content subtitles, and budget overflows
         bad_spec = {
             "palette": "rainbow_neon",
             "custom_palette": {"primary": "#FF00FF"},
@@ -472,6 +472,7 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                 {
                     "layout": "thesis_asymmetric_split",
                     "title": "A Very Long Wordy Title That Deliberately Exceeds Every Single Allowed Character Budget On The First Row Grid Band",
+                    "subtitle": "Disallowed Content Subtitle",
                     "cards": [{"title": "Slop"}],
                     "bg_color": "#123456",
                     "bullets": [
@@ -491,7 +492,7 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
         }
         v_rep = validate_deck_spec.validate_deck_spec(bad_spec)
         v_codes = {i.code for i in v_rep.issues}
-        for req in ("SCHEMA-UNKNOWN-KEY", "SCHEMA-ENUM", "R04-CUSTOM-PALETTE-LOCKED", "BUDGET-TITLE-LEN", "BUDGET-BULLET-COUNT", "R05-CONSECUTIVE-DUP"):
+        for req in ("SCHEMA-UNKNOWN-KEY", "SCHEMA-ENUM", "R04-CUSTOM-PALETTE-LOCKED", "R05-CONTENT-SUBTITLE", "BUDGET-TITLE-LEN", "BUDGET-BULLET-COUNT", "R05-CONSECUTIVE-DUP"):
             self.assertIn(req, v_codes)
 
         # 2. Safe auto-normalizer repairs capitalization, leading zeros, kicker slashes, and metadata pipes

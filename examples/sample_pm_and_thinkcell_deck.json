@@ -175,7 +175,7 @@
       "takeaways": [
         {
           "lead_in": "Critical Constraint",
-          "text": "Critical activities A1, A2, A4, and A6 hold 0.00 weeks of total float, so any delay in entity matching shifts manuscript freeze directly."
+          "text": "Critical activities A1, A2, A4, and A6 hold 0.00 weeks of float, so any linkage slip delays manuscript freeze."
         },
         {
           "lead_in": "Resource Buffering",
@@ -204,7 +204,7 @@
       "bullets": [
         {
           "lead_in": "Constrained Null",
-          "text": "Bottom-tercile liquidity firms exhibit a +0.02 gap (p = 0.58), indistinguishable from zero."
+          "text": "Bottom-tercile liquidity firms show a +0.02 gap (p = 0.58), statistically indistinguishable from baseline."
         },
         {
           "lead_in": "Liquid Expansion",

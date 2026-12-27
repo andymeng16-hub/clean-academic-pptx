@@ -60,8 +60,7 @@
       "dark_canvas": true,
       "kicker": "Section Transition",
       "section_number": "02",
-      "title": "Curvilinear Functional Form And Identification Bounds",
-      "subtitle": "Testing Haans Et Al. (2016) Turning Points And Multi-Estimator Stability"
+      "title": "Curvilinear Functional Form And Identification Bounds"
     },
     {
       "layout": "multi_panel_charts",

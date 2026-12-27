@@ -226,6 +226,60 @@ def _estimate_textframe_height_in(tf, box_w_in: float) -> float:
     return mt_in + mb_in + max(0.0, total_pt - last_after_pt) / 72.0
 
 
+def _detect_orphan_line(txt: str, box_w_in: float, mar_l_in: float, font_pt: float) -> Optional[str]:
+    """
+    Simulate greedy proportional word-wrap to detect typographic orphan/widow final lines
+    (a lone short word like 'crowd.' or 1-2 CJK chars stranded alone on the last line).
+    Returns the stranded tail string if detected, else None.
+    """
+    avail_pt = max(36.0, (box_w_in - mar_l_in) * 72.0)
+    clean = " ".join(txt.split())
+    if not clean or box_w_in < 2.2:
+        return None
+    has_cjk = any("\u4e00" <= ch <= "\u9fff" for ch in clean)
+
+    def _str_w(s: str) -> float:
+        return sum((1.00 if "\u4e00" <= ch <= "\u9fff" else 0.50) * font_pt for ch in s)
+
+    if _str_w(clean) <= avail_pt:
+        return None  # Fits on 1 line
+
+    if not has_cjk:
+        words = clean.split(" ")
+        lines: List[List[str]] = [[]]
+        cur_w = 0.0
+        sp_w = 0.28 * font_pt
+        for w in words:
+            ww = _str_w(w)
+            if lines[-1] and (cur_w + sp_w + ww) > avail_pt:
+                lines.append([w])
+                cur_w = ww
+            else:
+                cur_w = (cur_w + sp_w + ww) if lines[-1] else ww
+                lines[-1].append(w)
+        if len(lines) >= 2 and len(lines[-1]) == 1:
+            orphan = lines[-1][0]
+            if len(orphan) <= 10 and _str_w(orphan) < avail_pt * 0.22:
+                return orphan
+    else:
+        # CJK character-wise greedy wrap
+        lines_s: List[str] = [""]
+        cur_w = 0.0
+        for ch in clean:
+            cw = (1.00 if "\u4e00" <= ch <= "\u9fff" else 0.50) * font_pt
+            if lines_s[-1] and (cur_w + cw) > avail_pt:
+                lines_s.append(ch)
+                cur_w = cw
+            else:
+                lines_s[-1] += ch
+                cur_w += cw
+        if len(lines_s) >= 2:
+            tail = lines_s[-1].strip("。，、；：. ")
+            if 1 <= len(tail) <= 2 and _str_w(lines_s[-1]) < avail_pt * 0.16:
+                return lines_s[-1].strip()
+    return None
+
+
 def _shape_preset(sp_elem) -> Optional[str]:
     sp_pr = sp_elem.find(qn("p:spPr"))
     if sp_pr is None:
@@ -539,6 +593,21 @@ def audit_pptx(
                                 f"Main bullet font size ({p_max_pt:.1f} pt < {err_floor:.1f} pt) fails international back-row projection readability floor.",
                             )
                         )
+
+                    # Typographic widow/orphan word detection on body prose (e.g. lone 'crowd.' on line 3)
+                    is_note_p = ptxt.startswith(("Note.", "Notes.", "注：", "注:", "数据来源：", "Source:", "图 ", "表 "))
+                    if not is_chrome and not is_note_p and 12.0 <= p_max_pt <= 17.5 and layout_name not in ("cover_editorial", "section_monolith"):
+                        mar_l_in = _emu_to_in(int(ppr_el.get("marL"))) if (ppr_el is not None and ppr_el.get("marL")) else 0.0
+                        orphan_tok = _detect_orphan_line(ptxt, width, mar_l_in, p_max_pt)
+                        if orphan_tok:
+                            report.issues.append(
+                                AuditIssue(
+                                    "WARN",
+                                    "R03-ORPHAN-LINE",
+                                    s_idx,
+                                    f"Typographic orphan word '{orphan_tok}' stranded alone on final line of '{ptxt[:44]}'; trim 1 filler word (e.g. an unnecessary 'the') to pull cleanly onto N-1 balanced lines.",
+                                )
+                            )
 
                     if spec is None and not is_chrome:
                         # Strip structural bold Beamer lead_in run (e.g., "Pre-Trend Diagnostic: ") so body prose is audited cleanly

@@ -1005,16 +1005,6 @@ class EditorialDeckBuilder:
                 font_size=TYPE_SCALE["body_l1"],
                 space_after_pt=10.0,
             )
-        elif data.get("subtitle"):
-            self._add_textbox(
-                slide,
-                self.grid.cell(5, t_span, 5, 2),
-                data["subtitle"],
-                font_family=self.vs.fonts.body,
-                font_size=17.0,
-                color_hex=sub_hex,
-                line_spacing=1.25,
-            )
 
     def _render_thesis_asymmetric_split(self, slide, data: Dict[str, Any]) -> None:
         # Left editorial thesis rail (Cols 1-4)
@@ -1076,56 +1066,24 @@ class EditorialDeckBuilder:
     def _render_empirical_figure_dominant(self, slide, data: Dict[str, Any]) -> None:
         mirror = bool(data.get("mirror", False))
         title_text = data["title"]
-        subtitle_text = (data.get("subtitle") or "").strip()
         w_len = sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text)
 
-        if subtitle_text:
-            # PwC Strategy& header grammar: Action Title + Bold Accent Subtitle flush left on C1 (R1..R2), ZERO underline!
-            t_rows = 2
-            b_row = 3
-            b_span = 6
-            t_sz = 23.0 if w_len > 54 else 25.0
-            self._add_rich_cell_textbox(
-                slide,
-                self.grid.cell(1, 12, 1, 2),
-                [
-                    {
-                        "text": title_text,
-                        "font_family": self.vs.fonts.display,
-                        "font_size": t_sz,
-                        "bold": True,
-                        "color_hex": self.vs.palette.primary,
-                        "space_after": 4.0,
-                        "line_spacing": 1.08,
-                    },
-                    {
-                        "text": subtitle_text,
-                        "font_family": self.vs.fonts.body,
-                        "font_size": 13.8,
-                        "bold": True,
-                        "color_hex": self.vs.palette.accent,
-                        "space_after": 0.0,
-                        "line_spacing": 1.12,
-                    },
-                ],
-                valign=MSO_ANCHOR.TOP,
-            )
-        else:
-            t_rows = self._title_row_span(title_text, 10, 26.0)
-            b_row = 1 + t_rows
-            b_span = 9 - b_row
-            t_sz = 23.0 if (t_rows == 1 and w_len > 46) else 26.0
-            self._add_textbox(
-                slide,
-                self.grid.cell(1, 10, 1, t_rows),
-                title_text,
-                font_family=self.vs.fonts.display,
-                font_size=t_sz,
-                bold=True,
-                color_hex=self.vs.palette.primary,
-                line_spacing=1.08,
-                valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
-            )
+        # Single crisp slide title spanning full C1..C12 (zero content-slide subtitle, zero wasted C11..C12!)
+        t_rows = self._title_row_span(title_text, 12, 26.0)
+        b_row = 1 + t_rows
+        b_span = 9 - b_row
+        t_sz = 23.5 if (t_rows == 1 and w_len > 52) else 26.0
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 12, 1, t_rows),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=t_sz,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+            valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
+        )
 
         has_side_rail = bool(data.get("side_blocks") or data.get("bullets") or data.get("kpi_value"))
         if not has_side_rail:
@@ -1153,12 +1111,12 @@ class EditorialDeckBuilder:
         if not has_side_rail:
             return
 
-        # Structured open-typography side blocks — EXACT top/bottom envelope lock with fig_rect!
+        # Structured open-typography side blocks — equal 2-row rhythm locked to fig_rect top (R2/R4/R6 or R3/R5/R7)!
         side_blocks: List[Dict[str, Any]] = data.get("side_blocks") or []
         if side_blocks:
             n_b = max(1, min(3, len(side_blocks)))
             if b_row == 2:
-                blk_bands = {1: [(2, 7)], 2: [(2, 3), (5, 4)], 3: [(2, 2), (4, 2), (6, 3)]}[n_b]
+                blk_bands = {1: [(2, 7)], 2: [(2, 3), (5, 4)], 3: [(2, 2), (4, 2), (6, 2)]}[n_b]
             else:
                 blk_bands = {1: [(3, 6)], 2: [(3, 3), (6, 3)], 3: [(3, 2), (5, 2), (7, 2)]}[n_b]
             for idx, (blk, (rs, rspan)) in enumerate(zip(side_blocks[:n_b], blk_bands)):
@@ -1253,65 +1211,35 @@ class EditorialDeckBuilder:
 
     def _render_booktabs_table_spread(self, slide, data: Dict[str, Any]) -> None:
         title_text = data["title"]
-        subtitle_text = (data.get("subtitle") or "").strip()
         w_len = sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text)
 
-        if subtitle_text:
-            # PwC Strategy& header grammar: Action Title + Bold Accent Subtitle flush left on C1 (R1..R2), ZERO floating right meta!
-            t_rows = 2
-            b_row = 3
-            t_sz = 23.0 if w_len > 54 else 25.0
-            self._add_rich_cell_textbox(
-                slide,
-                self.grid.cell(1, 12, 1, 2),
-                [
-                    {
-                        "text": title_text,
-                        "font_family": self.vs.fonts.display,
-                        "font_size": t_sz,
-                        "bold": True,
-                        "color_hex": self.vs.palette.primary,
-                        "space_after": 4.0,
-                        "line_spacing": 1.08,
-                    },
-                    {
-                        "text": subtitle_text,
-                        "font_family": self.vs.fonts.body,
-                        "font_size": 13.8,
-                        "bold": True,
-                        "color_hex": self.vs.palette.accent,
-                        "space_after": 0.0,
-                        "line_spacing": 1.12,
-                    },
-                ],
-                valign=MSO_ANCHOR.TOP,
-            )
-        else:
-            t_rows = self._title_row_span(title_text, 9, 26.0)
-            b_row = 1 + t_rows
-            t_sz = 23.0 if (t_rows == 1 and w_len > 44) else 26.0
+        # Single crisp slide title ONLY (spans C1..C12 when no meta_phrase, C1..C10 otherwise; zero subtitle)
+        t_cols = 10 if data.get("meta_phrase") else 12
+        t_rows = self._title_row_span(title_text, t_cols, 26.0)
+        b_row = 1 + t_rows
+        t_sz = 23.5 if (t_rows == 1 and w_len > (46 if t_cols == 10 else 52)) else 26.0
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, t_cols, 1, t_rows),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=t_sz,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+            valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
+        )
+        if data.get("meta_phrase"):
             self._add_textbox(
                 slide,
-                self.grid.cell(1, 9, 1, t_rows),
-                title_text,
-                font_family=self.vs.fonts.display,
-                font_size=t_sz,
-                bold=True,
-                color_hex=self.vs.palette.primary,
-                line_spacing=1.08,
-                valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
+                self.grid.cell(11, 2, 1, t_rows),
+                data["meta_phrase"],
+                font_family=self.vs.fonts.body,
+                font_size=11.0,
+                color_hex=self.vs.palette.muted,
+                align=PP_ALIGN.RIGHT,
+                valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.BOTTOM,
             )
-            if data.get("meta_phrase"):
-                self._add_textbox(
-                    slide,
-                    self.grid.cell(10, 3, 1, t_rows),
-                    data["meta_phrase"],
-                    font_family=self.vs.fonts.body,
-                    font_size=11.5,
-                    color_hex=self.vs.palette.muted,
-                    align=PP_ALIGN.RIGHT,
-                    valign=MSO_ANCHOR.BOTTOM,
-                )
 
         table_spec = data["table"]
         side_metrics: List[Dict[str, Any]] = (data.get("side_metrics") or [])[:2]
@@ -1321,7 +1249,8 @@ class EditorialDeckBuilder:
         if t_rows == 1:
             tbl_span = 4 if (has_take or has_note) else 7
             note_row = 6
-            take_row, take_span = 7, 2
+            take_row = 7 if has_note else 6
+            take_span = max(1, 9 - take_row)
         else:
             tbl_span = 3 if (has_take and has_note) else (4 if (has_take or has_note) else 6)
             note_row = b_row + tbl_span

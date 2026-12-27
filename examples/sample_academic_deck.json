@@ -56,7 +56,7 @@
           "label": "Clean Patent Growth",
           "bullets": [
             {
-              "text": "Regulated firms increase clean patent applications by 14.6% over four post-adoption years relative to never-treated peers (p < 0.01, Table 2)."
+              "text": "Regulated firms raise clean patent applications by 14.6% over four post-adoption years versus never-treated peers (p < 0.01)."
             }
           ]
         },
@@ -65,7 +65,7 @@
           "label": "Internal R&D Reallocation",
           "bullets": [
             {
-              "text": "Total patent output changes by less than 1.8% (p = 0.41), indicating that managers shift existing engineering budgets from brown to clean classes."
+              "text": "Total patent output shifts by under 1.8% (p = 0.41), showing managers reallocate existing engineering budgets to clean fields."
             }
           ]
         },
@@ -122,7 +122,7 @@
       "assumptions": [
         {
           "lead_in": "Conditional Parallel Trends",
-          "text": "Treated and control firms would follow identical clean-patenting paths absent municipal pricing conditional on two-digit industry trends."
+          "text": "Treated and control firms follow identical clean-patenting paths absent municipal pricing given two-digit industry trends."
         },
         {
           "lead_in": "Limited Anticipation",
