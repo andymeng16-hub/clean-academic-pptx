@@ -1,0 +1,441 @@
+#!/usr/bin/env python3
+"""
+Visual System & Design Tokens Governor (design_tokens.py)
+
+Enforces Rule 04:
+- Exactly 1 Primary color + 1 Accent color + Restrained Neutrals
+- At most 2 distinct font families across an entire deck
+- High-tension editorial typographic scale (title/body >= 1.55x)
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Dict, Set, Tuple
+
+
+def normalize_hex(color: str) -> str:
+    c = color.strip().lstrip("#").upper()
+    if len(c) != 6 or any(ch not in "0123456789ABCDEF" for ch in c):
+        raise ValueError(f"Invalid 6-digit hex color: {color!r}")
+    return f"#{c}"
+
+
+def hex_to_rgb(color: str) -> Tuple[int, int, int]:
+    c = normalize_hex(color)[1:]
+    return int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16)
+
+
+def relative_luminance(color: str) -> float:
+    """WCAG 2.1 relative luminance in [0.0, 1.0]."""
+    def _lin(ch: int) -> float:
+        s = ch / 255.0
+        return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
+    r, g, b = hex_to_rgb(color)
+    return 0.2126 * _lin(r) + 0.7152 * _lin(g) + 0.0722 * _lin(b)
+
+
+def contrast_ratio(hex_a: str, hex_b: str) -> float:
+    """WCAG 2.1 contrast ratio in [1.0, 21.0]."""
+    l1 = relative_luminance(hex_a)
+    l2 = relative_luminance(hex_b)
+    hi, lo = max(l1, l2), min(l1, l2)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def format_decimal(value: float, decimals: int = 2, signed: bool = False, suffix: str = "") -> str:
+    """
+    Format decimal numbers strictly retaining leading zeros (e.g., 0.04, -0.04, +0.04).
+    Never emits '.04' or '-.04'. Normalizes '-0.00' to '0.00'.
+    """
+    if abs(value) < (0.5 * 10 ** (-decimals)):
+        value = 0.0
+    sign = "+" if (signed and value > 0) else ""
+    return f"{sign}{value:.{decimals}f}{suffix}"
+
+
+@dataclass(frozen=True)
+class Palette:
+    name: str
+    primary: str      # Structural focal color (titles, rules, table borders, bold lead-ins)
+    accent: str       # Disciplined focal highlight (data highlight, Beamer markers, short rule)
+    paper: str        # Flat solid canvas color (or matched light backdrop tint for color-card themes)
+    ink: str          # Primary body text ink
+    muted: str        # Secondary captions, sub-bullets, folios, axis ticks
+    hairline: str     # 0.5pt - 0.75pt structural dividers
+    table_tint: str   # Faint neutral tint ONLY for focal table row/header (never cards)
+    dark_canvas: str = ""   # Optional rich matte dark cover/section canvas sampled from color card
+    dark_ink: str = ""      # Optional high-contrast light ink for dark cover/section canvas
+    dark_accent: str = ""   # Optional warm/luminous accent on dark cover/section canvas
+    chart_ramp: Tuple[str, ...] = ()  # Optional tone-on-tone monochromatic ladder for multi-series charts
+
+    def allowed_hex_codes(self) -> Set[str]:
+        """Canonical uppercase hex codes (without '#') permitted in OOXML."""
+        tokens = {
+            self.primary,
+            self.accent,
+            self.paper,
+            self.ink,
+            self.muted,
+            self.hairline,
+            self.table_tint,
+            "#FFFFFF",
+            "#000000",
+        }
+        for opt in (self.dark_canvas, self.dark_ink, self.dark_accent):
+            if opt:
+                tokens.add(opt)
+        for step in self.chart_ramp:
+            tokens.add(step)
+        return {normalize_hex(t)[1:] for t in tokens}
+
+    def check_wcag_legibility(self) -> Dict[str, float]:
+        """Verify fashion-calibrated luminance contrast for projector/print readability."""
+        ratios = {
+            "primary_on_paper": round(contrast_ratio(self.primary, self.paper), 2),
+            "ink_on_paper": round(contrast_ratio(self.ink, self.paper), 2),
+            "accent_on_paper": round(contrast_ratio(self.accent, self.paper), 2),
+            "muted_on_paper": round(contrast_ratio(self.muted, self.paper), 2),
+        }
+        if self.dark_canvas and self.dark_ink:
+            ratios["dark_ink_on_dark"] = round(contrast_ratio(self.dark_ink, self.dark_canvas), 2)
+        if self.dark_canvas and self.dark_accent:
+            ratios["dark_accent_on_dark"] = round(contrast_ratio(self.dark_accent, self.dark_canvas), 2)
+        return ratios
+
+
+@dataclass(frozen=True)
+class FontPairing:
+    name: str
+    display: str  # Slide titles, cover display, oversized numerals
+    body: str     # Beamer bullets, tables, kickers, metadata
+
+    def allowed_families(self) -> Set[str]:
+        return {self.display, self.body}
+
+
+PALETTES: Dict[str, Palette] = {
+    "oxford_editorial": Palette(
+        name="oxford_editorial",
+        primary="#162B49",
+        accent="#B83A2D",
+        paper="#FAF9F6",
+        ink="#1C1E21",
+        muted="#5A6068",
+        hairline="#D5D1C8",
+        table_tint="#F2F0EA",
+    ),
+    "botanical_archive": Palette(
+        name="botanical_archive",
+        primary="#1B3B32",
+        accent="#A65D2E",
+        paper="#F9F9F6",
+        ink="#1B1E1D",
+        muted="#565E5B",
+        hairline="#D2D6D2",
+        table_tint="#EFF2EE",
+    ),
+    "slate_monograph": Palette(
+        name="slate_monograph",
+        primary="#1E2733",
+        accent="#C2412D",
+        paper="#FFFFFF",
+        ink="#181B20",
+        muted="#59626E",
+        hairline="#D8DCE2",
+        table_tint="#F4F5F7",
+    ),
+    "burgundy_canon": Palette(
+        name="burgundy_canon",
+        primary="#561C24",
+        accent="#254E70",
+        paper="#FAF8F5",
+        ink="#1E1B1A",
+        muted="#625B58",
+        hairline="#D8D1C9",
+        table_tint="#F3EFEA",
+    ),
+    "swiss_cobalt": Palette(
+        name="swiss_cobalt",
+        primary="#143A66",
+        accent="#B05B1B",
+        paper="#FFFFFF",
+        ink="#17191C",
+        muted="#5C626B",
+        hairline="#D6DAE0",
+        table_tint="#F3F5F8",
+    ),
+    "crimson_consulting": Palette(
+        name="crimson_consulting",
+        primary="#232224",
+        accent="#8C1D28",
+        paper="#FFFFFF",
+        ink="#1E1D1F",
+        muted="#6A6567",
+        hairline="#DDD7D7",
+        table_tint="#F6EEEE",
+        dark_canvas="#232224",
+        dark_ink="#F8F5F5",
+        dark_accent="#D97B82",
+    ),
+    # --- Curated Nature & Architectural Color Cards (Require Matched Paper / Dark Cover Backdrops) ---
+    "orchard_spring": Palette(
+        name="orchard_spring",
+        primary="#3C5227",       # Dark Moss Green
+        accent="#AA333C",        # Auburn
+        paper="#FAF4EC",         # Softened Light Orange (#FBD3AC) archival cotton backdrop
+        ink="#232D19",
+        muted="#67734A",         # Calibrated Olivine (#9AA864)
+        hairline="#DFD6C5",
+        table_tint="#F2E8D9",
+        dark_canvas="#2D3F1C",   # Deep Orchard Moss for cover/section dividers
+        dark_ink="#FBD3AC",      # Light Orange display ink on dark backdrop
+        dark_accent="#99D2FB",   # Light Sky Blue focal rule on dark backdrop
+    ),
+    "woodland_glaucous": Palette(
+        name="woodland_glaucous",
+        primary="#243C2C",       # Dark Green
+        accent="#49688E",        # Calibrated Glaucous Blue (#59789F deepened for >=5.0:1 WCAG AA+)
+        paper="#F6F7F1",         # Softened Vanilla/Mist archival backdrop
+        ink="#1B2A20",
+        muted="#5E7065",
+        hairline="#D5DDD7",
+        table_tint="#EBF0EA",
+        dark_canvas="#243C2C",   # Woodland Dark Green cover canvas
+        dark_ink="#ECE69D",      # Vanilla display ink on dark canvas
+        dark_accent="#A9B6C4",   # Powder Blue accent on dark canvas
+    ),
+    "meadow_olive": Palette(
+        name="meadow_olive",
+        primary="#254E06",       # Dark Moss Green
+        accent="#7D6800",        # Calibrated Deep Jonquil/Olive for >=5.1:1 WCAG AA+ contrast on paper
+        paper="#FAF7EA",         # Softened Vanilla (#F5EAB9) archival backdrop
+        ink="#1D2B10",
+        muted="#696F33",         # Calibrated Olive (#7E8407)
+        hairline="#E1DBC0",
+        table_tint="#F3EDD6",
+        dark_canvas="#254E06",   # Deep Moss cover canvas
+        dark_ink="#F5EAB9",      # Vanilla ink on dark canvas
+        dark_accent="#EAD465",   # Arylide Yellow accent on dark canvas
+    ),
+    "lotus_nocturne": Palette(
+        name="lotus_nocturne",
+        primary="#0A3323",       # Lotus Dark Green
+        accent="#A45B51",        # Calibrated Rosy Brown (#D3968C) for AAA contrast on paper
+        paper="#FBF9EE",         # Softened Beige (#F7F4D5) archival backdrop
+        ink="#12261E",
+        muted="#576A47",         # Calibrated Moss Green (#839958)
+        hairline="#DCE0CF",
+        table_tint="#F2EFE0",
+        dark_canvas="#0A3323",   # Deep Lotus Pond Dark Green cover canvas
+        dark_ink="#F7F4D5",      # Beige display ink on dark canvas
+        dark_accent="#D3968C",   # Rosy Brown focal accent on dark canvas
+    ),
+    "bistre_atelier": Palette(
+        name="bistre_atelier",
+        primary="#442C1B",       # Bistre
+        accent="#6B2717",        # Seal Brown
+        paper="#F7F2E9",         # Softened Dun (#E0D0B6) museum parchment backdrop
+        ink="#2B1D13",
+        muted="#5A696F",         # Calibrated Cadet Gray (#8B9EA5, >=4.6:1 AA)
+        hairline="#DFD5C5",
+        table_tint="#EFE7D9",
+        dark_canvas="#442C1B",   # Deep Bistre cover canvas
+        dark_ink="#E0D0B6",      # Dun display ink on dark canvas
+        dark_accent="#CC9E4C",   # Satin Sheen Gold focal accent on dark canvas
+    ),
+    "alpine_violet": Palette(
+        name="alpine_violet",
+        primary="#42423A",       # Black Olive
+        accent="#5D4C68",        # English Violet
+        paper="#F3F6FA",         # Softened Columbia Blue (#C6D6E5) cool mist backdrop
+        ink="#272722",
+        muted="#4F6D81",         # Calibrated Air Blue (#749AB2, >=4.6:1 AA)
+        hairline="#D4DFE8",
+        table_tint="#E8EFF6",
+        dark_canvas="#32332C",   # Deep Black Olive cover canvas
+        dark_ink="#C6D6E5",      # Columbia Blue display ink on dark canvas
+        dark_accent="#769365",   # Asparagus focal accent on dark canvas
+    ),
+    # --- International Fashion Tone-on-Tone Impressionist Blue/Teal Color Cards (70-25-5 Quiet Luxury) ---
+    "riviera_celadon": Palette(
+        name="riviera_celadon",
+        primary="#135578",       # Deep Cerulean anchor (AAA on warm sand paper)
+        accent="#0E748D",        # Calibrated Ocean Teal (#1793B1) focal accent
+        paper="#FBF9EE",         # Warm Sunlit Sand (#FCF9DE softened -> warm-cool fashion balance)
+        ink="#162A34",
+        muted="#4B6A74",
+        hairline="#D3E2DC",      # Pale Aqua (#BFE4DB) whisper hairline
+        table_tint="#EEF5F1",
+        dark_canvas="#124866",   # Deep Mediterranean Cerulean cover canvas
+        dark_ink="#FCF9DE",      # Sunlit Sand display ink on dark canvas
+        dark_accent="#90D7BC",   # Seafoam Celadon focal rule on dark canvas
+        chart_ramp=("#1A73A2", "#1793B1", "#45A1CB", "#7FBADB", "#90D7BC", "#BFE4DB"),
+    ),
+    "fjord_ultramarine": Palette(
+        name="fjord_ultramarine",
+        primary="#15347B",       # Midnight Ultramarine (exact card Step 1)
+        accent="#1543AC",        # Klein / Royal Cobalt (exact card Step 2)
+        paper="#F4F9FB",         # Glacier Mist (#D0EFF5 softened)
+        ink="#142038",
+        muted="#4B6384",
+        hairline="#CFE2F0",      # Ice Sky (#A8D8F9) whisper hairline
+        table_tint="#E9F4FA",
+        dark_canvas="#15347B",   # Deep Midnight Ultramarine cover canvas
+        dark_ink="#E8F7FA",      # Luminous Glacier Mist ink on dark canvas
+        dark_accent="#4FA9EB",   # Clear Glacier Blue accent on dark canvas
+        chart_ramp=("#15347B", "#1543AC", "#255DBA", "#1E7BD3", "#4FA9EB", "#A8D8F9"),
+    ),
+    "normandy_periwinkle": Palette(
+        name="normandy_periwinkle",
+        primary="#27478C",       # Deep Indigo Slate (exact card Step 1)
+        accent="#3F6CC4",        # Cornflower Cobalt (exact card Step 2)
+        paper="#F8F5EE",         # Warm Linen Chalk (#EEE5D2 softened -> Parisian quiet luxury)
+        ink="#1D263B",
+        muted="#58637E",
+        hairline="#DDD6DE",      # Dusty Lilac Fog (#E4D9E5) hairline
+        table_tint="#EFEBF0",    # Soft Dusty Lilac focal row tint
+        dark_canvas="#1E3870",   # Deepened Normandy Indigo cover canvas (>=9.0:1 AAA with Warm Linen)
+        dark_ink="#EEE5D2",      # Warm Linen Chalk display ink on dark canvas
+        dark_accent="#ABC2EC",   # Powder Periwinkle accent on dark canvas
+        chart_ramp=("#27478C", "#3F6CC4", "#5E88CC", "#7DA1DE", "#ABC2EC", "#E4D9E5"),
+    ),
+    "lagoon_impressionist": Palette(
+        name="lagoon_impressionist",
+        primary="#176997",       # Deep Lagoon Blue (exact card Step 1)
+        accent="#145FA6",        # Calibrated Brilliant Cerulean (#1B75CB)
+        paper="#F4F9F6",         # Celadon Mist (#DAEBDF softened)
+        ink="#152C38",
+        muted="#4A6A78",
+        hairline="#CFE2DA",
+        table_tint="#E9F3EE",
+        dark_canvas="#124F73",   # Deep Lagoon cover canvas
+        dark_ink="#EFF7F1",      # Luminous Celadon Mist ink on dark canvas
+        dark_accent="#7ED5D8",   # Lagoon Mint focal accent on dark canvas
+        chart_ramp=("#176997", "#1B75CB", "#2F9DE3", "#58BCEA", "#7ED5D8", "#A6D9F7"),
+    ),
+    # --- Consulting Editorial Monograph Palette (Muted Dusty Plum + Warm Alabaster, 70-25-5) ---
+    "mauve_monograph": Palette(
+        name="mauve_monograph",
+        primary="#352946",       # Deep Aubergine Slate (contrast ~12.8:1 on paper)
+        accent="#7D4C7A",        # Muted Editorial Mauve-Plum (contrast ~6.3:1 on paper)
+        paper="#FAF9FB",         # Cool Alabaster Paper (70% quiet luxury ground)
+        ink="#1F1C24",           # Warm Plum-Charcoal Ink
+        muted="#5F5969",         # Dusty Slate Secondary (contrast ~6.4:1 on paper)
+        hairline="#DDD7E4",      # Whisper Lavender-Grey Hairline
+        table_tint="#F1ECF5",    # Soft Lilac Highlight Row
+        dark_canvas="#2A2038",   # Matte Deep Plum Cover Canvas
+        dark_ink="#F6F3FA",      # Soft Alabaster Ink on dark canvas
+        dark_accent="#C9A8CA",   # Muted Mauve Mist Accent on dark canvas
+        chart_ramp=("#352946", "#583E68", "#7D4C7A", "#9E78A3", "#C0A8C8", "#DFD4E6"),
+    ),
+}
+
+FONT_PAIRINGS: Dict[str, FontPairing] = {
+    "editorial_serif_sans": FontPairing(
+        name="editorial_serif_sans",
+        display="Georgia",
+        body="Helvetica Neue",
+    ),
+    "swiss_sans": FontPairing(
+        name="swiss_sans",
+        display="Helvetica Neue",
+        body="Helvetica Neue",
+    ),
+    "classic_baskerville": FontPairing(
+        name="classic_baskerville",
+        display="Baskerville",
+        body="Avenir Next",
+    ),
+    "cjk_editorial": FontPairing(
+        name="cjk_editorial",
+        display="Songti SC",
+        body="Hiragino Sans GB",
+    ),
+    "cjk_pingfang": FontPairing(
+        name="cjk_pingfang",
+        display="Songti SC",
+        body="PingFang SC",
+    ),
+    "cjk_crossplatform": FontPairing(
+        name="cjk_crossplatform",
+        display="Georgia",
+        body="Arial",
+    ),
+}
+
+
+# Editorial Typographic Scale (Points)
+TYPE_SCALE: Dict[str, float] = {
+    "monolith_numeral": 88.0,
+    "cover_title": 42.0,
+    "cover_subtitle": 16.0,
+    "kpi_number": 48.0,
+    "section_title": 34.0,
+    "slide_title": 25.0,
+    "rail_title": 24.0,
+    "column_header": 15.5,
+    "ledger_label": 14.5,
+    "ledger_index": 22.0,
+    "equation": 18.0,
+    "body_l1": 13.5,
+    "body_l2": 12.0,
+    "body_compact": 12.5,
+    "table_header": 11.5,
+    "table_cell": 11.0,
+    "kicker": 9.0,
+    "footer": 8.5,
+}
+
+
+@dataclass(frozen=True)
+class VisualSystem:
+    palette: Palette
+    fonts: FontPairing
+
+    def validate(self) -> None:
+        if len(self.fonts.allowed_families()) > 2:
+            raise ValueError(
+                f"Rule 04 violation: at most 2 font families permitted, got {self.fonts.allowed_families()}"
+            )
+
+
+def get_visual_system(
+    palette_name: str = "oxford_editorial",
+    font_pairing_name: str = "editorial_serif_sans",
+    custom_palette: Dict[str, str] | None = None,
+    custom_fonts: Dict[str, str] | None = None,
+) -> VisualSystem:
+    if palette_name not in PALETTES:
+        raise ValueError(
+            f"Unknown palette {palette_name!r}. Choose from: {sorted(PALETTES.keys())}"
+        )
+    if font_pairing_name not in FONT_PAIRINGS:
+        raise ValueError(
+            f"Unknown font pairing {font_pairing_name!r}. Choose from: {sorted(FONT_PAIRINGS.keys())}"
+        )
+
+    pal = PALETTES[palette_name]
+    if custom_palette:
+        pal = Palette(
+            name=custom_palette.get("name", f"{palette_name}_custom"),
+            primary=normalize_hex(custom_palette.get("primary", pal.primary)),
+            accent=normalize_hex(custom_palette.get("accent", pal.accent)),
+            paper=normalize_hex(custom_palette.get("paper", pal.paper)),
+            ink=normalize_hex(custom_palette.get("ink", pal.ink)),
+            muted=normalize_hex(custom_palette.get("muted", pal.muted)),
+            hairline=normalize_hex(custom_palette.get("hairline", pal.hairline)),
+            table_tint=normalize_hex(custom_palette.get("table_tint", pal.table_tint)),
+        )
+
+    fnt = FONT_PAIRINGS[font_pairing_name]
+    if custom_fonts:
+        fnt = FontPairing(
+            name=custom_fonts.get("name", f"{font_pairing_name}_custom"),
+            display=custom_fonts.get("display", fnt.display),
+            body=custom_fonts.get("body", fnt.body),
+        )
+
+    vs = VisualSystem(palette=pal, fonts=fnt)
+    vs.validate()
+    return vs

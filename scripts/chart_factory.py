@@ -1,0 +1,2031 @@
+#!/usr/bin/env python3
+"""
+Publication-Grade Academic, think-cell & Project Management Chart Factory (chart_factory.py)
+
+Generates 300-DPI Tufte-minimalist Matplotlib figures and LaTeX mathtext
+equation images locked strictly to the deck's VisualSystem (1 Primary +
+1 Accent + Neutrals, <= 2 font families, zero top/right spines, zero chartjunk,
+strict leading-zero decimal formatting like 0.04 / -0.04).
+
+Supported chart types:
+Academic Quantitative:
+  - event_study         : DiD / Staggered Event-Study with 95% CIs
+  - bar_comparison      : Horizontal/vertical minimalist bar comparison
+  - line_series         : Multi-series trend lines with direct end labels
+
+think-cell Analytical Charts:
+  - waterfall_bridge    : Bridge / Waterfall chart with step connectors & total delta arrow
+  - stacked_bar_cagr    : Stacked column chart with total labels, CAGR & level-difference arrows
+  - clustered_diff_bar  : Clustered bars with orthogonal pairwise delta brackets
+  - marimekko           : Variable-width Mekko (Marimekko) 100% composition chart
+  - butterfly_tornado   : Centered sensitivity / tornado / decomposition chart
+
+Project Management Analytics:
+  - evm_burndown        : Earned Value Management (PV / EV / AC) & SPI/CPI tracking
+  - risk_matrix         : Quantitative Likelihood (0.00-1.00) x Impact Risk Matrix
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, List, Sequence
+
+if "MPLCONFIGDIR" not in os.environ:
+    os.environ["MPLCONFIGDIR"] = os.path.join(tempfile.gettempdir(), "mpl_editorial_cache")
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import Circle, Ellipse, Rectangle
+from matplotlib.ticker import FuncFormatter
+import numpy as np
+
+from design_tokens import VisualSystem, format_decimal, get_visual_system, hex_to_rgb
+
+
+def _blend_hex(hex_a: str, hex_b: str, weight_a: float) -> str:
+    """Create a restrained tonal tint strictly between Primary/Muted and Paper (no new hues)."""
+    ra, ga, ba = hex_to_rgb(hex_a)
+    rb, gb, bb = hex_to_rgb(hex_b)
+    r = int(round(ra * weight_a + rb * (1.0 - weight_a)))
+    g = int(round(ga * weight_a + gb * (1.0 - weight_a)))
+    b = int(round(ba * weight_a + bb * (1.0 - weight_a)))
+    return f"#{r:02X}{g:02X}{b:02X}"
+
+
+def _series_tonal_palette(vs: VisualSystem, n: int, focal_idx: int | None = None) -> List[str]:
+    """
+    Generate tone-on-tone monochromatic series shades strictly within the locked visual system.
+    When the palette defines an explicit fashion `chart_ramp` (e.g., Riviera Celadon, Normandy
+    Periwinkle, Fjord Ultramarine), sample cleanly along its luminance ladder while keeping
+    the focal series pinned to the highest-contrast anchor/accent stop.
+    """
+    if vs.palette.chart_ramp:
+        ramp = list(vs.palette.chart_ramp)
+        # Distribute n non-focal series cleanly along mid-to-light tonal steps
+        non_focal_steps = ramp[2:] if len(ramp) >= 4 else ramp[1:]
+        colors: List[str] = []
+        nf_ptr = 0
+        for i in range(n):
+            if focal_idx is not None and i == focal_idx:
+                colors.append(ramp[0])
+            else:
+                colors.append(non_focal_steps[nf_ptr % len(non_focal_steps)])
+                nf_ptr += 1
+        return colors
+
+    base_shades = [
+        vs.palette.primary,
+        _blend_hex(vs.palette.primary, vs.palette.paper, 0.65),
+        vs.palette.muted,
+        _blend_hex(vs.palette.muted, vs.palette.paper, 0.55),
+        vs.palette.hairline,
+    ]
+    colors = [base_shades[i % len(base_shades)] for i in range(n)]
+    if focal_idx is not None and 0 <= focal_idx < n:
+        colors[focal_idx] = vs.palette.accent
+    return colors
+
+
+def _apply_editorial_rc(vs: VisualSystem) -> None:
+    plt.rcParams.update(
+        {
+            "font.family": "sans-serif",
+            "font.sans-serif": [
+                vs.fonts.body,
+                "Hiragino Sans GB",
+                "Songti SC",
+                "Heiti TC",
+                "Arial Unicode MS",
+                "Helvetica Neue",
+                "Arial",
+                "DejaVu Sans",
+            ],
+            "mathtext.fontset": "stix",
+            "axes.edgecolor": vs.palette.muted,
+            "axes.linewidth": 0.7,
+            "axes.labelcolor": vs.palette.ink,
+            "axes.titlesize": 11.2,
+            "axes.titleweight": "bold",
+            "axes.labelsize": 9.8,
+            "xtick.color": vs.palette.muted,
+            "ytick.color": vs.palette.muted,
+            "xtick.labelsize": 9.0,
+            "ytick.labelsize": 9.0,
+            "figure.facecolor": vs.palette.paper,
+            "axes.facecolor": vs.palette.paper,
+            "savefig.facecolor": vs.palette.paper,
+            "savefig.edgecolor": "none",
+            "axes.unicode_minus": False,
+        }
+    )
+
+
+def _clean_axes(ax: plt.Axes, vs: VisualSystem, y_grid: bool = True, x_grid: bool = False) -> None:
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color(vs.palette.muted)
+    ax.spines["bottom"].set_color(vs.palette.muted)
+    ax.tick_params(axis="both", which="both", length=3.5, width=0.7, color=vs.palette.muted)
+    if y_grid:
+        ax.yaxis.grid(True, linestyle="-", linewidth=0.45, color=vs.palette.hairline, alpha=0.85)
+        ax.set_axisbelow(True)
+    if x_grid:
+        ax.xaxis.grid(True, linestyle="-", linewidth=0.45, color=vs.palette.hairline, alpha=0.85)
+        ax.set_axisbelow(True)
+
+
+def _leading_zero_formatter(decimals: int = 2, suffix: str = "") -> FuncFormatter:
+    return FuncFormatter(lambda v, _: format_decimal(v, decimals=decimals, signed=False, suffix=suffix))
+
+
+def _draw_thinkcell_level_arrow(
+    ax: plt.Axes,
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+    y_bridge: float,
+    label: str,
+    vs: VisualSystem,
+    color: str | None = None,
+) -> None:
+    """Draw a signature think-cell orthogonal level-difference / CAGR arrow cleanly above bars."""
+    col = color or vs.palette.accent
+    # Vertical leg from bar 1 top up to bridge, horizontal bridge, vertical arrow down to bar 2 top
+    ax.plot([x1, x1], [y1, y_bridge], color=col, linewidth=1.1, zorder=5)
+    ax.plot([x1, x2], [y_bridge, y_bridge], color=col, linewidth=1.1, zorder=5)
+    ax.annotate(
+        "",
+        xy=(x2, y2),
+        xytext=(x2, y_bridge),
+        arrowprops={"arrowstyle": "-|>,head_length=0.45,head_width=0.25", "color": col, "lw": 1.1},
+        zorder=5,
+    )
+    mid_x = (x1 + x2) / 2.0
+    ax.text(
+        mid_x,
+        y_bridge,
+        f"  {label}  ",
+        color=col,
+        fontsize=8.8,
+        fontweight="bold",
+        ha="center",
+        va="center",
+        bbox={"boxstyle": "square,pad=0.14", "facecolor": vs.palette.paper, "edgecolor": col, "linewidth": 0.75},
+        zorder=6,
+    )
+
+
+# =============================================================================
+# 1. ACADEMIC QUANTITATIVE CHARTS
+# =============================================================================
+
+def render_event_study(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax, vs, y_grid=True)
+
+    periods = np.asarray(spec["periods"], dtype=float)
+    estimates = np.asarray(spec["estimates"], dtype=float)
+    ci_low = np.asarray(spec["ci_low"], dtype=float)
+    ci_high = np.asarray(spec["ci_high"], dtype=float)
+    cutoff = float(spec.get("cutoff", -0.5))
+    decimals = int(spec.get("decimals", 2))
+
+    ax.axhline(0.0, color=vs.palette.muted, linewidth=0.85, linestyle="-", zorder=1)
+    ax.axvline(cutoff, color=vs.palette.accent, linewidth=1.0, linestyle="--", alpha=0.85, zorder=1)
+
+    pre_mask = periods < cutoff
+    post_mask = periods >= cutoff
+
+    if np.any(pre_mask):
+        yerr_pre = np.vstack([estimates[pre_mask] - ci_low[pre_mask], ci_high[pre_mask] - estimates[pre_mask]])
+        ax.errorbar(
+            periods[pre_mask], estimates[pre_mask], yerr=yerr_pre, fmt="o",
+            color=vs.palette.primary, ecolor=vs.palette.muted, elinewidth=1.2, capsize=3.0, markersize=5.2, zorder=3,
+        )
+
+    if np.any(post_mask):
+        yerr_post = np.vstack([estimates[post_mask] - ci_low[post_mask], ci_high[post_mask] - estimates[post_mask]])
+        ax.errorbar(
+            periods[post_mask], estimates[post_mask], yerr=yerr_post, fmt="s",
+            color=vs.palette.accent, ecolor=vs.palette.accent, elinewidth=1.4, capsize=3.2, markersize=5.6, zorder=4,
+        )
+        ax.plot(periods[post_mask], estimates[post_mask], color=vs.palette.accent, linewidth=1.1, alpha=0.65, zorder=2)
+
+    y_top = ax.get_ylim()[1]
+    ax.text(
+        cutoff + 0.14, y_top * 0.92, spec.get("cutoff_label", "Policy Adoption (t = 0)"),
+        color=vs.palette.accent, fontsize=9.0, fontweight="bold", va="top", ha="left",
+    )
+
+    # ABS 4* Event-Study Non-Negotiable: explicitly annotate joint pre-trend p-value & omitted reference period
+    if spec.get("pretrend_p") is not None:
+        p_txt = f"Joint Pre-Trend Wald p = {format_decimal(float(spec['pretrend_p']), 2)}"
+        ax.text(
+            0.02, 0.96, p_txt, transform=ax.transAxes,
+            fontsize=8.6, fontweight="bold", color=vs.palette.primary, va="top", ha="left",
+        )
+    if spec.get("ref_period") is not None:
+        ref_t = float(spec["ref_period"])
+        ax.annotate(
+            spec.get("ref_label", f"Ref. (t = {int(ref_t)})"),
+            xy=(ref_t, 0.0),
+            xytext=(ref_t - 0.15, ax.get_ylim()[0] * 0.65),
+            fontsize=8.0, color=vs.palette.muted, ha="center",
+            arrowprops={"arrowstyle": "->", "color": vs.palette.muted, "lw": 0.7},
+        )
+
+    if spec.get("highlight_annotation"):
+        ha = spec["highlight_annotation"]
+        ax.annotate(
+            ha["text"],
+            xy=(ha["x"], ha["y"]),
+            xytext=(ha.get("tx", ha["x"] - 1.2), ha.get("ty", ha["y"] + 0.04)),
+            fontsize=8.8,
+            color=vs.palette.primary,
+            fontweight="bold",
+            arrowprops={"arrowstyle": "->", "color": vs.palette.muted, "lw": 0.8},
+        )
+
+    ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals=decimals))
+    ax.set_xlabel(spec.get("xlabel", "Event Time Relative To Policy Adoption (Quarters)"), labelpad=7)
+    ax.set_ylabel(spec.get("ylabel", "Treatment Effect Estimate (95% CI)"), labelpad=7)
+    ax.set_xticks(periods)
+    if spec.get("xtick_labels"):
+        ax.set_xticklabels(spec["xtick_labels"])
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_bar_comparison(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    horizontal = bool(spec.get("horizontal", True))
+    _clean_axes(ax, vs, y_grid=not horizontal, x_grid=horizontal)
+
+    labels: Sequence[str] = spec["labels"]
+    values = np.asarray(spec["values"], dtype=float)
+    focal_idx = set(spec.get("focal_indices", [len(labels) - 1]))
+    colors = [vs.palette.accent if i in focal_idx else vs.palette.primary for i in range(len(labels))]
+    decimals = int(spec.get("decimals", 2))
+    signed = bool(spec.get("signed", False))
+    suffix = spec.get("suffix", "")
+    val_fmt = spec.get("value_format")
+
+    pos = np.arange(len(labels))
+    if horizontal:
+        bars = ax.barh(pos, values, height=0.52, color=colors, edgecolor="none")
+        ax.set_yticks(pos)
+        ax.set_yticklabels(labels, color=vs.palette.ink, fontsize=9.5)
+        ax.invert_yaxis()
+        max_v = float(np.max(np.abs(values))) if len(values) else 1.0
+        ax.set_xlim(0, max_v * 1.22)
+        ax.xaxis.set_major_formatter(_leading_zero_formatter(decimals=decimals, suffix=suffix))
+        for i, (bar, v) in enumerate(zip(bars, values)):
+            lbl = val_fmt.format(v) if val_fmt else format_decimal(v, decimals=decimals, signed=signed, suffix=suffix)
+            ax.text(
+                v + max_v * 0.025, bar.get_y() + bar.get_height() / 2.0, lbl,
+                va="center", ha="left", fontsize=9.2,
+                fontweight="bold" if i in focal_idx else "normal",
+                color=vs.palette.accent if i in focal_idx else vs.palette.ink,
+            )
+        ax.set_xlabel(spec.get("xlabel", ""), labelpad=6)
+    else:
+        bars = ax.bar(pos, values, width=0.52, color=colors, edgecolor="none")
+        ax.set_xticks(pos)
+        ax.set_xticklabels(labels, color=vs.palette.ink, fontsize=9.2)
+        max_v = float(np.max(values)) if len(values) else 1.0
+        ax.set_ylim(0, max_v * 1.22)
+        ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals=decimals, suffix=suffix))
+        for i, (bar, v) in enumerate(zip(bars, values)):
+            lbl = val_fmt.format(v) if val_fmt else format_decimal(v, decimals=decimals, signed=signed, suffix=suffix)
+            ax.text(
+                bar.get_x() + bar.get_width() / 2.0, v + max_v * 0.025, lbl,
+                va="bottom", ha="center", fontsize=9.2,
+                fontweight="bold" if i in focal_idx else "normal",
+                color=vs.palette.accent if i in focal_idx else vs.palette.ink,
+            )
+        ax.set_ylabel(spec.get("ylabel", ""), labelpad=6)
+
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_line_series(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax, vs, y_grid=True)
+
+    x = np.asarray(spec["x"], dtype=float)
+    series_list = spec["series"]
+    x_span = float(np.max(x) - np.min(x)) if len(x) > 1 else 1.0
+    decimals = int(spec.get("decimals", 2))
+    suffix = spec.get("suffix", "")
+
+    for idx, s in enumerate(series_list):
+        y = np.asarray(s["y"], dtype=float)
+        is_focal = bool(s.get("focal", idx == 0))
+        color = vs.palette.accent if is_focal else (vs.palette.primary if idx == 1 else vs.palette.muted)
+        lw = 2.2 if is_focal else 1.4
+        ls = "-" if is_focal else ("--" if idx >= 2 else "-")
+        ax.plot(x, y, color=color, linewidth=lw, linestyle=ls, marker="o", markersize=4.0 if is_focal else 3.2)
+        ax.text(
+            x[-1] + x_span * 0.03, y[-1], s["label"],
+            color=color, fontsize=8.8, fontweight="bold" if is_focal else "normal", va="center", ha="left",
+        )
+
+    ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals=decimals, suffix=suffix))
+    ax.set_xlim(float(np.min(x)), float(np.max(x)) + x_span * 0.25)
+    if spec.get("xlabel"):
+        ax.set_xlabel(spec["xlabel"], labelpad=6)
+    if spec.get("ylabel"):
+        ax.set_ylabel(spec["ylabel"], labelpad=6)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+# =============================================================================
+# 2. THINK-CELL ANALYTICAL CHARTS
+# =============================================================================
+
+def render_waterfall_bridge(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    think-cell Style Waterfall / Bridge Chart:
+    - Step items: [{"label": "Baseline", "value": 0.42, "kind": "total"},
+                   {"label": "Reallocation", "value": 0.14, "kind": "delta"},
+                   {"label": "Spillover", "value": -0.04, "kind": "delta"},
+                   {"label": "Post-Policy", "value": 0.52, "kind": "total"}]
+    - Draws exact hairline step connectors, signed leading-zero labels (0.04, -0.04),
+      and optional overall delta / bridge arrow across start and end totals.
+    """
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax, vs, y_grid=False)
+    ax.spines["left"].set_visible(False)
+    ax.yaxis.set_visible(False)
+
+    steps = spec["steps"]
+    decimals = int(spec.get("decimals", 2))
+    suffix = spec.get("suffix", "")
+    n = len(steps)
+    xs = np.arange(n, dtype=float)
+    bar_w = 0.54
+
+    running = 0.0
+    bottoms: List[float] = []
+    heights: List[float] = []
+    tops: List[float] = []
+    colors: List[str] = []
+
+    for s in steps:
+        kind = s.get("kind", "delta")
+        val = float(s["value"])
+        if kind == "total":
+            b = 0.0
+            h = val
+            running = val
+            col = vs.palette.primary
+        else:
+            if val >= 0:
+                b = running
+                h = val
+                col = vs.palette.accent
+            else:
+                b = running + val
+                h = -val
+                col = _blend_hex(vs.palette.muted, vs.palette.paper, 0.78)
+            running += val
+        bottoms.append(b)
+        heights.append(h)
+        tops.append(running)
+        colors.append(col)
+
+    all_y_vals = bottoms + [b + h for b, h in zip(bottoms, heights)] + [0.0]
+    y_min = min(all_y_vals)
+    y_max = max(all_y_vals)
+    y_span = max(0.05, y_max - y_min)
+
+    if y_min < 0.0:
+        ax.axhline(0.0, color=vs.palette.primary, linewidth=0.9, zorder=2)
+    else:
+        ax.spines["bottom"].set_color(vs.palette.primary)
+        ax.spines["bottom"].set_linewidth(0.95)
+
+    for i, s in enumerate(steps):
+        ax.bar(xs[i], heights[i], bottom=bottoms[i], width=bar_w, color=colors[i], edgecolor="none", zorder=3)
+        val = float(s["value"])
+        kind = s.get("kind", "delta")
+        lbl = format_decimal(val, decimals=decimals, signed=(kind == "delta"), suffix=suffix)
+
+        if kind == "delta" and val < 0:
+            ty = bottoms[i] - y_span * 0.045
+            va = "top"
+            tcol = vs.palette.muted
+        else:
+            ty = bottoms[i] + heights[i] + y_span * 0.032
+            va = "bottom"
+            tcol = vs.palette.accent if (kind == "delta" and val > 0) else vs.palette.primary
+
+        ax.text(xs[i], ty, lbl, ha="center", va=va, fontsize=9.2, fontweight="bold", color=tcol, zorder=5)
+
+        # Hairline step connector linking end of bar i to start of bar i+1
+        if i < n - 1:
+            conn_y = tops[i]
+            ax.plot(
+                [xs[i] + bar_w / 2.0, xs[i + 1] - bar_w / 2.0],
+                [conn_y, conn_y],
+                color=vs.palette.muted,
+                linewidth=0.7,
+                linestyle="--",
+                zorder=2,
+            )
+
+    # Signature think-cell bridge arrow from first total to last total
+    bridge_label = spec.get("bridge_label")
+    top_margin = 0.20
+    if bridge_label and n >= 2:
+        y_start = bottoms[0] + heights[0] + y_span * 0.13
+        y_end = bottoms[-1] + heights[-1] + y_span * 0.13
+        y_bridge = y_max + y_span * 0.25
+        _draw_thinkcell_level_arrow(ax, xs[0], y_start, xs[-1], y_end, y_bridge, bridge_label, vs)
+        top_margin = 0.38
+
+    y_bottom_lim = (y_min - y_span * 0.14) if y_min < 0.0 else 0.0
+    ax.set_ylim(y_bottom_lim, y_max + y_span * top_margin)
+    ax.set_xticks(xs)
+    ax.set_xticklabels([s["label"] for s in steps], color=vs.palette.ink, fontsize=9.0)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_stacked_bar_cagr(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    think-cell Stacked Column Chart with:
+    - Totals directly above every column
+    - Direct segment values inside segments
+    - Direct right-hand series labels (no legend box!)
+    - Signature think-cell CAGR / level-difference arrows spanning specified bar indices
+    """
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax, vs, y_grid=False)
+    ax.spines["left"].set_visible(False)
+    ax.yaxis.set_visible(False)
+
+    categories: Sequence[str] = spec["categories"]
+    series = spec["series"]  # [{"label": "...", "values": [...], "focal": bool}]
+    decimals = int(spec.get("decimals", 1))
+    suffix = spec.get("suffix", "")
+    n_cat = len(categories)
+    xs = np.arange(n_cat, dtype=float)
+    bar_w = 0.50
+
+    focal_idx = next((i for i, s in enumerate(series) if s.get("focal")), len(series) - 1)
+    colors = _series_tonal_palette(vs, len(series), focal_idx=focal_idx)
+
+    bottoms = np.zeros(n_cat, dtype=float)
+    totals = np.sum([np.asarray(s["values"], dtype=float) for s in series], axis=0)
+    max_total = float(np.max(totals)) if n_cat else 1.0
+
+    for s_idx, s in enumerate(series):
+        vals = np.asarray(s["values"], dtype=float)
+        col = colors[s_idx]
+        ax.bar(xs, vals, bottom=bottoms, width=bar_w, color=col, edgecolor=vs.palette.paper, linewidth=0.8, zorder=3)
+        # Segment labels inside bars where tall enough
+        text_col = vs.palette.paper if s_idx in (0, focal_idx) else vs.palette.ink
+        for i, v in enumerate(vals):
+            if v >= max_total * 0.11:
+                ax.text(
+                    xs[i], bottoms[i] + v / 2.0, format_decimal(v, decimals=decimals, suffix=suffix),
+                    ha="center", va="center", fontsize=8.4, fontweight="bold" if s_idx == focal_idx else "normal",
+                    color=text_col, zorder=4,
+                )
+        # Direct right-hand series label aligned to final bar segment center
+        ax.text(
+            xs[-1] + bar_w / 2.0 + 0.14,
+            bottoms[-1] + vals[-1] / 2.0,
+            s["label"],
+            ha="left", va="center", fontsize=8.8,
+            fontweight="bold" if s_idx == focal_idx else "normal",
+            color=vs.palette.accent if s_idx == focal_idx else vs.palette.primary,
+        )
+        bottoms += vals
+
+    # Column total labels directly above each bar
+    for i, tot in enumerate(totals):
+        ax.text(
+            xs[i], tot + max_total * 0.028, format_decimal(tot, decimals=decimals, suffix=suffix),
+            ha="center", va="bottom", fontsize=9.4, fontweight="bold", color=vs.palette.primary, zorder=5,
+        )
+
+    # Signature think-cell CAGR or delta arrows
+    arrows = spec.get("arrows") or []
+    top_pad = 0.18
+    for a_idx, arr in enumerate(arrows):
+        i1 = int(arr.get("from", 0))
+        i2 = int(arr.get("to", n_cat - 1))
+        y_b = max_total * (1.20 + a_idx * 0.16)
+        _draw_thinkcell_level_arrow(
+            ax,
+            xs[i1], totals[i1] + max_total * 0.10,
+            xs[i2], totals[i2] + max_total * 0.10,
+            y_b,
+            arr["label"],
+            vs,
+            color=vs.palette.accent if a_idx == 0 else vs.palette.primary,
+        )
+        top_pad = max(top_pad, 0.34 + a_idx * 0.16)
+
+    ax.set_xlim(-0.55, xs[-1] + 1.45)
+    ax.set_ylim(0.0, max_total * (1.0 + top_pad))
+    ax.set_xticks(xs)
+    ax.set_xticklabels(categories, color=vs.palette.ink, fontsize=9.2)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_clustered_diff_bar(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    think-cell Clustered Bar Chart with Pairwise Orthogonal Difference Arrows:
+    Compares Baseline vs. Focal series across groups with direct values & delta callouts.
+    """
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax, vs, y_grid=True)
+
+    categories = spec["categories"]
+    baseline = np.asarray(spec["baseline"], dtype=float)
+    focal = np.asarray(spec["focal"], dtype=float)
+    base_lbl = spec.get("baseline_label", "Baseline")
+    focal_lbl = spec.get("focal_label", "Treated")
+    decimals = int(spec.get("decimals", 2))
+    suffix = spec.get("suffix", "")
+    diff_labels = spec.get("diff_labels")
+
+    n = len(categories)
+    xs = np.arange(n, dtype=float)
+    w = 0.32
+    max_v = float(max(np.max(baseline), np.max(focal))) if n else 1.0
+
+    ax.bar(xs - w / 2.0, baseline, width=w, color=vs.palette.primary, label=base_lbl, zorder=3)
+    ax.bar(xs + w / 2.0, focal, width=w, color=vs.palette.accent, label=focal_lbl, zorder=3)
+
+    for i in range(n):
+        ax.text(
+            xs[i] - w / 2.0, baseline[i] + max_v * 0.02, format_decimal(baseline[i], decimals=decimals, suffix=suffix),
+            ha="center", va="bottom", fontsize=8.4, color=vs.palette.primary,
+        )
+        ax.text(
+            xs[i] + w / 2.0, focal[i] + max_v * 0.02, format_decimal(focal[i], decimals=decimals, suffix=suffix),
+            ha="center", va="bottom", fontsize=8.6, fontweight="bold", color=vs.palette.accent,
+        )
+        dlbl = diff_labels[i] if (diff_labels and i < len(diff_labels)) else format_decimal(focal[i] - baseline[i], decimals=decimals, signed=True, suffix=suffix)
+        y_hi = max(baseline[i], focal[i])
+        _draw_thinkcell_level_arrow(
+            ax,
+            xs[i] - w / 2.0, baseline[i] + max_v * 0.095,
+            xs[i] + w / 2.0, focal[i] + max_v * 0.095,
+            y_hi + max_v * 0.20,
+            dlbl,
+            vs,
+        )
+
+    ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals=decimals, suffix=suffix))
+    ax.set_ylim(0.0, max_v * 1.38)
+    ax.set_xticks(xs)
+    ax.set_xticklabels(categories, color=vs.palette.ink, fontsize=9.2)
+    # Clean borderless inline series key at top-right (zero box!)
+    ax.legend(frameon=False, loc="upper right", ncol=2, fontsize=8.8)
+    if spec.get("ylabel"):
+        ax.set_ylabel(spec["ylabel"], labelpad=6)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_marimekko(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    think-cell Marimekko (Mekko) Chart:
+    Variable column widths encode category share; stacked heights sum to 100%.
+    """
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.set_yticks([])
+
+    columns = spec["columns"]  # [{"label": "Small", "weight": 30, "segments": [20, 50, 30]}]
+    seg_labels = spec["segment_labels"]
+    focal_seg = int(spec.get("focal_segment", 0))
+    colors = _series_tonal_palette(vs, len(seg_labels), focal_idx=focal_seg)
+
+    total_w = sum(float(c["weight"]) for c in columns)
+    gap = total_w * 0.012
+    x_cursor = 0.0
+    x_centers: List[float] = []
+    x_tick_labels: List[str] = []
+
+    for c in columns:
+        w = float(c["weight"])
+        segs = [float(v) for v in c["segments"]]
+        seg_sum = sum(segs) or 1.0
+        y_cursor = 0.0
+        for s_idx, sval in enumerate(segs):
+            h = (sval / seg_sum) * 100.0
+            rect = Rectangle(
+                (x_cursor, y_cursor), w, h,
+                facecolor=colors[s_idx], edgecolor=vs.palette.paper, linewidth=1.2,
+            )
+            ax.add_patch(rect)
+            if h >= 12.0 and (w / total_w) >= 0.10:
+                tcol = vs.palette.paper if s_idx in (0, focal_seg) else vs.palette.ink
+                ax.text(
+                    x_cursor + w / 2.0, y_cursor + h / 2.0,
+                    f"{format_decimal(h, 0)}%",
+                    ha="center", va="center", fontsize=8.6,
+                    fontweight="bold" if s_idx == focal_seg else "normal",
+                    color=tcol,
+                )
+            y_cursor += h
+
+        # Column top total/weight share
+        share_pct = (w / total_w) * 100.0
+        ax.text(
+            x_cursor + w / 2.0, 102.5,
+            c.get("top_label") or f"{format_decimal(share_pct, 1)}%",
+            ha="center", va="bottom", fontsize=9.0, fontweight="bold", color=vs.palette.primary,
+        )
+        x_centers.append(x_cursor + w / 2.0)
+        x_tick_labels.append(c["label"])
+        x_cursor += w + gap
+
+    # Direct right-side segment labels aligned to rightmost column
+    last_segs = [float(v) for v in columns[-1]["segments"]]
+    last_sum = sum(last_segs) or 1.0
+    y_c = 0.0
+    for s_idx, sval in enumerate(last_segs):
+        h = (sval / last_sum) * 100.0
+        ax.text(
+            x_cursor + total_w * 0.02, y_c + h / 2.0, seg_labels[s_idx],
+            ha="left", va="center", fontsize=8.8,
+            fontweight="bold" if s_idx == focal_seg else "normal",
+            color=vs.palette.accent if s_idx == focal_seg else vs.palette.primary,
+        )
+        y_c += h
+
+    ax.set_xlim(-total_w * 0.02, x_cursor + total_w * 0.24)
+    ax.set_ylim(-4.0, 114.0)
+    ax.set_xticks(x_centers)
+    ax.set_xticklabels(x_tick_labels, color=vs.palette.ink, fontsize=9.2)
+    ax.tick_params(axis="x", length=0)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_butterfly_tornado(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    think-cell Tornado / Sensitivity Chart centered around 0.00 (or baseline value).
+    """
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax, vs, y_grid=False, x_grid=True)
+    ax.spines["left"].set_visible(False)
+
+    labels = spec["labels"]
+    low_vals = np.asarray(spec["low_values"], dtype=float)
+    high_vals = np.asarray(spec["high_values"], dtype=float)
+    base = float(spec.get("baseline", 0.0))
+    decimals = int(spec.get("decimals", 2))
+    suffix = spec.get("suffix", "")
+
+    pos = np.arange(len(labels))
+    ax.axvline(base, color=vs.palette.primary, linewidth=1.0, zorder=4)
+    ax.barh(pos, low_vals - base, left=base, height=0.52, color=vs.palette.primary, label=spec.get("low_label", "Downside"), zorder=3)
+    ax.barh(pos, high_vals - base, left=base, height=0.52, color=vs.palette.accent, label=spec.get("high_label", "Upside"), zorder=3)
+
+    span = max(0.05, float(np.max(high_vals) - np.min(low_vals)))
+    for i in range(len(labels)):
+        ax.text(
+            low_vals[i] - span * 0.025, pos[i], format_decimal(low_vals[i], decimals=decimals, signed=(base == 0.0), suffix=suffix),
+            ha="right", va="center", fontsize=8.6, color=vs.palette.primary,
+        )
+        ax.text(
+            high_vals[i] + span * 0.025, pos[i], format_decimal(high_vals[i], decimals=decimals, signed=(base == 0.0), suffix=suffix),
+            ha="left", va="center", fontsize=8.8, fontweight="bold", color=vs.palette.accent,
+        )
+
+    ax.set_yticks(pos)
+    ax.set_yticklabels(labels, color=vs.palette.ink, fontsize=9.2)
+    ax.invert_yaxis()
+    ax.set_xlim(float(np.min(low_vals)) - span * 0.20, float(np.max(high_vals)) + span * 0.20)
+    ax.xaxis.set_major_formatter(_leading_zero_formatter(decimals=decimals, suffix=suffix))
+    ax.legend(frameon=False, loc="lower right", ncol=2, fontsize=8.6)
+    if spec.get("xlabel"):
+        ax.set_xlabel(spec["xlabel"], labelpad=6)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+# =============================================================================
+# 3. PROJECT MANAGEMENT ANALYTICAL CHARTS (EVM & RISK MATRIX)
+# =============================================================================
+
+def render_evm_burndown(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """Earned Value Management (PV, EV, AC) tracking curve with SPI/CPI indices."""
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax, vs, y_grid=True)
+
+    periods = spec["periods"]
+    xs = np.arange(len(periods), dtype=float)
+    pv = np.asarray(spec["planned_value"], dtype=float)
+    ev = np.asarray(spec["earned_value"], dtype=float)
+    ac = np.asarray(spec["actual_cost"], dtype=float)
+    status_idx = len(ev) - 1
+    decimals = int(spec.get("decimals", 2))
+    suffix = spec.get("suffix", "")
+
+    ax.plot(xs, pv, color=vs.palette.muted, linewidth=1.5, linestyle="--", marker="o", markersize=3.2)
+    ax.plot(xs[: len(ev)], ev, color=vs.palette.accent, linewidth=2.2, marker="s", markersize=4.5)
+    ax.plot(xs[: len(ac)], ac, color=vs.palette.primary, linewidth=1.7, marker="^", markersize=4.0)
+    ax.axvline(status_idx, color=vs.palette.hairline, linewidth=1.0, linestyle=":")
+
+    # Direct labels with anti-collision vertical nudge (zero legend clutter)
+    y_range = max(0.1, float(np.max(pv)))
+    ev_y = float(ev[-1])
+    ac_y = float(ac[-1])
+    if abs(ev_y - ac_y) < y_range * 0.075:
+        mid = (ev_y + ac_y) / 2.0
+        half = y_range * 0.042
+        if ev_y >= ac_y:
+            ev_y, ac_y = mid + half, mid - half
+        else:
+            ev_y, ac_y = mid - half, mid + half
+
+    ax.text(xs[-1] + 0.14, pv[-1], "Planned Value (PV)", color=vs.palette.muted, fontsize=8.6, va="center")
+    ax.text(xs[status_idx] + 0.14, ev_y, f"Earned Value (EV = {format_decimal(ev[-1], decimals, suffix=suffix)})", color=vs.palette.accent, fontsize=8.6, fontweight="bold", va="center")
+    ax.text(xs[len(ac) - 1] + 0.14, ac_y, f"Actual Cost (AC = {format_decimal(ac[-1], decimals, suffix=suffix)})", color=vs.palette.primary, fontsize=8.6, va="center")
+
+    spi = ev[-1] / pv[status_idx] if pv[status_idx] else 1.0
+    cpi = ev[-1] / ac[-1] if ac[-1] else 1.0
+    ax.text(
+        0.02, 0.94,
+        f"SPI = {format_decimal(spi, 2)}   |   CPI = {format_decimal(cpi, 2)}",
+        transform=ax.transAxes,
+        fontsize=9.2, fontweight="bold", color=vs.palette.primary, va="top",
+    )
+
+    ax.set_xticks(xs)
+    ax.set_xticklabels(periods, fontsize=8.8)
+    ax.set_xlim(-0.3, xs[-1] + 2.3)
+    ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals=decimals, suffix=suffix))
+    if spec.get("ylabel"):
+        ax.set_ylabel(spec["ylabel"], labelpad=6)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_risk_matrix(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """Quantitative Probability (0.00-1.00) x Impact (0.00-1.00) Editorial Risk Matrix."""
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax, vs, y_grid=False, x_grid=False)
+
+    # 4x4 Swiss hairline risk grid; subtle tint ONLY in upper-right critical exposure quadrant
+    for v in (0.25, 0.50, 0.75, 1.00):
+        ax.axhline(v, color=vs.palette.hairline, linewidth=0.6, zorder=1)
+        ax.axvline(v, color=vs.palette.hairline, linewidth=0.6, zorder=1)
+    ax.add_patch(
+        Rectangle((0.50, 0.50), 0.50, 0.50, facecolor=_blend_hex(vs.palette.accent, vs.palette.paper, 0.11), edgecolor="none", zorder=0)
+    )
+    ax.text(0.98, 0.97, "High Exposure Zone", ha="right", va="top", fontsize=8.4, fontweight="bold", color=vs.palette.accent)
+
+    for r in spec["risks"]:
+        px = float(r["impact"])
+        py = float(r["probability"])
+        is_hi = px >= 0.50 and py >= 0.50
+        col = vs.palette.accent if is_hi else vs.palette.primary
+        ax.scatter([px], [py], s=58, color=col, marker="s" if is_hi else "o", zorder=4)
+        ax.text(
+            px + 0.022, py + 0.015,
+            f"{r['id']}: {r['label']}",
+            fontsize=8.5, fontweight="bold" if is_hi else "normal", color=col, va="bottom", ha="left", zorder=5,
+        )
+
+    ax.set_xlim(0.0, 1.05)
+    ax.set_ylim(0.0, 1.05)
+    ax.set_xticks([0.00, 0.25, 0.50, 0.75, 1.00])
+    ax.set_yticks([0.00, 0.25, 0.50, 0.75, 1.00])
+    ax.xaxis.set_major_formatter(_leading_zero_formatter(2))
+    ax.yaxis.set_major_formatter(_leading_zero_formatter(2))
+    ax.set_xlabel(spec.get("xlabel", "Schedule And Scope Impact Index (0.00-1.00)"), labelpad=6)
+    ax.set_ylabel(spec.get("ylabel", "Occurrence Probability (0.00-1.00)"), labelpad=6)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+# =============================================================================
+# 4. EDITORIAL DATA-VIZ EXTENSIONS (AREA+LINE, COMBO, TARGET BAND, RADAR, BUBBLE, TREEMAP, DONUT)
+# =============================================================================
+
+def render_area_line_combo(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """Dual-variable Area (driver/input intensity) + Line (Accent response/outcome) chart."""
+    _apply_editorial_rc(vs)
+    fig, ax1 = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax1, vs, y_grid=True)
+
+    x_labels = spec["x_labels"]
+    xs = np.arange(len(x_labels), dtype=float)
+    area_vals = np.asarray(spec["area_values"], dtype=float)
+    line_vals = np.asarray(spec["line_values"], dtype=float)
+    area_dec = int(spec.get("area_decimals", 1))
+    line_dec = int(spec.get("line_decimals", 2))
+
+    # Tonal area fill (driver)
+    area_fill = _blend_hex(vs.palette.primary, vs.palette.paper, 0.22)
+    ax1.fill_between(xs, 0.0, area_vals, color=area_fill, zorder=1)
+    ax1.plot(xs, area_vals, color=vs.palette.primary, linewidth=1.2, alpha=0.85, zorder=2)
+    ax1.set_ylabel(spec.get("area_label", "Driver Intensity"), color=vs.palette.primary, labelpad=6)
+    ax1.tick_params(axis="y", colors=vs.palette.primary)
+    ax1.yaxis.set_major_formatter(_leading_zero_formatter(area_dec))
+    ax1.set_ylim(0.0, float(np.max(area_vals)) * 1.24 if len(area_vals) else 1.0)
+
+    # Secondary crisp Accent line (outcome / lagged response)
+    ax2 = ax1.twinx()
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["left"].set_visible(False)
+    ax2.spines["right"].set_color(vs.palette.accent)
+    ax2.spines["right"].set_linewidth(0.75)
+    ax2.plot(xs, line_vals, color=vs.palette.accent, linewidth=2.2, marker="o", markersize=4.6, zorder=4)
+    ax2.set_ylabel(spec.get("line_label", "Response Metric"), color=vs.palette.accent, labelpad=6)
+    ax2.tick_params(axis="y", colors=vs.palette.accent, length=3.5, width=0.7)
+    ax2.yaxis.set_major_formatter(_leading_zero_formatter(line_dec))
+    ax2.set_ylim(0.0, float(np.max(line_vals)) * 1.28 if len(line_vals) else 1.0)
+
+    # Optional peak/lag annotation
+    if spec.get("annotation"):
+        ann = spec["annotation"]
+        ax2.annotate(
+            ann["text"],
+            xy=(float(ann["x"]), float(ann["y"])),
+            xytext=(float(ann.get("tx", ann["x"] - 1.2)), float(ann.get("ty", float(ann["y"]) * 1.15))),
+            fontsize=8.6,
+            fontweight="bold",
+            color=vs.palette.accent,
+            arrowprops={"arrowstyle": "->", "color": vs.palette.accent, "lw": 0.9},
+            zorder=6,
+        )
+
+    # Direct clean top-right inline key (no box)
+    ax1.text(0.01, 1.03, f"■ {spec.get('area_label', 'Driver')}", transform=ax1.transAxes, fontsize=8.4, color=vs.palette.primary, fontweight="bold")
+    ax1.text(0.32, 1.03, f"— {spec.get('line_label', 'Response')}", transform=ax1.transAxes, fontsize=8.4, color=vs.palette.accent, fontweight="bold")
+
+    ax1.set_xticks(xs)
+    ax1.set_xticklabels(x_labels, fontsize=8.8)
+    if spec.get("xlabel"):
+        ax1.set_xlabel(spec["xlabel"], labelpad=6)
+    if spec.get("title"):
+        ax1.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=22)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_combo_bar_line(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """Consulting-style Bar + Line combo chart (monochromatic tonal ramp bars + Accent trend line)."""
+    _apply_editorial_rc(vs)
+    fig, ax1 = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax1, vs, y_grid=True)
+
+    categories = spec["categories"]
+    bar_vals = np.asarray(spec["bar_values"], dtype=float)
+    line_vals = np.asarray(spec["line_values"], dtype=float)
+    xs = np.arange(len(categories), dtype=float)
+    bar_dec = int(spec.get("bar_decimals", 2))
+    line_dec = int(spec.get("line_decimals", 2))
+    bar_sfx = spec.get("bar_suffix", "")
+    line_sfx = spec.get("line_suffix", "")
+
+    # Subtle monochromatic ramp across bars (light -> deep primary, or focal highlight)
+    n = len(categories)
+    bar_colors = [_blend_hex(vs.palette.primary, vs.palette.paper, 0.38 + 0.52 * (i / max(1, n - 1))) for i in range(n)]
+    bars = ax1.bar(xs, bar_vals, width=0.48, color=bar_colors, edgecolor="none", zorder=2)
+    b_max = float(np.max(bar_vals)) if n else 1.0
+    ax1.set_ylim(0.0, b_max * 1.45)
+    ax1.yaxis.set_major_formatter(_leading_zero_formatter(bar_dec, suffix=bar_sfx))
+    ax1.set_ylabel(spec.get("bar_label", ""), color=vs.palette.primary, labelpad=6)
+
+    for b, v in zip(bars, bar_vals):
+        # Place bar value cleanly inside upper bar (zero collision with overlaid trend line!)
+        if v >= b_max * 0.35:
+            ax1.text(
+                b.get_x() + b.get_width() / 2.0, v - b_max * 0.08,
+                format_decimal(v, bar_dec, suffix=bar_sfx),
+                ha="center", va="top", fontsize=8.2, fontweight="bold", color=vs.palette.paper, zorder=3,
+            )
+        else:
+            ax1.text(
+                b.get_x() + b.get_width() / 2.0, v + b_max * 0.025,
+                format_decimal(v, bar_dec, suffix=bar_sfx),
+                ha="center", va="bottom", fontsize=8.2, color=vs.palette.primary, zorder=3,
+            )
+
+    ax2 = ax1.twinx()
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["left"].set_visible(False)
+    ax2.spines["right"].set_color(vs.palette.accent)
+    ax2.spines["right"].set_linewidth(0.75)
+    ax2.plot(xs, line_vals, color=vs.palette.accent, linewidth=2.1, marker="o", markersize=4.5, zorder=5)
+    l_max = float(np.max(line_vals)) if n else 1.0
+    l_min = min(0.0, float(np.min(line_vals))) if n else 0.0
+    ax2.set_ylim(l_min, l_max * 1.24)
+    ax2.yaxis.set_major_formatter(_leading_zero_formatter(line_dec, suffix=line_sfx))
+    ax2.set_ylabel(spec.get("line_label", ""), color=vs.palette.accent, labelpad=6)
+    ax2.tick_params(axis="y", colors=vs.palette.accent, length=3.5, width=0.7)
+
+    for x_i, lv in zip(xs, line_vals):
+        ax2.text(
+            x_i, lv + (l_max - l_min) * 0.04, format_decimal(lv, line_dec, suffix=line_sfx),
+            ha="center", va="bottom", fontsize=8.4, fontweight="bold", color=vs.palette.accent,
+        )
+
+    ax1.set_xticks(xs)
+    ax1.set_xticklabels(categories, fontsize=8.8)
+    if spec.get("title"):
+        ax1.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_line_target_band(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    Consulting-grade Line Chart with Horizontal Target Band + Focal Endpoint Ring Callout
+    (inspired by ROCE / Capital Structure executive spreads).
+    """
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax, vs, y_grid=False)
+
+    x_labels = spec["x_labels"]
+    xs = np.arange(len(x_labels), dtype=float)
+    vals = np.asarray(spec["values"], dtype=float)
+    decimals = int(spec.get("decimals", 2))
+    suffix = spec.get("suffix", "")
+    y_min_val = float(np.min(vals))
+    y_max_val = float(np.max(vals))
+
+    # Optional horizontal Target Band (subtle neutral tint, zero garish fill)
+    if spec.get("target_band"):
+        tb_lo, tb_hi = float(spec["target_band"][0]), float(spec["target_band"][1])
+        y_min_val = min(y_min_val, tb_lo)
+        y_max_val = max(y_max_val, tb_hi)
+        ax.axhspan(tb_lo, tb_hi, color=_blend_hex(vs.palette.muted, vs.palette.paper, 0.16), zorder=0)
+        ax.axhline(tb_lo, color=vs.palette.hairline, linewidth=0.6, linestyle="--", zorder=1)
+        ax.axhline(tb_hi, color=vs.palette.hairline, linewidth=0.6, linestyle="--", zorder=1)
+        band_lbl = spec.get("target_label") or f"Target {format_decimal(tb_lo, decimals, suffix=suffix)}-{format_decimal(tb_hi, decimals, suffix=suffix)}"
+        ax.text(xs[-1] + 0.12, (tb_lo + tb_hi) / 2.0, band_lbl, fontsize=8.2, color=vs.palette.muted, va="center", ha="left")
+
+    span = max(0.05, y_max_val - y_min_val)
+    ax.plot(xs, vals, color=vs.palette.accent, linewidth=2.0, marker="o", markersize=4.4, zorder=3)
+
+    focal_idx = int(spec.get("focal_index", len(vals) - 1))
+    for i, v in enumerate(vals):
+        is_f = (i == focal_idx)
+        dy = span * (0.09 if is_f else 0.06)
+        ax.text(
+            xs[i], v + dy, format_decimal(v, decimals, suffix=suffix),
+            ha="center", va="bottom",
+            fontsize=9.2 if is_f else 8.2,
+            fontweight="bold" if is_f else "normal",
+            color=vs.palette.accent if is_f else vs.palette.ink,
+            zorder=5,
+        )
+
+    # Signature crisp Accent ring circling the focal endpoint + label
+    if bool(spec.get("circle_focal", True)) and 0 <= focal_idx < len(vals):
+        ring_w = max(0.55, len(xs) * 0.14)
+        ring_h = span * 0.28
+        ring = Ellipse(
+            (xs[focal_idx], vals[focal_idx] + span * 0.07),
+            width=ring_w,
+            height=ring_h,
+            facecolor="none",
+            edgecolor=vs.palette.accent,
+            linewidth=1.35,
+            zorder=6,
+        )
+        ax.add_patch(ring)
+
+    ax.set_xlim(-0.4, xs[-1] + (1.55 if spec.get("target_band") else 0.6))
+    ax.set_ylim(max(0.0, y_min_val - span * 0.20) if y_min_val >= 0 else y_min_val - span * 0.20, y_max_val + span * 0.34)
+    ax.set_xticks(xs)
+    ax.set_xticklabels(x_labels, fontsize=8.6)
+    ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals, suffix=suffix))
+    if spec.get("ylabel"):
+        ax.set_ylabel(spec["ylabel"], labelpad=6)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_radar_multi_dim(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """Restrained multi-dimensional Radar Chart (Primary/Muted baselines + ONE Accent focal series)."""
+    _apply_editorial_rc(vs)
+    fig = plt.figure(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
+    ax = fig.add_subplot(111, polar=True, facecolor=vs.palette.paper)
+
+    dims = spec["dimensions"]
+    series = spec["series"]  # [{"label": "...", "values": [...], "focal": bool}]
+    n_dims = len(dims)
+    angles = np.linspace(0, 2 * np.pi, n_dims, endpoint=False).tolist()
+    angles_closed = angles + [angles[0]]
+
+    max_r = float(spec.get("max_value", 1.0))
+    ax.set_theta_offset(np.pi / 2)
+    ax.set_theta_direction(-1)
+    ax.set_xticks(angles)
+    ax.set_xticklabels(dims, fontsize=8.8, color=vs.palette.ink, fontweight="bold")
+    ax.set_ylim(0.0, max_r)
+    grid_vals = [max_r * f for f in (0.25, 0.50, 0.75, 1.00)]
+    ax.set_yticks(grid_vals)
+    ax.set_yticklabels([format_decimal(v, 2) for v in grid_vals], fontsize=7.5, color=vs.palette.muted)
+    ax.spines["polar"].set_color(vs.palette.hairline)
+    ax.spines["polar"].set_linewidth(0.7)
+    ax.grid(color=vs.palette.hairline, linewidth=0.55)
+
+    for idx, s in enumerate(series):
+        vals = list(s["values"]) + [s["values"][0]]
+        is_focal = bool(s.get("focal", False))
+        col = vs.palette.accent if is_focal else (vs.palette.primary if idx == 0 else vs.palette.muted)
+        lw = 2.2 if is_focal else 1.25
+        ls = "-" if is_focal else ("--" if idx >= 2 else "-")
+        alpha_fill = 0.18 if is_focal else 0.06
+        ax.plot(angles_closed, vals, color=col, linewidth=lw, linestyle=ls, label=s["label"], zorder=4 if is_focal else 2)
+        ax.fill(angles_closed, vals, color=col, alpha=alpha_fill, zorder=3 if is_focal else 1)
+
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=min(3, len(series)), fontsize=8.4)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=18, fontsize=11.0, fontweight="bold")
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_bubble_matrix(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """Three-variable Bubble Diagnostic Matrix (X x Y x Bubble Size) with threshold quadrant hairlines."""
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax, vs, y_grid=True, x_grid=True)
+
+    points = spec["points"]  # [{"label": "...", "x": 0.12, "y": 0.65, "size": 1200, "focal": bool}]
+    x_dec = int(spec.get("x_decimals", 2))
+    y_dec = int(spec.get("y_decimals", 2))
+    x_sfx = spec.get("x_suffix", "")
+    y_sfx = spec.get("y_suffix", "")
+
+    xs = np.asarray([float(p["x"]) for p in points], dtype=float)
+    ys = np.asarray([float(p["y"]) for p in points], dtype=float)
+    sz = np.asarray([float(p["size"]) for p in points], dtype=float)
+    max_sz = float(np.max(sz)) if len(sz) else 1.0
+    area_pts = 120.0 + 780.0 * (sz / max_sz)
+
+    # Quadrant threshold reference hairlines
+    x_thr = float(spec.get("x_threshold", float(np.median(xs))))
+    y_thr = float(spec.get("y_threshold", float(np.median(ys))))
+    ax.axvline(x_thr, color=vs.palette.muted, linewidth=0.85, linestyle="--", zorder=1)
+    ax.axhline(y_thr, color=vs.palette.muted, linewidth=0.85, linestyle="--", zorder=1)
+
+    x_pad = max(0.05, (float(np.max(xs)) - float(np.min(xs))) * 0.24)
+    y_pad = max(0.06, (float(np.max(ys)) - float(np.min(ys))) * 0.28)
+    y_span = max(0.1, (float(np.max(ys)) - float(np.min(ys))) + 2.0 * y_pad)
+
+    for i, p in enumerate(points):
+        is_f = bool(p.get("focal", False))
+        col = vs.palette.accent if is_f else vs.palette.primary
+        ax.scatter(
+            [xs[i]], [ys[i]], s=[area_pts[i]],
+            facecolor=_blend_hex(col, vs.palette.paper, 0.72 if is_f else 0.35),
+            edgecolor=col, linewidth=1.5 if is_f else 1.0, zorder=4 if is_f else 3,
+        )
+        # Place clean label directly above bubble (never clipped by small circles)
+        ax.text(
+            xs[i], ys[i] + y_span * 0.065, p["label"],
+            ha="center", va="bottom",
+            fontsize=8.4, fontweight="bold" if is_f else "normal",
+            color=vs.palette.accent if is_f else vs.palette.ink,
+            zorder=5,
+        )
+
+    ax.set_xlim(float(np.min(xs)) - x_pad, float(np.max(xs)) + x_pad)
+    ax.set_ylim(float(np.min(ys)) - y_pad, float(np.max(ys)) + y_pad * 1.15)
+    ax.xaxis.set_major_formatter(_leading_zero_formatter(x_dec, suffix=x_sfx))
+    ax.yaxis.set_major_formatter(_leading_zero_formatter(y_dec, suffix=y_sfx))
+    if spec.get("size_note"):
+        ax.text(0.99, 0.02, spec["size_note"], transform=ax.transAxes, ha="right", va="bottom", fontsize=8.0, color=vs.palette.muted)
+    ax.set_xlabel(spec.get("xlabel", ""), labelpad=6)
+    ax.set_ylabel(spec.get("ylabel", ""), labelpad=6)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def _squarify_slice(items: List[Dict[str, Any]], x: float, y: float, w: float, h: float) -> List[Dict[str, Any]]:
+    """Deterministic binary recursive treemap layout (zero third-party deps, clean aspect ratios)."""
+    if not items:
+        return []
+    if len(items) == 1:
+        out = dict(items[0])
+        out.update({"x": x, "y": y, "w": w, "h": h})
+        return [out]
+    total = sum(float(i["weight"]) for i in items)
+    if total <= 0:
+        return []
+    acc = 0.0
+    split_idx = 1
+    half = total / 2.0
+    for idx, item in enumerate(items[:-1], start=1):
+        acc += float(item["weight"])
+        split_idx = idx
+        if acc >= half:
+            break
+    left_items = items[:split_idx]
+    right_items = items[split_idx:]
+    frac = sum(float(i["weight"]) for i in left_items) / total
+    if w >= h:
+        w1 = w * frac
+        return _squarify_slice(left_items, x, y, w1, h) + _squarify_slice(right_items, x + w1, y, w - w1, h)
+    else:
+        h1 = h * frac
+        return _squarify_slice(left_items, x, y + (h - h1), w, h1) + _squarify_slice(right_items, x, y, w, h - h1)
+
+
+def render_treemap_drivers(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    Editorial Treemap (Anchor neutral grey vs. Lever Accent/Primary highlight)
+    encoding weight + driver category with zero external dependencies.
+    """
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.set_xticks([])
+    ax.set_yticks([])
+
+    raw_items = sorted(spec["items"], key=lambda d: float(d["weight"]), reverse=True)
+    decimals = int(spec.get("decimals", 1))
+    suffix = spec.get("suffix", "%")
+    rects = _squarify_slice(raw_items, 0.0, 0.0, 100.0, 100.0)
+
+    for r in rects:
+        role = r.get("role", "anchor")  # "lever" (Accent), "primary" (Primary), "anchor" (Neutral grey)
+        if role == "lever":
+            fill = vs.palette.accent
+            tcol = vs.palette.paper
+        elif role == "primary":
+            fill = _blend_hex(vs.palette.primary, vs.palette.paper, 0.85)
+            tcol = vs.palette.paper
+        else:
+            fill = _blend_hex(vs.palette.muted, vs.palette.paper, 0.22)
+            tcol = vs.palette.ink
+
+        ax.add_patch(
+            Rectangle((r["x"], r["y"]), r["w"], r["h"], facecolor=fill, edgecolor=vs.palette.paper, linewidth=2.0)
+        )
+        val_txt = r.get("value_label") or format_decimal(float(r["weight"]), decimals=decimals, suffix=suffix)
+        area = r["w"] * r["h"]
+        if area >= 220.0:
+            ax.text(
+                r["x"] + r["w"] / 2.0, r["y"] + r["h"] / 2.0 + 2.2, r["label"],
+                ha="center", va="center", fontsize=8.8 if area >= 600 else 7.8, fontweight="bold", color=tcol,
+            )
+            ax.text(
+                r["x"] + r["w"] / 2.0, r["y"] + r["h"] / 2.0 - 4.0, val_txt,
+                ha="center", va="center", fontsize=8.4, color=tcol, alpha=0.92,
+            )
+        elif area >= 80.0:
+            ax.text(
+                r["x"] + r["w"] / 2.0, r["y"] + r["h"] / 2.0, f"{r['label']}\n{val_txt}",
+                ha="center", va="center", fontsize=7.2, fontweight="bold", color=tcol,
+            )
+
+    # Two-tone inline key at top-right (zero box, accurate color per role)
+    ax.text(0.0, 103.0, spec.get("title", ""), ha="left", va="bottom", fontsize=11.0, fontweight="bold", color=vs.palette.primary)
+    ax.text(78.0, 103.0, f"■ {spec.get('lever_label', 'Actionable Lever')}", ha="right", va="bottom", fontsize=8.2, color=vs.palette.accent, fontweight="bold")
+    ax.text(100.0, 103.0, f"■ {spec.get('anchor_label', 'Structural Anchor')}", ha="right", va="bottom", fontsize=8.2, color=vs.palette.muted, fontweight="bold")
+    ax.set_xlim(0.0, 100.0)
+    ax.set_ylim(0.0, 109.0)
+
+    fig.tight_layout(pad=0.55)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_donut_small_multiples(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """Consulting-style Multi-Donut Composition Strip (center period label, direct labels, zero legend box)."""
+    _apply_editorial_rc(vs)
+    donuts = spec["donuts"]  # [{"title": "Geography", "center": "FY 2026", "slices": [{"label": "...", "value": 42, "focal": bool}]}]
+    n = max(1, len(donuts))
+    fig, axes = plt.subplots(1, n, figsize=(width_in, height_in), dpi=300)
+    if n == 1:
+        axes = [axes]
+
+    for ax, d in zip(axes, donuts):
+        ax.set_facecolor(vs.palette.paper)
+        slices = d["slices"]
+        vals = [float(s["value"]) for s in slices]
+        tot = sum(vals) or 1.0
+        focal_idx = next((i for i, s in enumerate(slices) if s.get("focal")), 0)
+        cols = _series_tonal_palette(vs, len(slices), focal_idx=focal_idx)
+        labels = [f"{s['label']}\n{format_decimal(100.0 * float(s['value']) / tot, 1)}%" for s in slices]
+        wedges, texts = ax.pie(
+            vals,
+            labels=labels,
+            colors=cols,
+            startangle=90,
+            counterclock=False,
+            labeldistance=1.18,
+            wedgeprops={"width": 0.34, "edgecolor": vs.palette.paper, "linewidth": 1.6},
+            textprops={"fontsize": 7.8, "color": vs.palette.ink},
+        )
+        for idx, t in enumerate(texts):
+            if idx == focal_idx:
+                t.set_color(vs.palette.accent)
+                t.set_fontweight("bold")
+        if d.get("center"):
+            ax.text(0.0, 0.0, d["center"], ha="center", va="center", fontsize=8.8, fontweight="bold", color=vs.palette.primary)
+        ax.set_title(d.get("title", ""), fontsize=9.8, fontweight="bold", color=vs.palette.primary, pad=10)
+
+    if spec.get("title"):
+        fig.suptitle(spec["title"], x=0.02, ha="left", fontsize=11.0, fontweight="bold", color=vs.palette.primary, y=0.98)
+
+    fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.92 if spec.get("title") else 1.0), pad=0.6)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+# =============================================================================
+# 4B. ABS 4* / UTD24 ECONOMETRIC FIGURES (JOHNSON-NEYMAN, INVERTED-U, FOREST)
+# =============================================================================
+
+def render_marginal_effects_jn(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    ABS 4* Johnson-Neyman Marginal Effects Moderation Plot (Brambor et al. 2006; Busenbark et al. 2022):
+    - Marginal effect dY/dX across full observed range of moderator Z
+    - 95% CI ribbon + dashed 0.00 line + overlaid density histogram of Z
+    - Annotated Johnson-Neyman significance cutoff Z* and sample support %
+    """
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax, vs, y_grid=True)
+
+    z = np.asarray(spec["z_grid"], dtype=float)
+    me = np.asarray(spec["marginal_effect"], dtype=float)
+    ci_lo = np.asarray(spec["ci_low"], dtype=float)
+    ci_hi = np.asarray(spec["ci_high"], dtype=float)
+    decimals = int(spec.get("decimals", 2))
+
+    # Optional moderator distribution histogram along lower 22% of plot
+    if spec.get("z_density"):
+        dens = np.asarray(spec["z_density"], dtype=float)
+        ax_d = ax.twinx()
+        ax_d.spines["top"].set_visible(False)
+        ax_d.spines["right"].set_visible(False)
+        ax_d.spines["left"].set_visible(False)
+        ax_d.set_yticks([])
+        w_bin = (z[-1] - z[0]) / max(1, len(dens)) * 0.84
+        z_bins = np.linspace(z[0], z[-1], len(dens))
+        ax_d.bar(z_bins, dens, width=w_bin, color=_blend_hex(vs.palette.muted, vs.palette.paper, 0.25), edgecolor="none", zorder=0)
+        ax_d.set_ylim(0.0, float(np.max(dens)) * 4.5 if len(dens) else 1.0)
+        ax.set_zorder(ax_d.get_zorder() + 1)
+        ax.patch.set_visible(False)
+
+    ax.axhline(0.0, color=vs.palette.muted, linewidth=0.9, linestyle="--", zorder=2)
+    ax.fill_between(z, ci_lo, ci_hi, color=_blend_hex(vs.palette.accent, vs.palette.paper, 0.22), edgecolor="none", zorder=2)
+    ax.plot(z, me, color=vs.palette.accent, linewidth=2.2, zorder=4)
+    ax.plot(z, ci_lo, color=vs.palette.accent, linewidth=0.8, linestyle=":", zorder=3)
+    ax.plot(z, ci_hi, color=vs.palette.accent, linewidth=0.8, linestyle=":", zorder=3)
+
+    if spec.get("jn_cutoff") is not None:
+        zc = float(spec["jn_cutoff"])
+        ax.axvline(zc, color=vs.palette.primary, linewidth=1.1, linestyle="-.", zorder=3)
+        jn_lbl = spec.get("jn_label") or f"J-N Cutoff Z* = {format_decimal(zc, decimals)}"
+        ax.text(
+            zc + (z[-1] - z[0]) * 0.02, ax.get_ylim()[1] * 0.92, jn_lbl,
+            fontsize=8.6, fontweight="bold", color=vs.palette.primary, va="top", ha="left",
+        )
+
+    ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals))
+    ax.xaxis.set_major_formatter(_leading_zero_formatter(decimals))
+    ax.set_xlabel(spec.get("xlabel", "Observed Range Of Moderator Z"), labelpad=6)
+    ax.set_ylabel(spec.get("ylabel", "Marginal Effect dY/dX (95% CI)"), labelpad=6)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_inverted_u(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    ABS 4* Curvilinear / Inverted-U Plot (Haans et al. 2016 SMJ):
+    - Predicted Y across observed [X_min, X_max] with 95% CI ribbon
+    - Explicit Turning Point X* with Fieller 95% CI bracket + Lind-Mehlum U-test p-value
+    - Overlaid histogram of X showing data support on both sides of X*
+    """
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax, vs, y_grid=True)
+
+    x = np.asarray(spec["x_grid"], dtype=float)
+    y = np.asarray(spec["y_pred"], dtype=float)
+    ci_lo = np.asarray(spec["ci_low"], dtype=float)
+    ci_hi = np.asarray(spec["ci_high"], dtype=float)
+    decimals = int(spec.get("decimals", 2))
+
+    if spec.get("x_density"):
+        dens = np.asarray(spec["x_density"], dtype=float)
+        ax_d = ax.twinx()
+        for sp in ("top", "right", "left"):
+            ax_d.spines[sp].set_visible(False)
+        ax_d.set_yticks([])
+        w_bin = (x[-1] - x[0]) / max(1, len(dens)) * 0.84
+        ax_d.bar(np.linspace(x[0], x[-1], len(dens)), dens, width=w_bin, color=_blend_hex(vs.palette.muted, vs.palette.paper, 0.24), zorder=0)
+        ax_d.set_ylim(0.0, float(np.max(dens)) * 4.5 if len(dens) else 1.0)
+        ax.set_zorder(ax_d.get_zorder() + 1)
+        ax.patch.set_visible(False)
+
+    ax.fill_between(x, ci_lo, ci_hi, color=_blend_hex(vs.palette.primary, vs.palette.paper, 0.20), zorder=2)
+    ax.plot(x, y, color=vs.palette.primary, linewidth=2.2, zorder=4)
+
+    if spec.get("turning_point") is not None:
+        tp = float(spec["turning_point"])
+        tp_y = float(np.interp(tp, x, y))
+        ax.axvline(tp, color=vs.palette.accent, linewidth=1.1, linestyle="--", zorder=3)
+        ax.scatter([tp], [tp_y], color=vs.palette.accent, s=46, zorder=5)
+        if spec.get("fieller_ci"):
+            fl, fh = float(spec["fieller_ci"][0]), float(spec["fieller_ci"][1])
+            ax.plot([fl, fh], [tp_y, tp_y], color=vs.palette.accent, linewidth=2.4, zorder=4)
+        tp_lbl = f"Turning Point X* = {format_decimal(tp, decimals)}"
+        if spec.get("lind_mehlum_p") is not None:
+            tp_lbl += f"\nLind-Mehlum p = {format_decimal(float(spec['lind_mehlum_p']), 3)}"
+        ax.text(
+            0.03, 0.95, tp_lbl, transform=ax.transAxes,
+            fontsize=8.5, fontweight="bold", color=vs.palette.accent, va="top", ha="left",
+        )
+
+    ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals))
+    ax.xaxis.set_major_formatter(_leading_zero_formatter(decimals))
+    ax.set_xlabel(spec.get("xlabel", "Observed Range Of Predictor X"), labelpad=6)
+    ax.set_ylabel(spec.get("ylabel", "Predicted Outcome Y (95% CI)"), labelpad=6)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_forest_robustness(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    ABS 4* Robustness Coefficient / Forest ('Rope-Ladder') Plot:
+    Compares baseline beta + 95% CIs across alternative estimators/samples horizontally.
+    """
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    _clean_axes(ax, vs, y_grid=False, x_grid=True)
+
+    models = spec["models"]  # [{"label": "Baseline CS-DiD", "est": 0.136, "ci_low": 0.089, "ci_high": 0.183, "focal": True}]
+    decimals = int(spec.get("decimals", 3))
+    ys = np.arange(len(models), dtype=float)
+    baseline_est = float(spec.get("baseline_ref", models[0]["est"]))
+
+    ax.axvline(0.0, color=vs.palette.muted, linewidth=0.9, linestyle="-", zorder=1)
+    ax.axvline(baseline_est, color=vs.palette.accent, linewidth=0.9, linestyle="--", alpha=0.75, zorder=1)
+
+    max_x = max(float(m["ci_high"]) for m in models)
+    min_x = min(0.0, min(float(m["ci_low"]) for m in models))
+    span = max(0.05, max_x - min_x)
+
+    for i, m in enumerate(models):
+        est = float(m["est"])
+        lo = float(m["ci_low"])
+        hi = float(m["ci_high"])
+        is_f = bool(m.get("focal", i == 0))
+        col = vs.palette.accent if is_f else vs.palette.primary
+        ax.errorbar(
+            [est], [ys[i]], xerr=[[est - lo], [hi - est]],
+            fmt="s" if is_f else "o", color=col, ecolor=col,
+            elinewidth=1.6 if is_f else 1.2, capsize=3.2, markersize=5.8 if is_f else 4.8, zorder=4,
+        )
+        ax.text(
+            hi + span * 0.03, ys[i],
+            f"{format_decimal(est, decimals)} [{format_decimal(lo, decimals)}, {format_decimal(hi, decimals)}]",
+            va="center", ha="left", fontsize=8.2,
+            fontweight="bold" if is_f else "normal", color=col,
+        )
+
+    ax.set_yticks(ys)
+    ax.set_yticklabels([m["label"] for m in models], fontsize=9.0, color=vs.palette.ink)
+    ax.invert_yaxis()
+    ax.set_xlim(min_x - span * 0.06, max_x + span * 0.42)
+    ax.xaxis.set_major_formatter(_leading_zero_formatter(2))
+    ax.set_xlabel(spec.get("xlabel", "Estimated Treatment Effect (95% Confidence Interval)"), labelpad=6)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+
+    fig.tight_layout(pad=0.65)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+# =============================================================================
+# 5. LATEX EQUATION RENDERER & DISPATCH
+# =============================================================================
+
+def render_equation_png(
+    latex_expr: str,
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+    fontsize: float = 16.5,
+) -> Path:
+    _apply_editorial_rc(vs)
+    fig = plt.figure(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
+    expr = latex_expr.strip()
+    if not expr.startswith("$"):
+        expr = f"${expr}$"
+    fig.text(0.02, 0.50, expr, fontsize=fontsize, color=vs.palette.primary, va="center", ha="left")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_venn_three_way(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    Clean Editorial 3-Way Venn Intersection Diagram (zero heavy strokes, zero colliding labels).
+    Uses locked palette tone-on-tone translucent fills with focal intersection callout.
+    """
+    from matplotlib.patches import Circle
+
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
+    ax.set_facecolor(vs.palette.paper)
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+    sets = spec.get("sets") or [
+        {"label": "Factor A"},
+        {"label": "Factor B"},
+        {"label": "Factor C"},
+    ]
+    overlaps = spec.get("overlaps") or {}  # {"ab": "A", "ac": "B", "bc": "C", "abc": "Target"}
+    # Exact symmetric equilateral triangle geometry
+    r = 0.86
+    centers = [
+        (0.0, 0.46),       # Top circle (focal / primary)
+        (-0.52, -0.34),    # Bottom-left circle
+        (0.52, -0.34),     # Bottom-right circle
+    ]
+    fills = _series_tonal_palette(vs, 3, focal_idx=0)
+    alphas = [0.24, 0.22, 0.18]
+
+    for idx in range(min(3, len(sets))):
+        cx, cy = centers[idx]
+        circ = Circle(
+            (cx, cy), r,
+            facecolor=fills[idx],
+            edgecolor=fills[idx],
+            linewidth=1.1,
+            alpha=alphas[idx],
+            zorder=2,
+        )
+        ax.add_patch(circ)
+        # Crisp subtle outline at higher opacity for geometric precision
+        edge = Circle((cx, cy), r, facecolor="none", edgecolor=fills[idx], linewidth=0.9, alpha=0.65, zorder=3)
+        ax.add_patch(edge)
+
+    # Outer set labels positioned in clean non-overlapping outer crescents
+    label_pos = [
+        (0.0, 0.88),
+        (-0.88, -0.52),
+        (0.88, -0.52),
+    ]
+    for idx, s in enumerate(sets[:3]):
+        lx, ly = label_pos[idx]
+        ax.text(
+            lx, ly, str(s.get("label", "")),
+            ha="center", va="center",
+            fontsize=8.2, fontweight="bold",
+            color=vs.palette.primary if idx > 0 else vs.palette.accent,
+            zorder=5,
+        )
+
+    # Optional pairwise intersection markers (ab, ac, bc) & focal center (abc)
+    pair_coords = {
+        "ab": (-0.36, 0.16),
+        "ac": (0.36, 0.16),
+        "bc": (0.0, -0.58),
+    }
+    for key, (px, py) in pair_coords.items():
+        if overlaps.get(key):
+            ax.text(
+                px, py, str(overlaps[key]),
+                ha="center", va="center",
+                fontsize=7.8, fontweight="bold",
+                color=vs.palette.ink, zorder=6,
+            )
+    if overlaps.get("abc"):
+        ax.text(
+            0.0, -0.06, str(overlaps["abc"]),
+            ha="center", va="center",
+            fontsize=8.6, fontweight="bold",
+            color=vs.palette.primary, zorder=7,
+        )
+
+    ax.set_xlim(-1.55, 1.55)
+    ax.set_ylim(-1.32, 1.48)
+    if spec.get("title"):
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, fontsize=9.8, fontweight="bold", pad=6)
+
+    fig.tight_layout(pad=0.35)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_causal_loop_diagram(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    Authentic Sterman / MIT Sloan Open-Typography System Dynamics Causal Loop Diagram (CLD).
+
+    Strictly card-free (Rule 01): ZERO boxes, ZERO borders, ZERO accent bars around variables.
+    Variables sit as clean open typography flush-aligned to the slide grid, connected by smooth
+    curved directed arcs with exact '+'/'-' polarities, perpendicular delay hash marks ('||'),
+    and restrained open loop rings (R1, B1, B2).
+    """
+    from matplotlib.patches import Circle, FancyArrowPatch
+
+    _apply_editorial_rc(vs)
+    fig = plt.figure(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
+    # Full-bleed axes (0..1) so leftmost/topmost text aligns pixel-flush to the 12x8 slide grid!
+    ax = fig.add_axes([0.0, 0.0, 1.0, 1.0], facecolor=vs.palette.paper)
+    ax.axis("off")
+
+    nodes = spec.get("nodes") or []  # [{"id", "label", "sublabel", "x", "y", "w", "h", "align", "focal"}]
+    edges = spec.get("edges") or []  # [{"from", "to", "sign", "rad", "from_side", "to_side", "delay", "delay_label", "sign_offset", "focal"}]
+    loops = spec.get("loops") or []  # [{"id", "x", "y", "kind": "reinforcing"|"balancing"}]
+
+    ax.set_xlim(0.0, 10.0)
+    ax.set_ylim(0.0, 6.2)
+
+    node_map: Dict[str, Dict[str, Any]] = {}
+    for nd in nodes:
+        nid = nd["id"]
+        cx, cy = float(nd["x"]), float(nd["y"])
+        nw, nh = float(nd.get("w", 2.25)), float(nd.get("h", 0.72))
+        align = nd.get("align", "center")
+        # When align="left", `x` is the exact left edge (flush to C1 rail!) and center is x + w/2
+        if align == "left":
+            box_cx = cx + nw / 2.0
+            tx = cx
+            ha = "left"
+        else:
+            box_cx = cx
+            tx = cx
+            ha = "center"
+        node_map[nid] = {"cx": box_cx, "cy": cy, "w": nw, "h": nh}
+
+        is_focal = bool(nd.get("focal", False))
+        label_col = vs.palette.accent if is_focal else vs.palette.primary
+        label = str(nd.get("label", ""))
+        sublabel = str(nd.get("sublabel", "")).strip()
+
+        # PURE OPEN TYPOGRAPHY ONLY — ZERO rectangles, ZERO cards, ZERO box borders!
+        if sublabel:
+            ax.text(
+                tx, cy + nh * 0.16, label,
+                ha=ha, va="center",
+                fontsize=9.4, fontweight="bold",
+                color=label_col, linespacing=1.14, zorder=5,
+            )
+            ax.text(
+                tx, cy - nh * 0.28, sublabel,
+                ha=ha, va="center",
+                fontsize=7.6, color=vs.palette.muted, linespacing=1.10, zorder=5,
+            )
+        else:
+            ax.text(
+                tx, cy, label,
+                ha=ha, va="center",
+                fontsize=9.4, fontweight="bold",
+                color=label_col, linespacing=1.15, zorder=5,
+            )
+
+    def _anchor(nid: str, side: str, offset: float = 0.0) -> Tuple[float, float]:
+        b = node_map[nid]
+        cx, cy, hw, hh = b["cx"], b["cy"], b["w"] / 2.0, b["h"] / 2.0
+        pad_x, pad_y = 0.14, 0.12
+        if side == "right":
+            return (cx + hw + pad_x, cy + offset)
+        if side == "left":
+            return (cx - hw - pad_x, cy + offset)
+        if side == "top":
+            return (cx + offset, cy + hh + pad_y)
+        if side == "bottom":
+            return (cx + offset, cy - hh - pad_y)
+        return (cx, cy)
+
+    for ed in edges:
+        src, dst = ed["from"], ed["to"]
+        if src not in node_map or dst not in node_map:
+            continue
+        p1 = _anchor(src, ed.get("from_side", "right"), float(ed.get("from_offset", 0.0)))
+        p2 = _anchor(dst, ed.get("to_side", "left"), float(ed.get("to_offset", 0.0)))
+        rad = float(ed.get("rad", 0.0))
+        sign = str(ed.get("sign", "+")).strip()
+        is_neg = sign in ("-", "−")
+        is_focal_e = bool(ed.get("focal", False))
+        col = vs.palette.accent if (is_focal_e or is_neg) else vs.palette.primary
+
+        arr = FancyArrowPatch(
+            p1, p2,
+            connectionstyle=f"arc3,rad={rad}",
+            arrowstyle="-|>,head_length=5.2,head_width=3.0",
+            linewidth=1.35 if is_focal_e else 1.15,
+            color=col,
+            zorder=2,
+        )
+        ax.add_patch(arr)
+
+        mx = (p1[0] + p2[0]) / 2.0
+        my = (p1[1] + p2[1]) / 2.0
+        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+        seg_len = max(1e-6, float(np.hypot(dx, dy)))
+        nx, ny = -dy / seg_len, dx / seg_len
+        curve_shift = -0.5 * rad * seg_len
+        cm_x = mx + nx * curve_shift
+        cm_y = my + ny * curve_shift
+
+        soff = ed.get("sign_offset") or [0.0, 0.22]
+        sign_pos = ed.get("sign_pos")
+        if sign_pos:
+            sx, sy = float(sign_pos[0]), float(sign_pos[1])
+        else:
+            sx, sy = cm_x + float(soff[0]), cm_y + float(soff[1])
+        ax.text(
+            sx, sy, "−" if is_neg else "+",
+            ha="center", va="center",
+            fontsize=11.0, fontweight="bold",
+            color=vs.palette.accent if is_neg else vs.palette.primary,
+            zorder=6,
+        )
+
+        # System Dynamics delay hash mark ('||') perpendicular to curved/straight link
+        if ed.get("delay"):
+            ux, uy = dx / seg_len, dy / seg_len
+            d_frac = float(ed.get("delay_frac", 0.50))
+            # For arc3, local shift at t is ~4*t*(1-t)*(-0.5*rad*seg_len)
+            local_shift = 4.0 * d_frac * (1.0 - d_frac) * curve_shift
+            dcx = p1[0] + dx * d_frac + nx * local_shift
+            dcy = p1[1] + dy * d_frac + ny * local_shift
+            half_bar = 0.18
+            gap = 0.08
+            for sgn in (-1.0, 1.0):
+                bx = dcx + ux * (sgn * gap)
+                by = dcy + uy * (sgn * gap)
+                ax.plot(
+                    [bx - nx * half_bar, bx + nx * half_bar],
+                    [by - ny * half_bar, by + ny * half_bar],
+                    color=vs.palette.primary,
+                    linewidth=1.7,
+                    zorder=5,
+                )
+            if ed.get("delay_label"):
+                doff = ed.get("delay_label_offset") or [0.35, -0.34]
+                ax.text(
+                    dcx + float(doff[0]), dcy + float(doff[1]),
+                    str(ed["delay_label"]),
+                    ha="center", va="center",
+                    fontsize=7.8, style="italic",
+                    color=vs.palette.muted, zorder=6,
+                )
+
+    # Restrained Open Loop Markers (R1, B1, B2)
+    for lp in loops:
+        lx, ly = float(lp["x"]), float(lp["y"])
+        is_reinf = lp.get("kind", "balancing") == "reinforcing"
+        lcol = vs.palette.accent if is_reinf else vs.palette.primary
+        ring = Circle(
+            (lx, ly), 0.28,
+            facecolor="none",
+            edgecolor=lcol,
+            linewidth=1.25,
+            zorder=5,
+        )
+        ax.add_patch(ring)
+        ax.text(
+            lx, ly, str(lp.get("id", "R1")),
+            ha="center", va="center",
+            fontsize=8.6, fontweight="bold",
+            color=lcol, zorder=6,
+        )
+
+    if spec.get("caption"):
+        ax.text(
+            0.0, 0.10, str(spec["caption"]),
+            ha="left", va="bottom",
+            fontsize=7.6, color=vs.palette.muted, zorder=6,
+        )
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_chart_from_spec(
+    chart_spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    dispatch = {
+        "event_study": render_event_study,
+        "bar_comparison": render_bar_comparison,
+        "line_series": render_line_series,
+        "waterfall_bridge": render_waterfall_bridge,
+        "stacked_bar_cagr": render_stacked_bar_cagr,
+        "clustered_diff_bar": render_clustered_diff_bar,
+        "marimekko": render_marimekko,
+        "butterfly_tornado": render_butterfly_tornado,
+        "evm_burndown": render_evm_burndown,
+        "risk_matrix": render_risk_matrix,
+        "area_line_combo": render_area_line_combo,
+        "combo_bar_line": render_combo_bar_line,
+        "line_target_band": render_line_target_band,
+        "radar_multi_dim": render_radar_multi_dim,
+        "bubble_matrix": render_bubble_matrix,
+        "treemap_drivers": render_treemap_drivers,
+        "donut_small_multiples": render_donut_small_multiples,
+        "marginal_effects_jn": render_marginal_effects_jn,
+        "inverted_u": render_inverted_u,
+        "forest_robustness": render_forest_robustness,
+        "venn_three_way": render_venn_three_way,
+        "causal_loop_diagram": render_causal_loop_diagram,
+    }
+    kind = chart_spec.get("type", "event_study")
+    if kind not in dispatch:
+        raise ValueError(f"Unsupported chart type {kind!r}. Choose from: {sorted(dispatch.keys())}")
+    return dispatch[kind](chart_spec, vs, width_in, height_in, out_path)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Render editorial academic / think-cell / PM chart from JSON spec.")
+    parser.add_argument("spec_json", type=Path, help="Path to chart JSON specification")
+    parser.add_argument("--output", "-o", type=Path, required=True, help="Output PNG path")
+    parser.add_argument("--palette", default="oxford_editorial", help="Palette preset ID")
+    parser.add_argument("--fonts", default="editorial_serif_sans", help="Font pairing ID")
+    parser.add_argument("--width", type=float, default=7.8, help="Figure width in inches")
+    parser.add_argument("--height", type=float, default=4.8, help="Figure height in inches")
+    args = parser.parse_args()
+
+    spec = json.loads(args.spec_json.read_text(encoding="utf-8"))
+    vs = get_visual_system(args.palette, args.fonts)
+    render_chart_from_spec(spec, vs, args.width, args.height, args.output)
+    print(f"[OK] Rendered chart ({spec.get('type', 'event_study')}) -> {args.output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

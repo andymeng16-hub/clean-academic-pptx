@@ -1,0 +1,338 @@
+{
+  "mode": "grant_proposal",
+  "palette": "oxford_editorial",
+  "font_pairing": "editorial_serif_sans",
+  "short_title": "Project Management And Think-Cell Analytics Showcase",
+  "running_footer": "Academic Editorial PPT, Swiss 12x8 Grid PM And Think-Cell Suite",
+  "slides": [
+    {
+      "layout": "gantt_roadmap",
+      "kicker": "01  Research Program Schedule",
+      "title": "Research Schedule: Eight-Quarter Workplan And Critical Path",
+      "meta_phrase": "24-Month Grant Workplan (Q1-Q8)",
+      "periods": ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8"],
+      "review_at": 4.0,
+      "review_label": "Midterm Gate",
+      "tasks": [
+        {"id": "WP1", "name": "Data Governance And IRB Clearance", "owner": "PI", "start": 0.0, "end": 1.6, "status": "done", "duration_label": "4.8 mo"},
+        {"id": "WP2", "name": "Municipal Panel Linkage Pipeline", "owner": "DE", "start": 1.2, "end": 3.4, "critical": true, "duration_label": "6.6 mo"},
+        {"id": "WP3", "name": "Staggered DiD Estimation Suite", "owner": "RA", "start": 3.2, "end": 5.2, "critical": true, "milestone_at": 4.0, "milestone_label": "Baseline Draft"},
+        {"id": "WP4", "name": "Inventor Network Mechanism Audit", "owner": "Co-PI", "start": 4.4, "end": 6.6, "duration_label": "6.6 mo"},
+        {"id": "WP5", "name": "Sensitivity Bounds And Replication", "owner": "Team", "start": 5.2, "end": 7.4, "critical": true, "duration_label": "6.6 mo"},
+        {"id": "WP6", "name": "Archival Release And Journal Submission", "owner": "PI", "start": 7.0, "end": 8.0, "critical": true, "milestone_at": 8.0}
+      ],
+      "takeaways": [
+        {
+          "lead_in": "Critical Path Governance",
+          "text": "Work packages WP2, WP3, WP5, and WP6 form the zero-float critical path spanning 20.4 months across all eight quarters."
+        },
+        {
+          "lead_in": "Midterm De-Risking",
+          "text": "Gate review at Q4 verifies pre-trend stability (p > 0.50) prior to launching WP4 inventor-network fieldwork."
+        }
+      ],
+      "source": "Note. Accent bars mark zero-float critical path activities. Primary bars mark parallel tracks. Diamonds mark gate deliverables."
+    },
+    {
+      "layout": "empirical_figure_dominant",
+      "kicker": "02  Think-Cell Waterfall Decomposition",
+      "title": "Effect Decomposition: Internal Reallocation And Spillovers",
+      "mirror": false,
+      "chart_spec": {
+        "type": "waterfall_bridge",
+        "title": "Decomposition Of Clean Patent Rate Change (Log Points)",
+        "decimals": 2,
+        "bridge_label": "Net +0.14 (+33.3%)",
+        "steps": [
+          {"label": "Pre-Policy\nBaseline", "value": 0.42, "kind": "total"},
+          {"label": "Internal R&D\nShift", "value": 0.14, "kind": "delta"},
+          {"label": "Liquidity\nBoost", "value": 0.04, "kind": "delta"},
+          {"label": "Spillover\nLeakage", "value": -0.04, "kind": "delta"},
+          {"label": "Post-Policy\nRate", "value": 0.56, "kind": "total"}
+        ]
+      },
+      "kpi_value": "+0.14",
+      "kpi_label": "Net Clean Patent Rate Lift",
+      "bullets": [
+        {
+          "lead_in": "Primary Driver",
+          "text": "Internal R&D reallocation contributes +0.14 log points (p < 0.01), accounting for 77.8% of gross positive gains."
+        },
+        {
+          "lead_in": "Liquidity Interaction",
+          "text": "Relaxing working-capital frictions adds +0.04 log points among top-tercile liquidity manufacturers."
+        },
+        {
+          "lead_in": "Leakage Offset",
+          "text": "Cross-border plant reallocation subtracts -0.04 log points, leaving a net treatment lift of +0.14 (0.42 to 0.56)."
+        }
+      ],
+      "source": "Figure 1: think-cell Style Waterfall Bridge Using Doubly Robust CS-DiD Decomposition Estimates."
+    },
+    {
+      "layout": "wbs_hierarchy",
+      "kicker": "03  Work Breakdown Structure",
+      "title": "Work Breakdown: Four Research Work Packages",
+      "root_title": "1.0 Carbon Pricing And Clean Innovation Empirical Program",
+      "work_packages": [
+        {
+          "code": "1.1 Data Ingestion",
+          "title": "Administrative Registry Linkage",
+          "deliverables": [
+            "1.1.1 Municipal Compliance Records",
+            "1.1.2 Patent Office IPC Y02 Mapping",
+            "1.1.3 Firm Financial Balance Panel"
+          ]
+        },
+        {
+          "code": "1.2 Econometrics",
+          "title": "Causal Identification Models",
+          "focal": true,
+          "deliverables": [
+            "1.2.1 CS-DiD And Sun-Abraham Suite",
+            "1.2.2 Donut Window Anticipation Check",
+            "1.2.3 HonestDiD Smoothness Bounds"
+          ]
+        },
+        {
+          "code": "1.3 Mechanisms",
+          "title": "Inventor Mobility And Credit Channels",
+          "deliverables": [
+            "1.3.1 Disambiguated Inventor Panel",
+            "1.3.2 External Patent Transfer Audit",
+            "1.3.3 Cash-Flow Tercile Stratification"
+          ]
+        },
+        {
+          "code": "1.4 Dissemination",
+          "title": "Open Replication And Policy Briefs",
+          "deliverables": [
+            "1.4.1 Dockerized Estimation Scripts",
+            "1.4.2 Synthetic Verification Sample",
+            "1.4.3 Regulatory Briefing Memorandum"
+          ]
+        }
+      ],
+      "source": "Work Breakdown Aligned To Quarterly Earned Value Control Accounts (CA-1.1 Through CA-1.4)."
+    },
+    {
+      "layout": "empirical_figure_dominant",
+      "kicker": "04  Think-Cell Stacked CAGR Growth",
+      "title": "Output Trends: Annual Clean Patent Filings (2019-2023)",
+      "mirror": true,
+      "chart_spec": {
+        "type": "stacked_bar_cagr",
+        "title": "Annual Clean Patent Filings By Technology Class (Thousands)",
+        "decimals": 2,
+        "categories": ["2019", "2020", "2021", "2022", "2023"],
+        "series": [
+          {"label": "Grid Storage", "values": [1.20, 1.32, 1.48, 1.65, 1.84]},
+          {"label": "Process Efficiency", "values": [0.95, 1.04, 1.16, 1.28, 1.42]},
+          {"label": "Low-Carbon Materials", "values": [0.55, 0.68, 0.86, 1.09, 1.34], "focal": true}
+        ],
+        "arrows": [
+          {"from": 0, "to": 4, "label": "CAGR +14.2%"}
+        ]
+      },
+      "bullets": [
+        {
+          "lead_in": "Compound Growth",
+          "text": "Aggregate clean filings rise from 2.70 thousand in 2019 to 4.60 thousand in 2023 (14.2% annual compound rate)."
+        },
+        {
+          "lead_in": "Mix Shift",
+          "text": "Low-carbon material patents double their share from 20.4% to 29.1% following municipal compliance tightening."
+        },
+        {
+          "lead_in": "Zero Legend Clutter",
+          "text": "Direct right-hand series labels and column totals follow think-cell visual conventions without boxed legends."
+        }
+      ],
+      "source": "Figure 2: Patent Office IPC Y02 Filings Across 142 Sample Municipalities (2019-2023)."
+    },
+    {
+      "layout": "cpm_network",
+      "kicker": "05  Critical Path Network",
+      "title": "Dependency Network: Activity Sequence And Schedule Float",
+      "meta_phrase": "Critical Path: 18.0 Weeks",
+      "activities": [
+        {"id": "A1", "stage": 0, "lane": 0, "name": "Data Access Agreement", "duration": "4.0 wk", "timing": "ES 0.0, EF 4.0, Float 0.00", "critical": true},
+        {"id": "A2", "stage": 1, "lane": 0, "name": "Panel Entity Matching", "duration": "6.0 wk", "timing": "ES 4.0, EF 10.0, Float 0.00", "critical": true},
+        {"id": "A3", "stage": 1, "lane": 1, "name": "Literature Coding Matrix", "duration": "3.5 wk", "timing": "ES 4.0, EF 7.5, Float 2.50", "critical": false},
+        {"id": "A4", "stage": 2, "lane": 0, "name": "Main DiD Estimation", "duration": "5.0 wk", "timing": "ES 10.0, EF 15.0, Float 0.00", "critical": true},
+        {"id": "A5", "stage": 2, "lane": 1, "name": "Placebo Sample Audit", "duration": "3.0 wk", "timing": "ES 10.0, EF 13.0, Float 2.00", "critical": false},
+        {"id": "A6", "stage": 3, "lane": 0, "name": "Replication Package Freeze", "duration": "3.0 wk", "timing": "ES 15.0, EF 18.0, Float 0.00", "critical": true}
+      ],
+      "edges": [
+        {"from": "A1", "to": "A2", "critical": true},
+        {"from": "A1", "to": "A3", "critical": false},
+        {"from": "A2", "to": "A4", "critical": true},
+        {"from": "A2", "to": "A5", "critical": false},
+        {"from": "A3", "to": "A5", "critical": false},
+        {"from": "A4", "to": "A6", "critical": true},
+        {"from": "A5", "to": "A6", "critical": false}
+      ],
+      "takeaways": [
+        {
+          "lead_in": "Critical Constraint",
+          "text": "Critical activities A1, A2, A4, and A6 hold 0.00 weeks of total float, so any delay in entity matching shifts manuscript freeze directly."
+        },
+        {
+          "lead_in": "Resource Buffering",
+          "text": "Activities A3 (2.50 wk float) and A5 (2.00 wk float) absorb RA capacity spikes without extending total duration."
+        }
+      ],
+      "source": "Note. Accent connectors highlight the zero-float critical path. Early start (ES) and early finish (EF) follow finish-to-start precedence."
+    },
+    {
+      "layout": "empirical_figure_dominant",
+      "kicker": "06  Think-Cell Clustered Difference",
+      "title": "Heterogeneity Analysis: Treatment Gaps By Firm Liquidity",
+      "mirror": false,
+      "chart_spec": {
+        "type": "clustered_diff_bar",
+        "title": "Clean Patent Intensity By Liquidity Tercile (Patents Per $10M R&D)",
+        "ylabel": "Annual Clean Patents Per $10M R&D",
+        "decimals": 2,
+        "categories": ["Bottom Tercile", "Middle Tercile", "Top Tercile"],
+        "baseline_label": "Control Peers",
+        "focal_label": "Regulated Firms",
+        "baseline": [0.38, 0.44, 0.51],
+        "focal": [0.40, 0.52, 0.69],
+        "diff_labels": ["+0.02 (ns)", "+0.08**", "+0.18***"]
+      },
+      "bullets": [
+        {
+          "lead_in": "Constrained Null",
+          "text": "Bottom-tercile liquidity firms exhibit a +0.02 gap (p = 0.58), indistinguishable from zero."
+        },
+        {
+          "lead_in": "Liquid Expansion",
+          "text": "Top-tercile manufacturers lift clean patent intensity from 0.51 to 0.69 (+0.18, p < 0.01)."
+        },
+        {
+          "lead_in": "Intermediate Gradient",
+          "text": "Middle-tercile firms realize a moderate +0.08 gain (p = 0.03), confirming monotonic liquidity moderation."
+        }
+      ],
+      "source": "Figure 3: think-cell Clustered Comparison With Pairwise Orthogonal Difference Arrows (* p < 0.10, ** p < 0.05, *** p < 0.01)."
+    },
+    {
+      "layout": "raci_matrix",
+      "kicker": "07  Governance Matrix",
+      "title": "Project Governance: Responsibility Assignment Matrix",
+      "meta_phrase": "R Responsible, A Accountable, C Consulted, I Informed",
+      "table": {
+        "headers": ["Work Package Deliverable", "PI", "Co-PI", "Data Eng", "PhD RA", "Partner Lab"],
+        "rows": [
+          ["WP1: Ethics And Data Licensing", "A", "C", "R", "I", "C"],
+          ["WP2: Registry Entity Linkage", "I", "A", "R", "R", "I"],
+          ["WP3: Staggered DiD Estimation", "A", "C", "I", "R", "I"],
+          ["WP4: Inventor Mobility Audit", "C", "A", "C", "R", "C"],
+          ["WP5: External Replication Check", "A", "C", "R", "C", "R"],
+          ["WP6: Final Manuscript Submission", "R", "A", "I", "C", "I"]
+        ]
+      },
+      "takeaways": [
+        {
+          "lead_in": "Single Accountability Rule",
+          "text": "Every work package designates exactly one Accountable lead (A) to prevent governance ambiguity during quarterly audits."
+        },
+        {
+          "lead_in": "Independent Verification",
+          "text": "Partner Lab holds direct Responsible execution (R) on WP5 external code reproduction prior to journal submission."
+        }
+      ],
+      "source": "Table 1: Booktabs Three-Line RACI Governance Matrix For Five-Role Research Consortium."
+    },
+    {
+      "layout": "empirical_figure_dominant",
+      "kicker": "08  Think-Cell Marimekko Composition",
+      "title": "Sample Composition: Clean Patent Share By Firm Size",
+      "mirror": true,
+      "chart_spec": {
+        "type": "marimekko",
+        "title": "Patent Portfolio Share By Firm Size Tier (Width = Total Filings Share)",
+        "segment_labels": ["Clean IPC Y02", "Incremental Tech", "Legacy Combustion"],
+        "focal_segment": 0,
+        "columns": [
+          {"label": "Small Firms", "weight": 18, "segments": [16, 38, 46]},
+          {"label": "Mid-Market", "weight": 28, "segments": [26, 42, 32]},
+          {"label": "Large Industrials", "weight": 54, "segments": [38, 39, 23]}
+        ]
+      },
+      "bullets": [
+        {
+          "lead_in": "Volume Concentration",
+          "text": "Large industrials represent 54.0% of aggregate filings (column width) versus 18.0% for small manufacturers."
+        },
+        {
+          "lead_in": "Clean Composition",
+          "text": "Clean IPC Y02 classes reach 38% of large-firm output compared with 16% among credit-constrained small firms."
+        }
+      ],
+      "source": "Figure 4: think-cell Marimekko Chart Encoding Sample Share On X-Axis Width And Class Mix On Y-Axis Height."
+    },
+    {
+      "layout": "stage_gate",
+      "kicker": "09  Stage-Gate Governance",
+      "title": "Quality Assurance: Three-Stage Verification Gates",
+      "stages": [
+        {
+          "gate_label": "Gate 01, Month 06",
+          "title": "Data Linkage Verification",
+          "bullets": [
+            {"lead_in": "Match Precision", "text": "Entity resolution must reach >= 0.96 precision on a 500-firm audited validation sample."},
+            {"lead_in": "Stop Condition", "text": "Halt downstream modeling if unmatched regulated emitters exceed 0.04 of baseline volume."}
+          ]
+        },
+        {
+          "gate_label": "Gate 02, Month 12",
+          "title": "Identification Sign-Off",
+          "bullets": [
+            {"lead_in": "Pre-Trend Rule", "text": "Joint Wald test across four pre-treatment leads must exceed p = 0.20 before main reporting."},
+            {"lead_in": "Sensitivity Floor", "text": "Rambachan-Roth breakdown value M must remain >= 1.00 across primary specifications."}
+          ]
+        },
+        {
+          "gate_label": "Gate 03, Month 20",
+          "title": "External Replication Audit",
+          "bullets": [
+            {"lead_in": "Push-Button Run", "text": "Partner Lab reproduces every table and figure to 0.001 tolerance inside a clean container."},
+            {"lead_in": "Public Archive", "text": "Deposit code, synthetic data, and codebook under persistent DOI before submission."}
+          ]
+        }
+      ],
+      "source": "Note. Accent vertical rules indicate formal proceed or halt decision gates enforced by the project steering committee."
+    },
+    {
+      "layout": "empirical_figure_dominant",
+      "kicker": "10  Earned Value Tracking",
+      "title": "Progress Tracking: Cumulative Earned Value Through Q6",
+      "mirror": false,
+      "chart_spec": {
+        "type": "evm_burndown",
+        "title": "Cumulative Earned Value Curve ($ Millions, Q1-Q8)",
+        "ylabel": "Cumulative Value ($ Millions)",
+        "decimals": 2,
+        "periods": ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8"],
+        "planned_value": [0.10, 0.24, 0.42, 0.62, 0.80, 0.96, 1.10, 1.20],
+        "earned_value": [0.10, 0.23, 0.40, 0.60, 0.78, 0.92],
+        "actual_cost": [0.09, 0.22, 0.39, 0.58, 0.75, 0.88]
+      },
+      "kpi_value": "1.05",
+      "kpi_label": "Cost Performance Index (CPI)",
+      "bullets": [
+        {
+          "lead_in": "Cost Efficiency",
+          "text": "Actual spending of 0.88 million against 0.92 million earned value yields CPI = 1.05 (+0.04 million favorable variance)."
+        },
+        {
+          "lead_in": "Schedule Variance",
+          "text": "Earned value trails planned value by -0.04 million (SPI = 0.96), recoverable inside WP5 float buffer."
+        }
+      ],
+      "source": "Figure 5: Earned Value Management (EVM) Control Account Report As Of End Of Q6."
+    }
+  ]
+}

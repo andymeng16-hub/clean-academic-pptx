@@ -1,0 +1,59 @@
+# 学术与咨询编辑风 PPT 制作与强约束审计 Skill（`academic-editorial-ppt` 中文指南）
+
+> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`2.2.0`（WorkBuddy 硬约束＋学术中性＋存量 PPT 重排与叙事线增删审视版）
+
+---
+
+## 零、WorkBuddy / 低质量 Token 防跑偏铁律（最优先读取，严禁违背）
+
+本 Skill 专为在 **WorkBuddy、本地小模型或低推理 Token 环境**下也能稳定产出出版级 PPT 而设计，所有质量约束均已代码化为 **5 道物理闸门**，模型不得自由发挥：
+
+1. **严禁手写 `python-pptx` 代码**：模型只允许编写结构化 `deck.json`，严禁自行写坐标、画圆角框或调底色。
+2. **唯一合法入口（存量 PPT 重排先做对齐与叙事线诊断，新建长稿先跑 `--pilot 3`）**：
+   ```bash
+   # 模式 B（接到已有 .pptx 需要重排版时必先执行）：提取图文表 + 诊断二维对齐缺陷 + 输出故事叙述线增/删/并/拆/调序提案表
+   python3 scripts/ingest_pptx_for_redesign.py <input.pptx> --out-dir ./redesign_audit --mode paper_seminar
+   # 第一步（>= 8 页时推荐）：先出 3 页小样确认版式与字号
+   python3 scripts/run_strict_pipeline.py <deck.json> -o <pilot.pptx> --pilot 3 --auto-fix --preview-dir <preview_dir> --grid-overlay
+   # 第二步：生成并审核全套 PPT（通过时自动输出数字与文献核对清单，防 AI 幻觉造假）
+   python3 scripts/run_strict_pipeline.py <deck.json> -o <output.pptx> --auto-fix --preview-dir <preview_dir> --grid-overlay
+   ```
+   - **存量 PPT 重排版双轨原则**（详见 [references/redesign_and_storyline_protocol.md](./references/redesign_and_storyline_protocol.md)）：严禁对原稿逐页机械照搬；必须同时输出**（1）二维栅格对齐与视觉去噪清单**与**（2）故事叙述线增删并拆调序提案**（识别缺失的识别策略/局限页、多余目录/致谢页、重复页、超载页及逻辑倒序页）；建议新增页严禁编造数据，缺项一律标注 `[AUTHOR INPUT NEEDED]` 请作者确认。
+   - `--auto-fix` 仅安全修复纯语法问题（词组首字母大写、前导 `0` 补全如 `.04` → `0.04`、页眉斜线 `01 / 标题` → `01  标题`），**绝不篡改任何数字与引用**。
+3. **不达标即隔离销毁（硬熔断机制）**：只要任一闸门存在 `ERROR` 或 `WARN`，脚本**拒绝写出 `<output.pptx>`**，直接删除临时文件并输出编号清晰的 `REPAIR CHECKLIST`。模型必须逐条改完 `deck.json` 重跑，直到输出 **`[DELIVERY APPROVED]`**（退出码 `0`）。
+4. **字段与枚举硬白名单（[validate_deck_spec.py](./scripts/validate_deck_spec.py)）**：
+   - 严禁模型编造 `cards`、`boxes`、`bg_color`、`color`、`gradient`、`shadow`、`rounded`、`icon`、`badge`、`paragraph`、`summary_banner`、`custom_palette` 等字段，出现即秒拒并提示正确替代版式。
+   - **容量预算硬上限**：标题超长（`BUDGET-TITLE-LEN`）、单栏条目超载（`BUDGET-BULLET-COUNT`）、紧凑表超行（`BUDGET-TABLE-ROWS`）在构建前直接拦截；构建后由**数学文本溢出检测（`R03-TEXT-OVERFLOW`）**兜底，即使 WorkBuddy 使用**无视觉能力的纯文本模型**也绝不会交付截断或叠字幻灯片。
+5. **不可妥协的学术中性标题、去隐喻与反 AI 硬规则**：
+   - **平实中性的学术标题（严禁隐喻与商业热词，`R06-METAPHOR`）**：采用直白易懂的正常学术汇报标题格式，如 `Introduction: Carbon Pricing And Clean Patenting`、`Main Results: Dynamic Treatment Effects`、`Conclusion: Findings And Limitations` 或中文 `引言：城市碳定价与企业绿色专利问题`、`研究框架：数据匹配、计量识别与机制检验`、`基准回归：多估计量稳健性检验`、`结论：主要发现与局限`。**代码硬拦截所有商业/工程隐喻**：`赛道`、`基座/底座`、`引擎`、`跃迁`、`杠杆`（财务杠杆除外）、`锚点`、`画像`、`领跑`、`落地`、`双双突破`、`pillar`、`engine`、`lever`、`anchor`、`bridge`、`drag`、`bottleneck`、`roadmap`。
+   - **严禁 3 个以上大字 KPI 堆砌**（`R02-AI-KPI-STACK`）；**非图表页细线 `> 6` 条直接报错**（`R02-LINE-CLUTTER`），用 `C4 / C6 / C8` 整列留白通道分隔模块；正文要点字号不低于 `9.5 pt`（`R03-MIN-FONT`）。
+   - **横纵二维栅格双锁**（`R03-GRID-X-OFF` + `R03-GRID-Y-OFF`）：所有模块同时对齐 `C1–C12` 与 `R1–R8`。
+   - **对齐 `abs4-management-audit ST-06`**：小数必留前导 `0`（`0.04`，`R06-LEADING-ZERO`）；**全面禁用**正文箭头（`->`/`→`，`R06-ARROW`）、正文/页眉斜线（`/`/`／`，仅留 `dY/dX`、`元/吨`、URL，`R06-SLASH`）、破折号与空格横杠（`—`/`--`/`–`/` - `，`R06-DASH`）、正文分号（仅留 APA 多文献括注，`R06-SEMICOLON`）、句中解释性冒号（`R06-PROSE-COLON`，主标题章节导语如 `Introduction:` / `引言：` 允许）及中英文 AI 套话（*赋能、抓手、闭环、深刻揭示、pivotal、delve、unlocks*、无统计支撑的*显著*）。
+   - **严格二元文本格式**：词组仅限名词短语（英文单词每个首字母大写、无句号）；长句一律采用原生 OOXML `<a:buChar>` LaTeX Beamer 1–2 级悬挂缩进要点（句末带句号）。
+
+---
+
+## 一、23 种二维栅格版式、21 种图表与 17 套配色速查
+
+### 1. 23 种版式枚举（严禁连续两页重复）
+- **学术叙事（12 种）**：`cover_editorial`、`section_monolith`、`thesis_asymmetric_split`、`empirical_figure_dominant`、`booktabs_table_spread`、`equation_derivation`、`two_column_contrast`、`horizontal_ledger`、`kpi_metric_lead`、`matrix_framework`、`timeline_process`、`conclusion_synthesis`
+- **项目管理原生矢量（5 种）**：`gantt_roadmap`、`wbs_hierarchy`、`cpm_network`、`raci_matrix`、`stage_gate`
+- **多图联动、架构与咨询矩阵（6 种）**：`multi_panel_charts`（`columns_2` / `columns_3` / `rail_plus_panels`）、`kpi_architecture_split`、`small_multiples_grid`、`executive_matrix_summary`（上下同轨高管矩阵）、`strategy_evidence_split`（5:6 表格＋三圆 Venn 策略论证）、`swimlane_strategy_matrix`（直立标题横向泳道＋理念路径）
+
+### 2. 22 种内置出版级图表枚举（[scripts/chart_factory.py](./scripts/chart_factory.py)）
+- **ABS 4* 实证计量**：`event_study`、`marginal_effects_jn`、`inverted_u`、`forest_robustness`、`bar_comparison`、`line_series`
+- **think-cell 经典图**：`waterfall_bridge`、`stacked_bar_cagr`、`clustered_diff_bar`、`marimekko`、`butterfly_tornado`、`combo_bar_line`、`line_target_band`、`donut_small_multiples`
+- **商科诊断、项目管理与系统动力学**：`area_line_combo`、`radar_multi_dim`、`bubble_matrix`、`treemap_drivers`、`evm_burndown`、`risk_matrix`、`venn_three_way`、`causal_loop_diagram`（因果回路图 CLD）
+
+### 3. 17 套 WCAG 校检配色（`palette`）与 6 套字体组合（`font_pairing`）
+- **常规学术与咨询（7 套）**：`oxford_editorial`、`crimson_consulting`、`mauve_monograph`（雾紫咨询风）、`botanical_archive`、`slate_monograph`、`burgundy_canon`、`swiss_cobalt`
+- **自然建筑色卡（6 套，推荐配 `"backdrop_mode": "paper_grain"`）**：`orchard_spring`、`woodland_glaucous`、`meadow_olive`、`lotus_nocturne`、`bistre_atelier`、`alpine_violet`
+- **国际时尚同色系阶色卡（4 套，70-25-5 比例 + `chart_ramp`）**：`riviera_celadon`、`fjord_ultramarine`、`normandy_periwinkle`、`lagoon_impressionist`
+- **字体组合**：中文默认 `cjk_editorial`（`Songti SC` + `Hiragino Sans GB`）；英文默认 `editorial_serif_sans`（`Georgia` + `Helvetica Neue`）。
+
+---
+
+## 二、参考手册与示范模板（按需查阅）
+
+- **标准 JSON 模板与 6 套零告警示范**：[templates/deck_spec_schema.json](./templates/deck_spec_schema.json)、[examples/sample_chinese_academic_deck.json](./examples/sample_chinese_academic_deck.json)、[examples/sample_academic_deck.json](./examples/sample_academic_deck.json)、[examples/sample_pm_and_thinkcell_deck.json](./examples/sample_pm_and_thinkcell_deck.json)、[examples/sample_consulting_grid_deck.json](./examples/sample_consulting_grid_deck.json)、[examples/sample_color_card_abs4_deck.json](./examples/sample_color_card_abs4_deck.json)、[examples/sample_fashion_tonal_deck.json](./examples/sample_fashion_tonal_deck.json)
+- **详细规范文档**：[references/redesign_and_storyline_protocol.md](./references/redesign_and_storyline_protocol.md)（存量 PPT 重排版与叙事线增删协议）、[references/editorial_grid_system.md](./references/editorial_grid_system.md)、[references/layout_archetypes.md](./references/layout_archetypes.md)、[references/color_cards_and_backdrops.md](./references/color_cards_and_backdrops.md)、[references/academic_humanizer_slides.md](./references/academic_humanizer_slides.md)、[references/beamer_and_data_typography.md](./references/beamer_and_data_typography.md)、[references/pm_and_thinkcell_diagrams.md](./references/pm_and_thinkcell_diagrams.md)

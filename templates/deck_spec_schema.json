@@ -1,0 +1,66 @@
+{
+  "$comment": "Academic Editorial PPT Deck Specification Template (Rules 01-06). Every phrase slot uses Strict Every-Word Capitalization; every long sentence sits inside a LaTeX Beamer bullet list.",
+  "mode": "paper_seminar",
+  "palette": "oxford_editorial",
+  "font_pairing": "editorial_serif_sans",
+  "short_title": "Short Running Paper Title",
+  "running_footer": "Author Name, Annual Conference 2026",
+  "slides": [
+    {
+      "layout": "cover_editorial",
+      "kicker": "Working Paper Seminar",
+      "title": "Main Academic Presentation Title In Strict Every-Word Capitalization",
+      "subtitle": "Empirical Evidence From A Natural Experiment",
+      "meta_phrases": [
+        "First Author And Second Author",
+        "Department Of Economics, Sample University"
+      ],
+      "meta_phrase": "Annual Research Seminar, October 2026"
+    },
+    {
+      "layout": "thesis_asymmetric_split",
+      "kicker": "01  Motivation And Research Gap",
+      "title": "Introduction: Research Question And Prior Literature",
+      "meta_phrases": [
+        "Identification Context",
+        "Sample: 142 Cities (2014-2023)"
+      ],
+      "right_title": "Empirical Motivation",
+      "bullets": [
+        {
+          "lead_in": "Prior Limitation",
+          "text": "Existing evaluations rely on cross-sectional variation and cannot separate policy adoption from concurrent industry shocks (Author, 2021).",
+          "sub_bullets": [
+            "Two-way fixed effects estimators incur negative weighting under staggered rollout (Goodman-Bacon, 2021)."
+          ]
+        }
+      ],
+      "source": "Source: Author Compilation Based On Municipal Regulatory Archives."
+    },
+    {
+      "layout": "horizontal_ledger",
+      "kicker": "02  Core Contributions",
+      "title": "Summary Of Contributions: Identification And Mechanisms",
+      "rows": [
+        {
+          "index": "01",
+          "label": "Staggered Identification",
+          "bullets": [
+            {
+              "text": "Cohort-specific difference-in-differences estimation removes forbidden treated-versus-treated comparisons across 142 municipalities."
+            }
+          ]
+        },
+        {
+          "index": "02",
+          "label": "Mechanism Decomposition",
+          "bullets": [
+            {
+              "text": "Patent-citation tracking separates internal R&D reallocation from external technology licensing."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

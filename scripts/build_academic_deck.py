@@ -1,0 +1,3049 @@
+#!/usr/bin/env python3
+"""
+Swiss Grid-Positioned Academic Editorial PPTX Builder (build_academic_deck.py)
+
+Generates open, card-free, anti-AI-slop academic presentations from a structured
+deck.json specification using:
+- 12-column x 8-row Swiss Editorial Grid + 8pt baseline (grid_engine.py)
+- Strictly restrained 1 Primary + 1 Accent + Neutrals palette & <= 2 font families (design_tokens.py)
+- 12 independent narrative layout archetypes (zero repeated card templates)
+- Authentic LaTeX Beamer hanging-indent bullet lists
+- True LaTeX booktabs three-line tables (zero vertical borders)
+- Publication-grade 300-DPI Matplotlib empirical charts & LaTeX equations (chart_factory.py)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from lxml import etree
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
+from pptx.util import Inches, Pt
+
+from backdrop_factory import generate_archival_paper_backdrop, prepare_asymmetric_photo_panel
+from chart_factory import render_chart_from_spec, render_equation_png
+from design_tokens import TYPE_SCALE, VisualSystem, get_visual_system, hex_to_rgb
+from grid_engine import EditorialGrid, Rect, inches_to_emu
+
+
+def _rgb(hex_color: str) -> RGBColor:
+    r, g, b = hex_to_rgb(hex_color)
+    return RGBColor(r, g, b)
+
+
+def _disable_shadow(shape) -> None:
+    """
+    Explicitly kill shadows in PowerPoint/Keynote by BOTH:
+    1. Setting an explicit empty <a:effectLst/> inside <p:spPr> (preventing theme fallback)
+    2. Zeroing <p:style><a:effectRef idx="0"/> (PowerPoint defaults connectors to effectRef idx=2!)
+    """
+    try:
+        shape.shadow.inherit = False
+    except Exception:
+        pass
+    el = shape._element
+    sp_pr = el.find(qn("p:spPr"))
+    if sp_pr is not None:
+        eff = sp_pr.find(qn("a:effectLst"))
+        if eff is not None:
+            sp_pr.remove(eff)
+        etree.SubElement(sp_pr, qn("a:effectLst"))
+    style = el.find(qn("p:style"))
+    if style is not None:
+        eff_ref = style.find(qn("a:effectRef"))
+        if eff_ref is not None:
+            eff_ref.set("idx", "0")
+
+
+def _set_run_tracking(run, hundredths_pt: int) -> None:
+    """Set OOXML character spacing (e.g. +100 = +1.0pt editorial uppercase tracking)."""
+    rpr = run._r.get_or_add_rPr()
+    rpr.set("spc", str(hundredths_pt))
+
+
+def _set_paragraph_indent(
+    p,
+    mar_l_in: float,
+    indent_in: float,
+    bullet_char: Optional[str] = None,
+    bullet_color_hex: Optional[str] = None,
+    bullet_font: Optional[str] = None,
+    bullet_sz_pct: int = 95000,
+) -> None:
+    """
+    Apply exact OOXML hanging indent with either <a:buNone/> or native OOXML
+    <a:buChar/> in strict ECMA-376 child element order so Line 1 and all wrapped
+    continuation lines share the exact same X-coordinate (pixel-perfect alignment).
+    """
+    ppr = p._p.get_or_add_pPr()
+    ppr.set("marL", str(inches_to_emu(mar_l_in)))
+    ppr.set("indent", str(inches_to_emu(indent_in)))
+    for tag in (
+        "a:buClrTx",
+        "a:buClr",
+        "a:buSzTx",
+        "a:buSzPct",
+        "a:buSzPts",
+        "a:buFontTx",
+        "a:buFont",
+        "a:buNone",
+        "a:buAutoNum",
+        "a:buChar",
+        "a:buBlip",
+    ):
+        existing = ppr.find(qn(tag))
+        if existing is not None:
+            ppr.remove(existing)
+
+    if not bullet_char:
+        etree.SubElement(ppr, qn("a:buNone"))
+    else:
+        if bullet_color_hex:
+            bu_clr = etree.SubElement(ppr, qn("a:buClr"))
+            srgb = etree.SubElement(bu_clr, qn("a:srgbClr"))
+            srgb.set("val", bullet_color_hex.lstrip("#").upper())
+        bu_sz = etree.SubElement(ppr, qn("a:buSzPct"))
+        bu_sz.set("val", str(bullet_sz_pct))
+        if bullet_font:
+            bu_fnt = etree.SubElement(ppr, qn("a:buFont"))
+            bu_fnt.set("typeface", bullet_font)
+        bu_ch = etree.SubElement(ppr, qn("a:buChar"))
+        bu_ch.set("char", bullet_char)
+
+
+def _set_cell_margins(cell, left_in: float = 0.08, right_in: float = 0.08, top_in: float = 0.06, bottom_in: float = 0.06) -> None:
+    tc_pr = cell._tc.get_or_add_tcPr()
+    tc_pr.set("marL", str(inches_to_emu(left_in)))
+    tc_pr.set("marR", str(inches_to_emu(right_in)))
+    tc_pr.set("marT", str(inches_to_emu(top_in)))
+    tc_pr.set("marB", str(inches_to_emu(bottom_in)))
+    tc_pr.set("anchor", "ctr")
+
+
+def _set_cell_border(cell, side: str, pt_width: Optional[float], hex_color: Optional[str]) -> None:
+    """Set or clear an individual OOXML table cell border (side in lnL, lnR, lnT, lnB)."""
+    tc_pr = cell._tc.get_or_add_tcPr()
+    tag = qn(f"a:{side}")
+    old = tc_pr.find(tag)
+    if old is not None:
+        tc_pr.remove(old)
+    ln = etree.SubElement(tc_pr, tag)
+    if not pt_width or not hex_color:
+        ln.set("w", "0")
+        etree.SubElement(ln, qn("a:noFill"))
+    else:
+        ln.set("w", str(int(round(pt_width * 12700))))
+        ln.set("cap", "flat")
+        ln.set("cmpd", "sng")
+        ln.set("algn", "ctr")
+        sf = etree.SubElement(ln, qn("a:solidFill"))
+        clr = etree.SubElement(sf, qn("a:srgbClr"))
+        clr.set("val", hex_color.lstrip("#").upper())
+
+
+def _set_cell_fill(cell, hex_color: Optional[str]) -> None:
+    tc_pr = cell._tc.get_or_add_tcPr()
+    for tag in ("a:solidFill", "a:noFill", "a:gradFill"):
+        old = tc_pr.find(qn(tag))
+        if old is not None:
+            tc_pr.remove(old)
+    if not hex_color:
+        etree.SubElement(tc_pr, qn("a:noFill"))
+    else:
+        sf = etree.SubElement(tc_pr, qn("a:solidFill"))
+        clr = etree.SubElement(sf, qn("a:srgbClr"))
+        clr.set("val", hex_color.lstrip("#").upper())
+
+
+class EditorialDeckBuilder:
+    """Builds 16:9 grid-positioned academic editorial PowerPoint presentations."""
+
+    def __init__(
+        self,
+        deck_spec: Dict[str, Any],
+        base_dir: Path,
+        debug_grid: bool = False,
+    ) -> None:
+        self.spec = deck_spec
+        self.base_dir = base_dir
+        self.debug_grid = debug_grid
+        self.grid = EditorialGrid()
+        self.vs: VisualSystem = get_visual_system(
+            palette_name=deck_spec.get("palette", "oxford_editorial"),
+            font_pairing_name=deck_spec.get("font_pairing", "editorial_serif_sans"),
+            custom_palette=deck_spec.get("custom_palette"),
+            custom_fonts=deck_spec.get("custom_fonts"),
+        )
+        self.prs = Presentation()
+        self.prs.slide_width = Inches(self.grid.spec.slide_width)
+        self.prs.slide_height = Inches(self.grid.spec.slide_height)
+        self.blank_layout = self.prs.slide_layouts[6]
+        self._tmp_dir = Path(tempfile.mkdtemp(prefix="aeppt_assets_"))
+        self._asset_counter = 0
+        self.backdrop_mode = deck_spec.get("backdrop_mode", "solid")  # "solid" or "paper_grain"
+        self._backdrop_cache: Dict[str, Path] = {}
+
+    def _get_grain_backdrop(self, hex_color: str) -> Path:
+        key = hex_color.upper()
+        if key not in self._backdrop_cache:
+            out = self._tmp_dir / f"backdrop_{key.lstrip('#')}.png"
+            generate_archival_paper_backdrop(hex_color, out, grain_amplitude=2.6)
+            self._backdrop_cache[key] = out
+        return self._backdrop_cache[key]
+
+    # --- Primitive Drawing Helpers (Open Typography + Hairlines ONLY) ---
+
+    def _new_slide(self, layout_name: str, slide_idx: int, total_slides: int, slide_data: Dict[str, Any]):
+        slide = self.prs.slides.add_slide(self.blank_layout)
+        use_dark = bool(slide_data.get("dark_canvas", False)) and layout_name in ("cover_editorial", "section_monolith")
+        canvas_hex = (self.vs.palette.dark_canvas or self.vs.palette.primary) if use_dark else self.vs.palette.paper
+
+        # Flat solid editorial canvas (zero gradients)
+        bg = slide.background
+        fill = bg.fill
+        fill.solid()
+        fill.fore_color.rgb = _rgb(canvas_hex)
+
+        # Optional archival cotton-paper micro-grain backdrop (recommended for rich nature color cards)
+        if self.backdrop_mode == "paper_grain" or slide_data.get("backdrop_mode") == "paper_grain":
+            grain_png = self._get_grain_backdrop(canvas_hex)
+            bg_pic = slide.shapes.add_picture(
+                str(grain_png),
+                Inches(0.0),
+                Inches(0.0),
+                width=Inches(self.grid.spec.slide_width),
+                height=Inches(self.grid.spec.slide_height),
+            )
+            _disable_shadow(bg_pic)
+
+        # Optional asymmetric right-rail photographic backdrop (Cols 9-12 full bleed, zero glassmorphism)
+        if slide_data.get("backdrop_photo") and layout_name in ("cover_editorial", "section_monolith"):
+            photo_src = Path(slide_data["backdrop_photo"])
+            if not photo_src.is_absolute():
+                photo_src = (self.base_dir / photo_src).resolve()
+            if photo_src.exists():
+                self._asset_counter += 1
+                panel_x = self.grid.col_left(9)
+                panel_w = self.grid.spec.slide_width - panel_x
+                cropped = self._tmp_dir / f"photo_panel_{self._asset_counter:02d}.png"
+                prepare_asymmetric_photo_panel(
+                    photo_src,
+                    int(round(panel_w * 150)),
+                    int(round(self.grid.spec.slide_height * 150)),
+                    cropped,
+                    desaturate=float(slide_data.get("photo_desaturate", 0.10)),
+                )
+                pic = slide.shapes.add_picture(
+                    str(cropped),
+                    Inches(panel_x),
+                    Inches(0.0),
+                    width=Inches(panel_w),
+                    height=Inches(self.grid.spec.slide_height),
+                )
+                _disable_shadow(pic)
+                self._add_hairline(
+                    slide, panel_x, 0.0, panel_x, self.grid.spec.slide_height, 0.75,
+                    self.vs.palette.dark_accent if use_dark else self.vs.palette.hairline,
+                )
+
+        # Record structured archetype metadata in speaker notes for deterministic auditing
+        notes = slide.notes_slide.notes_text_frame
+        meta_tag = f"[AEPPT-META layout={layout_name} mode={self.spec.get('mode', 'paper_seminar')} palette={self.vs.palette.name} fonts={self.vs.fonts.name}]"
+        user_notes = (slide_data.get("speaker_notes") or "").strip()
+        notes.text = f"{meta_tag}\n{user_notes}" if user_notes else meta_tag
+
+        if self.debug_grid:
+            self._draw_debug_grid(slide)
+
+        # Add subtle editorial folio chrome on all non-cover slides
+        if layout_name not in ("cover_editorial",):
+            self._draw_folio_chrome(slide, slide_idx, total_slides, slide_data, dark_mode=use_dark)
+        return slide
+
+    def _draw_debug_grid(self, slide) -> None:
+        """Draw non-final debug 12x8 grid guide hairlines when --debug-grid is enabled."""
+        for c in range(1, self.grid.spec.cols + 1):
+            x_l = self.grid.col_left(c)
+            x_r = self.grid.col_right(c)
+            self._add_hairline(slide, x_l, self.grid.spec.content_top, x_l, self.grid.spec.content_bottom, 0.35, self.vs.palette.hairline)
+            self._add_hairline(slide, x_r, self.grid.spec.content_top, x_r, self.grid.spec.content_bottom, 0.35, self.vs.palette.hairline)
+        for r in range(1, self.grid.spec.rows + 1):
+            y_t = self.grid.row_top(r)
+            self._add_hairline(slide, self.grid.col_left(1), y_t, self.grid.col_right(12), y_t, 0.35, self.vs.palette.hairline)
+
+    def _add_hairline(
+        self,
+        slide,
+        x1: float,
+        y1: float,
+        x2: float,
+        y2: float,
+        pt_width: float = 0.6,
+        hex_color: Optional[str] = None,
+    ):
+        color = hex_color or self.vs.palette.hairline
+        conn = slide.shapes.add_connector(
+            MSO_CONNECTOR.STRAIGHT,
+            Inches(x1),
+            Inches(y1),
+            Inches(x2),
+            Inches(y2),
+        )
+        conn.line.color.rgb = _rgb(color)
+        conn.line.width = Pt(pt_width)
+        _disable_shadow(conn)
+        return conn
+
+    def _add_textbox(
+        self,
+        slide,
+        rect: Rect,
+        text: str,
+        *,
+        font_family: Optional[str] = None,
+        font_size: float = 14.0,
+        bold: bool = False,
+        italic: bool = False,
+        color_hex: Optional[str] = None,
+        align: PP_ALIGN = PP_ALIGN.LEFT,
+        valign: MSO_ANCHOR = MSO_ANCHOR.TOP,
+        line_spacing: float = 1.15,
+        tracking: int = 0,
+        indent_left_in: float = 0.0,
+    ):
+        tb = slide.shapes.add_textbox(
+            Inches(rect.left),
+            Inches(rect.top),
+            Inches(rect.width),
+            Inches(rect.height),
+        )
+        _disable_shadow(tb)
+        tf = tb.text_frame
+        tf.word_wrap = True
+        tf.vertical_anchor = valign
+        tf.margin_left = Inches(0.0)
+        tf.margin_right = Inches(0.0)
+        tf.margin_top = Inches(0.0)
+        tf.margin_bottom = Inches(0.0)
+
+        p = tf.paragraphs[0]
+        p.alignment = align
+        p.line_spacing = line_spacing
+        p.space_before = Pt(0)
+        p.space_after = Pt(0)
+        _set_paragraph_indent(p, indent_left_in, 0.0)
+
+        run = p.add_run()
+        run.text = text
+        run.font.name = font_family or self.vs.fonts.body
+        run.font.size = Pt(font_size)
+        run.font.bold = bold
+        run.font.italic = italic
+        run.font.color.rgb = _rgb(color_hex or self.vs.palette.ink)
+        if tracking:
+            _set_run_tracking(run, tracking)
+        return tb
+
+    def _add_rich_cell_textbox(
+        self,
+        slide,
+        rect: Rect,
+        paragraphs: Sequence[Dict[str, Any]],
+        *,
+        valign: MSO_ANCHOR = MSO_ANCHOR.TOP,
+        margin_top_in: float = 0.06,
+        margin_bottom_in: float = 0.04,
+        margin_left_in: float = 0.0,
+        margin_right_in: float = 0.0,
+    ):
+        """Render a single 2D-grid-locked multi-paragraph textbox (zero floating sub-textboxes)."""
+        tb = slide.shapes.add_textbox(
+            Inches(rect.left), Inches(rect.top), Inches(rect.width), Inches(rect.height)
+        )
+        _disable_shadow(tb)
+        tf = tb.text_frame
+        tf.word_wrap = True
+        tf.vertical_anchor = valign
+        tf.margin_left = Inches(margin_left_in)
+        tf.margin_right = Inches(margin_right_in)
+        tf.margin_top = Inches(margin_top_in)
+        tf.margin_bottom = Inches(margin_bottom_in)
+
+        for idx, spec in enumerate(paragraphs):
+            p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
+            p.alignment = spec.get("align", PP_ALIGN.LEFT)
+            p.line_spacing = spec.get("line_spacing", 1.14)
+            p.space_before = Pt(spec.get("space_before", 0.0))
+            p.space_after = Pt(spec.get("space_after", 0.0))
+            _set_paragraph_indent(p, spec.get("indent_left_in", 0.0), 0.0)
+            run = p.add_run()
+            run.text = str(spec.get("text", ""))
+            run.font.name = spec.get("font_family") or self.vs.fonts.body
+            run.font.size = Pt(spec.get("font_size", 11.5))
+            run.font.bold = bool(spec.get("bold", False))
+            run.font.italic = bool(spec.get("italic", False))
+            run.font.color.rgb = _rgb(spec.get("color_hex") or self.vs.palette.ink)
+            if spec.get("tracking"):
+                _set_run_tracking(run, int(spec["tracking"]))
+        return tb
+
+    def _title_row_span(self, title: str, col_span: int, font_size: float = 24.0) -> int:
+        """
+        Return exact integer grid row span (1 or 2) calibrated to real PowerPoint Georgia/Helvetica
+        proportional glyph widths so 1-line titles never leave an awkward empty R2 dead band.
+        """
+        span_in = self.grid.span_width(col_span)
+        chars_per_line = max(18, int((span_in * 72.0) / (font_size * 0.46)))
+        weighted_len = sum(2.05 if "\u4e00" <= ch <= "\u9fff" else 1.0 for ch in title)
+        return 2 if weighted_len > chars_per_line else 1
+
+    def _add_beamer_bullets(
+        self,
+        slide,
+        rect: Rect,
+        bullets: Sequence[Any],
+        *,
+        font_size: float = TYPE_SCALE["body_l1"],
+        sub_font_size: float = TYPE_SCALE["body_l2"],
+        space_after_pt: float = 10.0,
+        sub_space_after_pt: float = 6.0,
+        line_spacing: float = 1.22,
+        marker_char: str = "•",
+        sub_marker_char: str = "–",
+        top_pad_in: float = 0.0,
+    ):
+        """Render strict LaTeX Beamer 1-2 level bullet points with hanging indents."""
+        tb = slide.shapes.add_textbox(
+            Inches(rect.left),
+            Inches(rect.top),
+            Inches(rect.width),
+            Inches(rect.height),
+        )
+        _disable_shadow(tb)
+        tf = tb.text_frame
+        tf.word_wrap = True
+        tf.vertical_anchor = MSO_ANCHOR.TOP
+        tf.margin_left = Inches(0.0)
+        tf.margin_right = Inches(0.0)
+        tf.margin_top = Inches(top_pad_in)
+        tf.margin_bottom = Inches(0.0)
+
+        first_para = True
+        for item in bullets:
+            if isinstance(item, str):
+                lead_in = ""
+                body = item.strip()
+                sub_bullets: List[Any] = []
+            else:
+                lead_in = (item.get("lead_in") or "").strip()
+                body = (item.get("text") or "").strip()
+                sub_bullets = item.get("sub_bullets") or []
+
+            p = tf.paragraphs[0] if first_para else tf.add_paragraph()
+            first_para = False
+            p.alignment = PP_ALIGN.LEFT
+            p.line_spacing = line_spacing
+            p.space_before = Pt(0)
+            p.space_after = Pt(space_after_pt if not sub_bullets else max(4.0, space_after_pt - 4.0))
+            # Native OOXML bullet: bullet sits at x+0.00 in; Line 1 & ALL wrapped lines align at x+0.20 in!
+            _set_paragraph_indent(
+                p,
+                mar_l_in=0.20,
+                indent_in=-0.20,
+                bullet_char=marker_char,
+                bullet_color_hex=self.vs.palette.accent,
+                bullet_font=self.vs.fonts.body,
+                bullet_sz_pct=92000,
+            )
+
+            if lead_in:
+                r_lead = p.add_run()
+                is_cjk_lead = any("\u4e00" <= ch <= "\u9fff" for ch in lead_in)
+                clean_lead = lead_in.rstrip(":：") + ("：" if is_cjk_lead else ": ")
+                r_lead.text = clean_lead
+                r_lead.font.name = self.vs.fonts.body
+                r_lead.font.size = Pt(font_size)
+                r_lead.font.bold = True
+                r_lead.font.color.rgb = _rgb(self.vs.palette.primary)
+
+            r_body = p.add_run()
+            r_body.text = body
+            r_body.font.name = self.vs.fonts.body
+            r_body.font.size = Pt(font_size)
+            r_body.font.bold = False
+            r_body.font.color.rgb = _rgb(self.vs.palette.ink)
+
+            # Beamer Level-2 sub-bullets
+            for s_idx, sub in enumerate(sub_bullets):
+                sp = tf.add_paragraph()
+                sp.alignment = PP_ALIGN.LEFT
+                sp.line_spacing = max(1.14, line_spacing - 0.04)
+                sp.space_before = Pt(0)
+                is_last_sub = s_idx == len(sub_bullets) - 1
+                sp.space_after = Pt(space_after_pt if is_last_sub else sub_space_after_pt)
+                _set_paragraph_indent(
+                    sp,
+                    mar_l_in=0.40,
+                    indent_in=-0.18,
+                    bullet_char=sub_marker_char,
+                    bullet_color_hex=self.vs.palette.muted,
+                    bullet_font=self.vs.fonts.body,
+                    bullet_sz_pct=95000,
+                )
+
+                if isinstance(sub, dict):
+                    s_lead = (sub.get("lead_in") or "").strip()
+                    s_body = (sub.get("text") or "").strip()
+                else:
+                    s_lead = ""
+                    s_body = str(sub).strip()
+
+                if s_lead:
+                    sr_lead = sp.add_run()
+                    is_cjk_slead = any("\u4e00" <= ch <= "\u9fff" for ch in s_lead)
+                    sr_lead.text = s_lead.rstrip(":：") + ("：" if is_cjk_slead else ": ")
+                    sr_lead.font.name = self.vs.fonts.body
+                    sr_lead.font.size = Pt(sub_font_size)
+                    sr_lead.font.bold = True
+                    sr_lead.font.color.rgb = _rgb(self.vs.palette.primary)
+
+                sr_body = sp.add_run()
+                sr_body.text = s_body
+                sr_body.font.name = self.vs.fonts.body
+                sr_body.font.size = Pt(sub_font_size)
+                sr_body.font.color.rgb = _rgb(self.vs.palette.muted)
+
+        return tb
+
+    def _add_phrase_list(
+        self,
+        slide,
+        rect: Rect,
+        phrases: Sequence[str],
+        *,
+        font_size: float = 13.0,
+        color_hex: Optional[str] = None,
+        space_after_pt: float = 7.0,
+    ):
+        tb = slide.shapes.add_textbox(
+            Inches(rect.left), Inches(rect.top), Inches(rect.width), Inches(rect.height)
+        )
+        _disable_shadow(tb)
+        tf = tb.text_frame
+        tf.word_wrap = True
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0.0)
+        for idx, phrase in enumerate(phrases):
+            p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
+            p.space_before = Pt(0)
+            p.space_after = Pt(space_after_pt)
+            p.line_spacing = 1.15
+            _set_paragraph_indent(p, 0.0, 0.0)
+            r = p.add_run()
+            r.text = phrase
+            r.font.name = self.vs.fonts.body
+            r.font.size = Pt(font_size)
+            r.font.bold = (idx == 0)
+            r.font.color.rgb = _rgb(color_hex or (self.vs.palette.primary if idx == 0 else self.vs.palette.muted))
+        return tb
+
+    def _draw_folio_chrome(
+        self,
+        slide,
+        slide_idx: int,
+        total_slides: int,
+        slide_data: Dict[str, Any],
+        dark_mode: bool = False,
+    ) -> None:
+        chrome_col = (self.vs.palette.dark_ink or self.vs.palette.paper) if dark_mode else self.vs.palette.muted
+        rule_col = (self.vs.palette.dark_accent or self.vs.palette.hairline) if dark_mode else self.vs.palette.hairline
+
+        kicker = (slide_data.get("kicker") or self.spec.get("short_title") or "").strip()
+        if kicker:
+            self._add_textbox(
+                slide,
+                self.grid.folio_left_rect(),
+                kicker.upper(),
+                font_family=self.vs.fonts.body,
+                font_size=TYPE_SCALE["kicker"],
+                bold=True,
+                color_hex=chrome_col,
+                align=PP_ALIGN.LEFT,
+                tracking=110,
+            )
+
+        folio_str = f"{slide_idx:02d}"
+        self._add_textbox(
+            slide,
+            self.grid.folio_right_rect(),
+            folio_str,
+            font_family=self.vs.fonts.body,
+            font_size=TYPE_SCALE["kicker"],
+            bold=False,
+            color_hex=chrome_col,
+            align=PP_ALIGN.RIGHT,
+            tracking=80,
+        )
+
+        # Clean full-grid 0.5pt editorial header hairline
+        self._add_hairline(
+            slide,
+            self.grid.col_left(1),
+            self.grid.spec.header_rule_y,
+            self.grid.col_right(12),
+            self.grid.spec.header_rule_y,
+            pt_width=0.5,
+            hex_color=rule_col,
+        )
+
+        # Optional crisp footer (ABS 4* self-contained Note. left, venue/short-title right)
+        source_note = (slide_data.get("source") or "").strip()
+        running_footer = (self.spec.get("running_footer") or "").strip()
+        if source_note:
+            is_abs_note = source_note.startswith(("Note.", "Notes.", "注："))
+            foot_rect = Rect(
+                self.grid.col_left(1),
+                self.grid.spec.footer_top - (0.04 if is_abs_note else 0.0),
+                self.grid.span_width(9 if is_abs_note else 8),
+                0.42 if is_abs_note else self.grid.spec.footer_height,
+                label="footer_left",
+            )
+            self._add_textbox(
+                slide,
+                foot_rect,
+                source_note,
+                font_family=self.vs.fonts.body,
+                font_size=8.0 if is_abs_note else TYPE_SCALE["footer"],
+                color_hex=chrome_col,
+                align=PP_ALIGN.LEFT,
+                line_spacing=1.12,
+            )
+        if running_footer:
+            self._add_textbox(
+                slide,
+                self.grid.footer_right_rect(),
+                running_footer,
+                font_family=self.vs.fonts.body,
+                font_size=TYPE_SCALE["footer"],
+                color_hex=chrome_col,
+                align=PP_ALIGN.RIGHT,
+            )
+
+    def _add_booktabs_table(self, slide, rect: Rect, table_spec: Dict[str, Any], compact: bool = False) -> None:
+        headers: List[str] = table_spec["headers"]
+        rows: List[List[str]] = table_spec["rows"]
+        col_widths_frac: Optional[List[float]] = table_spec.get("col_widths")
+        highlight_rows = set(table_spec.get("highlight_rows") or [])
+        summary_divider_before: Optional[int] = table_spec.get("summary_divider_before")
+        alignments = table_spec.get("alignments") or []
+
+        n_rows = 1 + len(rows)
+        n_cols = len(headers)
+        shape = slide.shapes.add_table(
+            n_rows, n_cols, Inches(rect.left), Inches(rect.top), Inches(rect.width), Inches(rect.height)
+        )
+        _disable_shadow(shape)
+        tbl = shape.table
+
+        # Disable PowerPoint's built-in banded/first-row auto-styling
+        tbl_pr = tbl._tbl.tblPr
+        if tbl_pr is not None:
+            for attr in ("bandRow", "bandCol", "firstRow", "lastRow", "firstCol", "lastCol"):
+                tbl_pr.set(attr, "0")
+            style_id = tbl_pr.find(qn("a:tableStyleId"))
+            if style_id is not None:
+                tbl_pr.remove(style_id)
+
+        # Column widths
+        if col_widths_frac and len(col_widths_frac) == n_cols:
+            s = sum(col_widths_frac)
+            for c_idx, frac in enumerate(col_widths_frac):
+                tbl.columns[c_idx].width = Inches(rect.width * (frac / s))
+        else:
+            # Editorial default: slightly wider stub column 0
+            if n_cols > 1:
+                stub_w = rect.width * 0.34
+                other_w = (rect.width - stub_w) / (n_cols - 1)
+                tbl.columns[0].width = Inches(stub_w)
+                for c_idx in range(1, n_cols):
+                    tbl.columns[c_idx].width = Inches(other_w)
+            else:
+                tbl.columns[0].width = Inches(rect.width)
+
+        # Header row
+        for c_idx, text in enumerate(headers):
+            cell = tbl.cell(0, c_idx)
+            _set_cell_fill(cell, None)
+            _set_cell_margins(cell, left_in=0.06 if c_idx == 0 else 0.08, right_in=0.06, top_in=0.06, bottom_in=0.06)
+            _set_cell_border(cell, "lnL", None, None)
+            _set_cell_border(cell, "lnR", None, None)
+            _set_cell_border(cell, "lnT", 1.5, self.vs.palette.primary)
+            _set_cell_border(cell, "lnB", 0.75, self.vs.palette.primary)
+
+            p = cell.text_frame.paragraphs[0]
+            col_align = alignments[c_idx] if c_idx < len(alignments) else ("left" if c_idx == 0 else "right")
+            p.alignment = PP_ALIGN.LEFT if col_align == "left" else (PP_ALIGN.CENTER if col_align == "center" else PP_ALIGN.RIGHT)
+            r = p.add_run()
+            r.text = str(text)
+            r.font.name = self.vs.fonts.body
+            r.font.size = Pt(9.8 if compact else TYPE_SCALE["table_header"])
+            r.font.bold = True
+            r.font.color.rgb = _rgb(self.vs.palette.primary)
+
+        # Data rows
+        for r_idx, row_vals in enumerate(rows):
+            is_last = r_idx == len(rows) - 1
+            is_hi = r_idx in highlight_rows
+            is_se_row = bool(row_vals and str(row_vals[0]).strip() == "")
+            for c_idx, val in enumerate(row_vals):
+                cell = tbl.cell(r_idx + 1, c_idx)
+                _set_cell_fill(cell, self.vs.palette.table_tint if is_hi else None)
+                _set_cell_margins(
+                    cell,
+                    left_in=0.06 if c_idx == 0 else 0.08,
+                    right_in=0.06,
+                    top_in=0.02 if is_se_row else 0.05,
+                    bottom_in=0.05 if is_se_row else 0.04,
+                )
+                _set_cell_border(cell, "lnL", None, None)
+                _set_cell_border(cell, "lnR", None, None)
+                if summary_divider_before is not None and r_idx == summary_divider_before:
+                    _set_cell_border(cell, "lnT", 0.5, self.vs.palette.hairline)
+                else:
+                    _set_cell_border(cell, "lnT", None, None)
+                if is_last:
+                    _set_cell_border(cell, "lnB", 1.5, self.vs.palette.primary)
+                else:
+                    _set_cell_border(cell, "lnB", None, None)
+
+                p = cell.text_frame.paragraphs[0]
+                col_align = alignments[c_idx] if c_idx < len(alignments) else ("left" if c_idx == 0 else "right")
+                p.alignment = PP_ALIGN.LEFT if col_align == "left" else (PP_ALIGN.CENTER if col_align == "center" else PP_ALIGN.RIGHT)
+                r = p.add_run()
+                r.text = str(val)
+                r.font.name = self.vs.fonts.body
+                base_cell_pt = 9.4 if compact else TYPE_SCALE["table_cell"]
+                r.font.size = Pt(base_cell_pt - (0.8 if is_se_row else 0.0))
+                r.font.bold = is_hi
+                if is_se_row:
+                    r.font.color.rgb = _rgb(self.vs.palette.muted)
+                elif is_hi and c_idx > 0:
+                    r.font.color.rgb = _rgb(self.vs.palette.accent)
+                else:
+                    r.font.color.rgb = _rgb(self.vs.palette.ink)
+
+    def _resolve_figure(self, slide_data: Dict[str, Any], target_rect: Rect) -> Optional[Path]:
+        if slide_data.get("figure_path"):
+            p = Path(slide_data["figure_path"])
+            if not p.is_absolute():
+                p = (self.base_dir / p).resolve()
+            if p.exists():
+                return p
+        if slide_data.get("chart_spec"):
+            self._asset_counter += 1
+            out_png = self._tmp_dir / f"chart_{self._asset_counter:02d}.png"
+            return render_chart_from_spec(
+                slide_data["chart_spec"], self.vs, target_rect.width, target_rect.height, out_png
+            )
+        return None
+
+    # =========================================================================
+    # THE 12 EDITORIAL ARCHETYPE RENDERERS
+    # =========================================================================
+
+    def _render_cover_editorial(self, slide, data: Dict[str, Any]) -> None:
+        dark = bool(data.get("dark_canvas", False))
+        has_photo = bool(data.get("backdrop_photo"))
+        title_cols = 8 if has_photo else 9
+        sub_cols = 7 if has_photo else 8
+        rule_right_col = 8 if has_photo else 12
+
+        title_col_hex = (self.vs.palette.dark_ink or self.vs.palette.paper) if dark else self.vs.palette.primary
+        accent_hex = (self.vs.palette.dark_accent or self.vs.palette.accent) if dark else self.vs.palette.accent
+        sub_hex = (self.vs.palette.dark_accent or self.vs.palette.paper) if dark else self.vs.palette.muted
+        meta_hex = (self.vs.palette.dark_ink or self.vs.palette.paper) if dark else self.vs.palette.muted
+        hair_hex = (self.vs.palette.dark_accent or self.vs.palette.hairline) if dark else self.vs.palette.hairline
+
+        # Optional top-left venue kicker
+        kicker = (data.get("kicker") or "").strip()
+        if kicker:
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, title_cols, 1, 1),
+                kicker.upper(),
+                font_family=self.vs.fonts.body,
+                font_size=TYPE_SCALE["kicker"] + 0.5,
+                bold=True,
+                color_hex=accent_hex,
+                tracking=130,
+            )
+
+        # Massive asymmetric Serif display title (Cols 1-8/9, Rows 2-4; right cols void or photo backdrop)
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, title_cols, 2, 3),
+            data["title"],
+            font_family=self.vs.fonts.display,
+            font_size=float(data.get("title_size", TYPE_SCALE["cover_title"])),
+            bold=True,
+            color_hex=title_col_hex,
+            line_spacing=1.08,
+        )
+
+        # Focal Accent short rule (1.15 in wide) — editorial punctuation, NOT a heavy bar
+        rule_y = self.grid.gutter_y(4) + 0.04
+        self._add_hairline(
+            slide,
+            self.grid.col_left(1),
+            rule_y,
+            self.grid.col_left(1) + 1.15,
+            rule_y,
+            pt_width=1.75,
+            hex_color=accent_hex,
+        )
+
+        # Capitalized Subtitle Phrase (Cols 1-7/8, Row 5-6)
+        if data.get("subtitle"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, sub_cols, 5, 2),
+                data["subtitle"],
+                font_family=self.vs.fonts.body,
+                font_size=TYPE_SCALE["cover_subtitle"],
+                color_hex=sub_hex,
+                line_spacing=1.25,
+            )
+
+        # Bottom subtle structural hairline separating title from author metadata
+        meta_rule_y = self.grid.gutter_y(6) + 0.04
+        self._add_hairline(
+            slide,
+            self.grid.col_left(1),
+            meta_rule_y,
+            self.grid.col_right(rule_right_col),
+            meta_rule_y,
+            pt_width=0.5,
+            hex_color=hair_hex,
+        )
+
+        # Left lower rail: Author & Affiliation
+        author_lines = data.get("meta_phrases") or []
+        if author_lines:
+            self._add_phrase_list(
+                slide,
+                self.grid.cell(1, 6 if has_photo else 7, 7, 2),
+                author_lines,
+                font_size=12.5,
+                color_hex=meta_hex if dark else None,
+                space_after_pt=5.0,
+            )
+
+        # Right lower rail: Venue / Date
+        venue_phrase = (data.get("meta_phrase") or "").strip()
+        if venue_phrase and not has_photo:
+            self._add_textbox(
+                slide,
+                self.grid.cell(9, 4, 7, 2),
+                venue_phrase,
+                font_family=self.vs.fonts.body,
+                font_size=11.5,
+                color_hex=meta_hex,
+                align=PP_ALIGN.RIGHT,
+                line_spacing=1.3,
+            )
+        elif venue_phrase and has_photo:
+            self._add_textbox(
+                slide,
+                self.grid.cell(6, 3, 7, 2),
+                venue_phrase,
+                font_family=self.vs.fonts.body,
+                font_size=10.5,
+                color_hex=meta_hex,
+                align=PP_ALIGN.RIGHT,
+                line_spacing=1.3,
+            )
+
+    def _render_section_monolith(self, slide, data: Dict[str, Any]) -> None:
+        dark = bool(data.get("dark_canvas", False))
+        title_hex = (self.vs.palette.dark_ink or self.vs.palette.paper) if dark else self.vs.palette.primary
+        accent_hex = (self.vs.palette.dark_accent or self.vs.palette.accent) if dark else self.vs.palette.accent
+        sub_hex = (self.vs.palette.dark_ink or self.vs.palette.paper) if dark else self.vs.palette.muted
+        hair_hex = (self.vs.palette.dark_accent or self.vs.palette.hairline) if dark else self.vs.palette.hairline
+
+        numeral = str(data.get("section_number", "01"))
+        # Monumental Serif section numeral in Cols 1-3
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 3, 2, 4),
+            numeral,
+            font_family=self.vs.fonts.display,
+            font_size=TYPE_SCALE["monolith_numeral"],
+            bold=False,
+            color_hex=accent_hex,
+            line_spacing=0.95,
+        )
+
+        # Single crisp vertical hairline between Col 3 and Col 4
+        vx = self.grid.gutter_x(3)
+        self._add_hairline(
+            slide,
+            vx,
+            self.grid.row_top(2),
+            vx,
+            self.grid.row_bottom(6),
+            pt_width=0.75,
+            hex_color=hair_hex,
+        )
+
+        # Display Section Title Phrase in Cols 5-11 (or 5-8 if photo backdrop present)
+        t_span = 4 if data.get("backdrop_photo") else 7
+        self._add_textbox(
+            slide,
+            self.grid.cell(5, t_span, 2, 3),
+            data["title"],
+            font_family=self.vs.fonts.display,
+            font_size=TYPE_SCALE["section_title"],
+            bold=True,
+            color_hex=title_hex,
+            line_spacing=1.12,
+        )
+
+        if data.get("scope_bullets") and not dark:
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(5, t_span, 5, 3),
+                data["scope_bullets"],
+                font_size=13.5,
+                space_after_pt=9.0,
+            )
+        elif data.get("subtitle"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(5, t_span, 5, 2),
+                data["subtitle"],
+                font_family=self.vs.fonts.body,
+                font_size=15.0,
+                color_hex=sub_hex,
+                line_spacing=1.25,
+            )
+
+    def _render_thesis_asymmetric_split(self, slide, data: Dict[str, Any]) -> None:
+        # Left editorial thesis rail (Cols 1-4)
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 4, 1, 4),
+            data["title"],
+            font_family=self.vs.fonts.display,
+            font_size=TYPE_SCALE["rail_title"],
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.15,
+        )
+
+        # Short focal Accent rule in left rail
+        ry = self.grid.gutter_y(4) + 0.02
+        self._add_hairline(
+            slide,
+            self.grid.col_left(1),
+            ry,
+            self.grid.col_left(1) + 0.90,
+            ry,
+            pt_width=1.5,
+            hex_color=self.vs.palette.accent,
+        )
+
+        # Optional concise metadata phrase(s) anchored low in left rail (leaving middle open space)
+        if data.get("meta_phrases"):
+            self._add_phrase_list(
+                slide,
+                self.grid.cell(1, 4, 6, 3),
+                data["meta_phrases"],
+                font_size=11.5,
+                space_after_pt=6.0,
+            )
+        elif data.get("meta_phrase"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, 4, 6, 2),
+                data["meta_phrase"],
+                font_family=self.vs.fonts.body,
+                font_size=11.5,
+                color_hex=self.vs.palette.muted,
+                line_spacing=1.28,
+            )
+
+        # Open Col 5 negative-space channel separates Left (C1-4) from Right (C6-12) without a vertical wall line!
+        # Right wide analytical canvas (Cols 6-12 — leaving Col 5 as breathing space)
+        if data.get("right_title"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(6, 7, 1, 1),
+                data["right_title"],
+                font_family=self.vs.fonts.body,
+                font_size=TYPE_SCALE["column_header"],
+                bold=True,
+                color_hex=self.vs.palette.primary,
+            )
+            bullet_rect = self.grid.cell(6, 7, 2, 7)
+        else:
+            bullet_rect = self.grid.cell(6, 7, 1, 8)
+
+        self._add_beamer_bullets(
+            slide,
+            bullet_rect,
+            data.get("bullets") or [],
+            font_size=TYPE_SCALE["body_l1"],
+            space_after_pt=11.0,
+        )
+
+    def _render_empirical_figure_dominant(self, slide, data: Dict[str, Any]) -> None:
+        mirror = bool(data.get("mirror", False))
+        title_text = data["title"]
+        t_rows = self._title_row_span(title_text, 10, 24.0)
+        b_row = 1 + t_rows
+        b_span = 9 - b_row
+
+        # Title strictly locked to R1 or R1..R2 (auto-fit 21pt for 48+ char single-row titles so PowerPoint & Pillow both stay 1 crisp line)
+        t_sz = 21.0 if (t_rows == 1 and sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text) > 46) else 24.0
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 10, 1, t_rows),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=t_sz,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+            valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
+        )
+
+        if not mirror:
+            fig_rect = self.grid.cell(1, 8, b_row, b_span, label="figure_main")
+            side_col = 9
+        else:
+            fig_rect = self.grid.cell(5, 8, b_row, b_span, label="figure_main")
+            side_col = 1
+
+        fig_path = self._resolve_figure(data, fig_rect)
+        if fig_path is not None:
+            pic = slide.shapes.add_picture(
+                str(fig_path),
+                Inches(fig_rect.left),
+                Inches(fig_rect.top),
+                width=Inches(fig_rect.width),
+                height=Inches(fig_rect.height),
+            )
+            _disable_shadow(pic)
+
+        # Open gutter whitespace separates figure from analytical rail (zero full-height cage lines)
+        if data.get("kpi_value"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(side_col, 4, b_row, 1),
+                str(data["kpi_value"]),
+                font_family=self.vs.fonts.display,
+                font_size=36.0,
+                bold=True,
+                color_hex=self.vs.palette.accent,
+                line_spacing=1.0,
+            )
+            if data.get("kpi_label"):
+                self._add_textbox(
+                    slide,
+                    self.grid.cell(side_col, 4, b_row + 1, 1),
+                    data["kpi_label"],
+                    font_family=self.vs.fonts.body,
+                    font_size=12.0,
+                    bold=True,
+                    color_hex=self.vs.palette.primary,
+                )
+            side_bullet_rect = self.grid.cell(side_col, 4, b_row + 2, 9 - (b_row + 2))
+        else:
+            side_bullet_rect = self.grid.cell(side_col, 4, b_row, b_span)
+
+        self._add_beamer_bullets(
+            slide,
+            side_bullet_rect,
+            data.get("bullets") or [],
+            font_size=TYPE_SCALE["body_compact"],
+            sub_font_size=11.5,
+            space_after_pt=8.0,
+        )
+
+    def _render_booktabs_table_spread(self, slide, data: Dict[str, Any]) -> None:
+        title_text = data["title"]
+        t_rows = self._title_row_span(title_text, 9, 23.0)
+        b_row = 1 + t_rows
+
+        t_sz = 20.5 if (t_rows == 1 and sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text) > 44) else 23.0
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 9, 1, t_rows),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=t_sz,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+            valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
+        )
+        if data.get("meta_phrase"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(10, 3, 1, t_rows),
+                data["meta_phrase"],
+                font_family=self.vs.fonts.body,
+                font_size=10.5,
+                color_hex=self.vs.palette.muted,
+                align=PP_ALIGN.RIGHT,
+                valign=MSO_ANCHOR.BOTTOM,
+            )
+
+        table_spec = data["table"]
+        has_take = bool(data.get("takeaways"))
+        has_note = bool((table_spec.get("note") or "").strip())
+
+        if t_rows == 1:
+            tbl_span = 4 if (has_take or has_note) else 7
+            note_row = 6
+            take_row, take_span = 7, 2
+        else:
+            tbl_span = 3 if (has_take and has_note) else (4 if (has_take or has_note) else 6)
+            note_row = b_row + tbl_span
+            take_row = note_row + (1 if has_note else 0)
+            take_span = max(1, 9 - take_row)
+
+        table_rect = self.grid.cell(1, 12, b_row, tbl_span, label="booktabs_table")
+        self._add_booktabs_table(slide, table_rect, table_spec)
+
+        if has_note:
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, 12, note_row, 1),
+                table_spec["note"].strip(),
+                font_family=self.vs.fonts.body,
+                font_size=9.2,
+                italic=True,
+                color_hex=self.vs.palette.muted,
+                valign=MSO_ANCHOR.TOP,
+            )
+
+        if has_take and take_row <= 8:
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(1, 10, take_row, take_span),
+                data["takeaways"],
+                font_size=12.0,
+                space_after_pt=5.0,
+            )
+
+    def _render_equation_derivation(self, slide, data: Dict[str, Any]) -> None:
+        # Slide Title Cols 1-10, Row 1 (auto-fit font so neutral Section: Topic titles never overflow R1)
+        t_sz = 20.0 if self._title_row_span(data["title"], 10, TYPE_SCALE["slide_title"]) > 1 else TYPE_SCALE["slide_title"]
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 10, 1, 1),
+            data["title"],
+            font_family=self.vs.fonts.display,
+            font_size=t_sz,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            valign=MSO_ANCHOR.MIDDLE,
+        )
+
+        # Equation band (Cols 1-7, Rows 2-3): single subtle top anchor rule, zero boxed bottom rule
+        eq_top = self.grid.row_top(2)
+        eq_bot = self.grid.row_bottom(3)
+        self._add_hairline(slide, self.grid.col_left(1), eq_top, self.grid.col_right(7), eq_top, 0.9, self.vs.palette.primary)
+
+        if data.get("equation_label"):
+            self._add_textbox(
+                slide,
+                self.grid.cols_band(1, 7, eq_top + 0.07, 0.25, snap=False),
+                data["equation_label"].upper(),
+                font_family=self.vs.fonts.body,
+                font_size=8.8,
+                bold=True,
+                color_hex=self.vs.palette.accent,
+                tracking=100,
+            )
+
+        eq_rect = Rect(
+            left=self.grid.col_left(1),
+            top=eq_top + 0.34,
+            width=self.grid.span_width(7),
+            height=(eq_bot - eq_top) - 0.44,
+            label="equation_main",
+        )
+        if data.get("equation_latex"):
+            self._asset_counter += 1
+            eq_png = self._tmp_dir / f"eq_{self._asset_counter:02d}.png"
+            render_equation_png(data["equation_latex"], self.vs, eq_rect.width, eq_rect.height, eq_png)
+            pic = slide.shapes.add_picture(
+                str(eq_png),
+                Inches(eq_rect.left),
+                Inches(eq_rect.top),
+                width=Inches(eq_rect.width),
+                height=Inches(eq_rect.height),
+            )
+            _disable_shadow(pic)
+        elif data.get("equation_text"):
+            self._add_textbox(
+                slide,
+                eq_rect,
+                data["equation_text"],
+                font_family=self.vs.fonts.display,
+                font_size=TYPE_SCALE["equation"],
+                italic=True,
+                color_hex=self.vs.palette.primary,
+                valign=MSO_ANCHOR.MIDDLE,
+            )
+
+        # Variable definitions below equation (Cols 1-7, Rows 4-8)
+        if data.get("left_title"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, 7, 4, 1),
+                data["left_title"],
+                font_family=self.vs.fonts.body,
+                font_size=TYPE_SCALE["column_header"],
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                valign=MSO_ANCHOR.BOTTOM,
+            )
+            not_rect = self.grid.cell(1, 7, 5, 4)
+        else:
+            not_rect = self.grid.cell(1, 7, 4, 5)
+        self._add_beamer_bullets(
+            slide,
+            not_rect,
+            data.get("notation_bullets") or [],
+            font_size=12.5,
+            space_after_pt=8.0,
+        )
+
+        # Right column: Identifying assumptions (Cols 8-12, Rows 2-8); open gutter separates without a vertical wall line
+        if data.get("right_title"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(8, 5, 2, 1),
+                data["right_title"],
+                font_family=self.vs.fonts.body,
+                font_size=TYPE_SCALE["column_header"],
+                bold=True,
+                color_hex=self.vs.palette.primary,
+            )
+            assump_rect = self.grid.cell(8, 5, 3, 6)
+        else:
+            assump_rect = self.grid.cell(8, 5, 2, 7)
+        self._add_beamer_bullets(
+            slide,
+            assump_rect,
+            data.get("assumptions") or [],
+            font_size=12.8,
+            space_after_pt=10.0,
+        )
+
+    def _render_two_column_contrast(self, slide, data: Dict[str, Any]) -> None:
+        title_text = data["title"]
+        t_rows = self._title_row_span(title_text, 9, 24.0)
+        b_row = 1 + t_rows
+
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 9, 1, t_rows),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=24.0,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+        )
+
+        top_y = self.grid.row_top(b_row)
+        # Asymmetric 5 : 6 open split (Cols 1-5 vs Cols 7-12; Col 6 is open breath — zero vertical wall line)
+
+        # Left column header strictly on R[b_row], bullets strictly on R[b_row+1..8]
+        self._add_hairline(slide, self.grid.col_left(1), top_y, self.grid.col_right(5), top_y, 1.0, self.vs.palette.muted)
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 5, b_row, 1),
+            data.get("left_title", "Prior Literature"),
+            font_family=self.vs.fonts.body,
+            font_size=TYPE_SCALE["column_header"],
+            bold=True,
+            color_hex=self.vs.palette.muted,
+            valign=MSO_ANCHOR.MIDDLE,
+        )
+        self._add_beamer_bullets(
+            slide,
+            self.grid.cell(1, 5, b_row + 1, 9 - (b_row + 1)),
+            data.get("left_bullets") or [],
+            font_size=13.0,
+            space_after_pt=10.0,
+        )
+
+        # Right focal column header strictly on R[b_row], bullets strictly on R[b_row+1..8]
+        self._add_hairline(slide, self.grid.col_left(7), top_y, self.grid.col_right(12), top_y, 1.5, self.vs.palette.accent)
+        self._add_textbox(
+            slide,
+            self.grid.cell(7, 6, b_row, 1),
+            data.get("right_title", "This Study"),
+            font_family=self.vs.fonts.body,
+            font_size=TYPE_SCALE["column_header"],
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            valign=MSO_ANCHOR.MIDDLE,
+        )
+        self._add_beamer_bullets(
+            slide,
+            self.grid.cell(7, 6, b_row + 1, 9 - (b_row + 1)),
+            data.get("right_bullets") or [],
+            font_size=13.5,
+            space_after_pt=10.0,
+        )
+
+    def _render_horizontal_ledger(self, slide, data: Dict[str, Any]) -> None:
+        rows: List[Dict[str, Any]] = data.get("rows") or []
+        n = max(1, min(4, len(rows)))
+        t_rows = 1 if n == 4 else 2
+
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 9, 1, t_rows),
+            data["title"],
+            font_family=self.vs.fonts.display,
+            font_size=24.0,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+        )
+        if data.get("meta_phrase"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(10, 3, 1, t_rows),
+                data["meta_phrase"],
+                font_family=self.vs.fonts.body,
+                font_size=10.5,
+                color_hex=self.vs.palette.muted,
+                align=PP_ALIGN.RIGHT,
+                valign=MSO_ANCHOR.BOTTOM,
+            )
+
+        # Exact integer 2D row bands (R3..R4, R5..R6, R7..R8 for 3 rows!)
+        band_map = {
+            1: [(3, 6)],
+            2: [(3, 3), (6, 3)],
+            3: [(3, 2), (5, 2), (7, 2)],
+            4: [(2, 2), (4, 2), (6, 2), (8, 1)],
+        }[n]
+
+        for idx, (row, (r_start, r_span)) in enumerate(zip(rows[:n], band_map)):
+            rule_y = self.grid.row_top(r_start) if idx == 0 else self.grid.gutter_y(r_start - 1)
+            self._add_hairline(
+                slide,
+                self.grid.col_left(1),
+                rule_y,
+                self.grid.col_right(12),
+                rule_y,
+                pt_width=1.0 if idx == 0 else 0.5,
+                hex_color=self.vs.palette.primary if idx == 0 else self.vs.palette.hairline,
+            )
+
+            index_str = str(row.get("index", f"{idx + 1:02d}"))
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, 1, r_start, r_span),
+                index_str,
+                font_family=self.vs.fonts.display,
+                font_size=TYPE_SCALE["ledger_index"],
+                bold=False,
+                color_hex=self.vs.palette.accent,
+                valign=MSO_ANCHOR.MIDDLE,
+            )
+            self._add_textbox(
+                slide,
+                self.grid.cell(2, 3, r_start, r_span),
+                row.get("label", ""),
+                font_family=self.vs.fonts.body,
+                font_size=TYPE_SCALE["ledger_label"],
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                line_spacing=1.18,
+                valign=MSO_ANCHOR.MIDDLE,
+            )
+            row_bullets = row.get("bullets") or ([{"text": row["text"]}] if row.get("text") else [])
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(5, 8, r_start, r_span),
+                row_bullets,
+                font_size=13.0 if n <= 3 else 12.0,
+                space_after_pt=6.0,
+            )
+
+        self._add_hairline(
+            slide,
+            self.grid.col_left(1),
+            self.grid.row_bottom(8),
+            self.grid.col_right(12),
+            self.grid.row_bottom(8),
+            pt_width=1.0,
+            hex_color=self.vs.palette.primary,
+        )
+
+    def _render_kpi_metric_lead(self, slide, data: Dict[str, Any]) -> None:
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 10, 1, 2),
+            data["title"],
+            font_family=self.vs.fonts.display,
+            font_size=24.0,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+        )
+
+        metrics: List[Dict[str, Any]] = data.get("metrics") or []
+        # Cap hero display callouts at <= 2 (ban 3-4 stacked AI dashboard stat dumps) and omit inter-KPI cage lines!
+        n_m = max(1, min(2, len(metrics)))
+        m_bands = {1: [(3, 6)], 2: [(3, 3), (6, 3)]}[n_m]
+
+        # Single understated short accent anchor above the focal pull-stat (zero vertical wall or horizontal separator lines)
+        self._add_hairline(
+            slide,
+            self.grid.col_left(1),
+            self.grid.gutter_y(2),
+            self.grid.col_left(1) + 0.90,
+            self.grid.gutter_y(2),
+            1.5,
+            self.vs.palette.accent,
+        )
+
+        for idx, (m, (r_start, r_span)) in enumerate(zip(metrics[:n_m], m_bands)):
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, 5, r_start, 1),
+                str(m.get("value", "")),
+                font_family=self.vs.fonts.display,
+                font_size=46.0 if n_m == 1 else 40.0,
+                bold=True,
+                color_hex=self.vs.palette.accent if idx == 0 else self.vs.palette.primary,
+                line_spacing=1.0,
+            )
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, 5, r_start + 1, 1),
+                m.get("label", ""),
+                font_family=self.vs.fonts.body,
+                font_size=13.0,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+            )
+            if m.get("note"):
+                self._add_textbox(
+                    slide,
+                    self.grid.cell(1, 5, r_start + 2, 1),
+                    m["note"],
+                    font_family=self.vs.fonts.body,
+                    font_size=11.0,
+                    color_hex=self.vs.palette.muted,
+                )
+
+        if data.get("right_title"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(7, 6, 3, 1),
+                data["right_title"],
+                font_family=self.vs.fonts.body,
+                font_size=TYPE_SCALE["column_header"],
+                bold=True,
+                color_hex=self.vs.palette.primary,
+            )
+            b_rect = self.grid.cell(7, 6, 4, 5)
+        else:
+            b_rect = self.grid.cell(7, 6, 3, 6)
+
+        self._add_beamer_bullets(
+            slide, b_rect, data.get("bullets") or [], font_size=TYPE_SCALE["body_l1"], space_after_pt=11.0
+        )
+
+    def _render_matrix_framework(self, slide, data: Dict[str, Any]) -> None:
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 10, 1, 1),
+            data["title"],
+            font_family=self.vs.fonts.display,
+            font_size=24.0,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+        )
+        if data.get("x_axis_label"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(2, 11, 2, 1),
+                data["x_axis_label"].upper(),
+                font_family=self.vs.fonts.body,
+                font_size=9.5,
+                bold=True,
+                color_hex=self.vs.palette.muted,
+                align=PP_ALIGN.CENTER,
+                valign=MSO_ANCHOR.BOTTOM,
+                tracking=110,
+            )
+        if data.get("y_axis_label"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, 1, 3, 6),
+                data["y_axis_label"],
+                font_family=self.vs.fonts.body,
+                font_size=10.0,
+                bold=True,
+                color_hex=self.vs.palette.muted,
+                valign=MSO_ANCHOR.MIDDLE,
+            )
+
+        # Intersecting 2D grid crosshair: vertical at Col 7 midpoint, horizontal at gutter_y(5)
+        cx = self.grid.col_left(7) + self.grid.col_width * 0.5
+        cy = self.grid.gutter_y(5)
+        self._add_hairline(slide, cx, self.grid.row_top(3), cx, self.grid.row_bottom(8), 0.75, self.vs.palette.primary)
+        self._add_hairline(slide, self.grid.col_left(2), cy, self.grid.col_right(12), cy, 0.75, self.vs.palette.primary)
+
+        # Four open quadrants strictly on integer grid cells: (C2-6 | C8-12) x (R3-5 | R6-8)
+        quad_cells = [(2, 5, 3), (8, 5, 3), (2, 5, 6), (8, 5, 6)]
+        quads = data.get("quadrants") or []
+        for q, (cs, sp, rs) in zip(quads[:4], quad_cells):
+            is_focal = bool(q.get("focal", False))
+            self._add_textbox(
+                slide,
+                self.grid.cell(cs, sp, rs, 1),
+                q.get("title", ""),
+                font_family=self.vs.fonts.body,
+                font_size=14.0,
+                bold=True,
+                color_hex=self.vs.palette.accent if is_focal else self.vs.palette.primary,
+                valign=MSO_ANCHOR.MIDDLE,
+            )
+            q_bullets = q.get("bullets") or ([{"text": q["text"]}] if q.get("text") else [])
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(cs, sp, rs + 1, 2),
+                q_bullets,
+                font_size=12.0,
+                space_after_pt=6.0,
+            )
+
+    def _render_timeline_process(self, slide, data: Dict[str, Any]) -> None:
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 10, 1, 1),
+            data["title"],
+            font_family=self.vs.fonts.display,
+            font_size=24.0,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+        )
+
+        milestones: List[Dict[str, Any]] = data.get("milestones") or []
+        n = max(1, min(4, len(milestones)))
+        axis_y = self.grid.gutter_y(3)
+        self._add_hairline(slide, self.grid.col_left(1), axis_y, self.grid.col_right(12), axis_y, 1.25, self.vs.palette.primary)
+
+        col_spans = {1: [(1, 12)], 2: [(1, 6), (7, 6)], 3: [(1, 4), (5, 4), (9, 4)], 4: [(1, 3), (4, 3), (7, 3), (10, 3)]}[n]
+
+        for step, (c_start, c_span) in zip(milestones[:n], col_spans):
+            x_tick = self.grid.col_left(c_start)
+            is_focal = bool(step.get("focal", False))
+            tick_color = self.vs.palette.accent if is_focal else self.vs.palette.primary
+            self._add_hairline(slide, x_tick, axis_y - 0.12, x_tick, axis_y + 0.12, 2.0 if is_focal else 1.25, tick_color)
+
+            if step.get("period"):
+                self._add_textbox(
+                    slide,
+                    self.grid.cell(c_start, c_span, 2, 1),
+                    step["period"].upper(),
+                    font_family=self.vs.fonts.body,
+                    font_size=9.5,
+                    bold=True,
+                    color_hex=tick_color,
+                    valign=MSO_ANCHOR.BOTTOM,
+                    tracking=90,
+                )
+            self._add_textbox(
+                slide,
+                self.grid.cell(c_start, c_span, 3, 1),
+                step.get("title", ""),
+                font_family=self.vs.fonts.body,
+                font_size=13.5,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                valign=MSO_ANCHOR.BOTTOM,
+                line_spacing=1.15,
+            )
+            s_bullets = step.get("bullets") or ([{"text": step["text"]}] if step.get("text") else [])
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(c_start, c_span, 4, 5),
+                s_bullets,
+                font_size=12.0 if n == 4 else 12.6,
+                space_after_pt=7.0,
+            )
+
+    def _render_conclusion_synthesis(self, slide, data: Dict[str, Any]) -> None:
+        # Left wide editorial conclusion column (Cols 1-7)
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 7, 1, 2),
+            data["title"],
+            font_family=self.vs.fonts.display,
+            font_size=30.0,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.1,
+        )
+
+        rule_y = self.grid.gutter_y(2) + 0.04
+        self._add_hairline(
+            slide, self.grid.col_left(1), rule_y, self.grid.col_left(1) + 1.0, rule_y, 1.75, self.vs.palette.accent
+        )
+
+        self._add_beamer_bullets(
+            slide,
+            self.grid.cell(1, 7, 3, 6),
+            data.get("takeaways") or data.get("bullets") or [],
+            font_size=TYPE_SCALE["body_l1"],
+            space_after_pt=12.0,
+        )
+
+        # Right rail (Cols 9-12): Upper Rows 1-4 intentional void, Lower Rows 5-8 contact/replication metadata (open Col 8 void, no vertical wall)
+
+        if data.get("right_title"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(9, 4, 5, 1),
+                data["right_title"],
+                font_family=self.vs.fonts.body,
+                font_size=13.5,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+            )
+            meta_rect = self.grid.cell(9, 4, 6, 3)
+        else:
+            meta_rect = self.grid.cell(9, 4, 5, 4)
+
+        if data.get("meta_phrases"):
+            self._add_phrase_list(
+                slide,
+                meta_rect,
+                data["meta_phrases"],
+                font_size=11.5,
+                space_after_pt=7.0,
+            )
+
+    # =========================================================================
+    # PROJECT MANAGEMENT GRID ARCHETYPES (13-17: GANTT, WBS, CPM, RACI, STAGE-GATE)
+    # =========================================================================
+
+    def _add_data_bar(self, slide, left: float, top: float, width: float, height: float, hex_color: str) -> None:
+        """Draw a razor-flat quantitative Gantt duration bar (zero rounded corners, zero shadows, zero text)."""
+        bar = slide.shapes.add_shape(
+            MSO_SHAPE.RECTANGLE, Inches(left), Inches(top), Inches(max(0.06, width)), Inches(height)
+        )
+        bar.fill.solid()
+        bar.fill.fore_color.rgb = _rgb(hex_color)
+        bar.line.fill.background()
+        _disable_shadow(bar)
+
+    def _render_gantt_roadmap(self, slide, data: Dict[str, Any]) -> None:
+        """
+        True 2D Swiss Grid Gantt Roadmap:
+        - Title strictly R1 (C1-9) + Meta (C10-12)
+        - Period Header strictly R2 (C1-4 Stub | C5-12 Q1..Q8 locked 1-to-1 to columns)
+        - Task Matrix strictly R3..R6 (with takeaways on R7-8) or R3..R8 (no takeaways)
+        """
+        title_text = data["title"]
+        t_sz = 19.5 if self._title_row_span(title_text, 9, 23.5) > 1 else 23.5
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 9, 1, 1),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=t_sz,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+            valign=MSO_ANCHOR.MIDDLE,
+        )
+        if data.get("meta_phrase"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(10, 3, 1, 1),
+                data["meta_phrase"],
+                font_family=self.vs.fonts.body,
+                font_size=10.5,
+                color_hex=self.vs.palette.muted,
+                align=PP_ALIGN.RIGHT,
+                valign=MSO_ANCHOR.BOTTOM,
+            )
+
+        periods: List[str] = data.get("periods") or ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8"]
+        tasks: List[Dict[str, Any]] = data.get("tasks") or []
+        n_p = max(1, len(periods))
+        n_t = max(1, len(tasks))
+
+        has_takeaways = bool(data.get("takeaways"))
+        # Period Header strictly locked to R2; Task Rows strictly span R3..R6 (4 rows) or R3..R7 (5 rows)
+        hdr_rect = self.grid.cell(1, 12, 2, 1)
+        top_y = hdr_rect.top
+        rows_top = self.grid.row_top(3)
+        mat_end_row = 6 if has_takeaways else 8
+        bot_y = self.grid.row_bottom(mat_end_row)
+        use_integer_rows = (n_t <= (mat_end_row - 2))
+        row_h = (bot_y - rows_top) / n_t
+
+        task_left = self.grid.col_left(1)
+        task_w = self.grid.span_width(4)
+        chart_left = self.grid.col_left(5)
+        chart_w = self.grid.span_width(8)
+        unit_w = chart_w / n_p
+
+        self._add_hairline(slide, task_left, top_y, self.grid.col_right(12), top_y, 1.4, self.vs.palette.primary)
+        self._add_hairline(slide, task_left, rows_top - 0.06, self.grid.col_right(12), rows_top - 0.06, 0.75, self.vs.palette.primary)
+
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 4, 2, 1),
+            data.get("left_title", "Work Package And Deliverable"),
+            font_family=self.vs.fonts.body,
+            font_size=10.5,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            valign=MSO_ANCHOR.MIDDLE,
+        )
+
+        for p_idx, p_lbl in enumerate(periods):
+            px = self.grid.col_left(5 + p_idx) if n_p == 8 else (chart_left + p_idx * unit_w)
+            pw = self.grid.col_width if n_p == 8 else unit_w
+            v_rule_x = self.grid.gutter_x(4 + p_idx) if (n_p == 8 and p_idx > 0) else (self.grid.gutter_x(4) if p_idx == 0 else px)
+            self._add_hairline(slide, v_rule_x, top_y, v_rule_x, bot_y, 0.4, self.vs.palette.hairline)
+            self._add_textbox(
+                slide,
+                Rect(px, top_y, pw, hdr_rect.height),
+                str(p_lbl),
+                font_family=self.vs.fonts.body,
+                font_size=9.5,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                align=PP_ALIGN.CENTER,
+                valign=MSO_ANCHOR.MIDDLE,
+            )
+
+        bar_h = min(0.20, max(0.12, (self.grid.row_height if use_integer_rows else row_h) * 0.34))
+        for t_idx, task in enumerate(tasks):
+            if use_integer_rows:
+                t_row = 3 + t_idx
+                ry = self.grid.row_top(t_row)
+                rh = self.grid.row_height
+                rule_y = self.grid.gutter_y(t_row - 1)
+            else:
+                ry = rows_top + t_idx * row_h
+                rh = row_h
+                rule_y = ry
+            if t_idx > 0:
+                self._add_hairline(slide, task_left, rule_y, self.grid.col_right(12), rule_y, 0.4, self.vs.palette.hairline)
+
+            is_crit = bool(task.get("critical", False))
+            status = task.get("status", "active")
+            bar_col = self.vs.palette.accent if is_crit else (self.vs.palette.muted if status == "done" else self.vs.palette.primary)
+
+            code = f"{task['id']}  " if task.get("id") else ""
+            owner = f" ({task['owner']})" if task.get("owner") else ""
+            # Compact centered height (0.36 in when subdivided, full row_height when 1-to-1 integer row)
+            lbl_h = rh if use_integer_rows else min(0.38, rh)
+            lbl_y = ry if use_integer_rows else (ry + (rh - lbl_h) / 2.0)
+            self._add_textbox(
+                slide,
+                Rect(task_left, lbl_y, task_w, lbl_h),
+                f"{code}{task.get('name', '')}{owner}",
+                font_family=self.vs.fonts.body,
+                font_size=10.6 if n_t <= 7 else 9.6,
+                bold=is_crit,
+                color_hex=self.vs.palette.primary if is_crit else self.vs.palette.ink,
+                valign=MSO_ANCHOR.MIDDLE,
+            )
+
+            if "start" in task and "end" in task:
+                st = max(0.0, float(task["start"]))
+                en = min(float(n_p), float(task["end"]))
+                bx = chart_left + st * unit_w
+                bw = max(0.08, (en - st) * unit_w)
+                by = ry + (rh - bar_h) / 2.0
+                self._add_data_bar(slide, bx, by, bw, bar_h, bar_col)
+                if task.get("duration_label"):
+                    lbl_x = bx + bw + 0.06
+                    if lbl_x + 0.72 <= self.grid.col_right(12):
+                        dur_h = 0.24
+                        self._add_textbox(
+                            slide,
+                            Rect(lbl_x, ry + (rh - dur_h) / 2.0, 0.90, dur_h),
+                            str(task["duration_label"]),
+                            font_family=self.vs.fonts.body,
+                            font_size=8.6,
+                            bold=is_crit,
+                            color_hex=bar_col,
+                            valign=MSO_ANCHOR.MIDDLE,
+                        )
+
+            if task.get("milestone_at") is not None:
+                m_size = 0.14
+                mx = chart_left + float(task["milestone_at"]) * unit_w - m_size / 2.0
+                my = ry + (rh - m_size) / 2.0
+                dia = slide.shapes.add_shape(MSO_SHAPE.DIAMOND, Inches(mx), Inches(my), Inches(m_size), Inches(m_size))
+                dia.fill.solid()
+                dia.fill.fore_color.rgb = _rgb(self.vs.palette.accent)
+                dia.line.color.rgb = _rgb(self.vs.palette.paper)
+                dia.line.width = Pt(1.0)
+                _disable_shadow(dia)
+                if task.get("milestone_label"):
+                    m_val = float(task["milestone_at"])
+                    inside_bar = ("start" in task and "end" in task and float(task["start"]) <= m_val < float(task["end"]))
+                    ml_y = (ry + 0.01) if inside_bar else (ry + (rh - 0.24) / 2.0)
+                    ml_h = 0.20 if inside_bar else 0.24
+                    self._add_textbox(
+                        slide,
+                        Rect(mx + m_size + 0.05, ml_y, 1.55, ml_h),
+                        str(task["milestone_label"]),
+                        font_family=self.vs.fonts.body,
+                        font_size=8.2,
+                        bold=True,
+                        color_hex=self.vs.palette.accent,
+                        valign=MSO_ANCHOR.TOP if inside_bar else MSO_ANCHOR.MIDDLE,
+                    )
+
+        if data.get("review_at") is not None:
+            r_val = float(data["review_at"])
+            rx = self.grid.gutter_x(4 + int(r_val)) if (n_p == 8 and r_val == int(r_val) and 1 <= int(r_val) <= 7) else (chart_left + r_val * unit_w)
+            self._add_hairline(slide, rx, top_y, rx, bot_y, 1.25, self.vs.palette.accent)
+            if data.get("review_label"):
+                self._add_textbox(
+                    slide,
+                    Rect(min(rx + 0.05, self.grid.col_right(12) - 1.5), top_y - 0.22, 1.6, 0.22),
+                    str(data["review_label"]).upper(),
+                    font_family=self.vs.fonts.body,
+                    font_size=8.0,
+                    bold=True,
+                    color_hex=self.vs.palette.accent,
+                    tracking=80,
+                )
+
+        self._add_hairline(slide, task_left, bot_y, self.grid.col_right(12), bot_y, 1.4, self.vs.palette.primary)
+
+        if has_takeaways:
+            self._add_beamer_bullets(
+                slide, self.grid.cell(1, 12, 7, 2), data["takeaways"], font_size=12.0, space_after_pt=6.0
+            )
+
+    def _render_wbs_hierarchy(self, slide, data: Dict[str, Any]) -> None:
+        """True 2D Swiss Grid Work Breakdown Structure (R1 Title | R2 Root | R3-R4 Packages | R5-R8 Deliverables)."""
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 12, 1, 1),
+            data["title"],
+            font_family=self.vs.fonts.display,
+            font_size=22.5,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+        )
+
+        # Level-0 Root strictly in C4-9, R2
+        root_rect = self.grid.cell(4, 6, 2, 1)
+        root_mid = root_rect.left + root_rect.width / 2.0
+        self._add_hairline(slide, root_rect.left, root_rect.top, root_rect.right, root_rect.top, 1.6, self.vs.palette.primary)
+        self._add_hairline(slide, root_rect.left, root_rect.bottom, root_rect.right, root_rect.bottom, 0.6, self.vs.palette.hairline)
+        self._add_textbox(
+            slide,
+            root_rect,
+            data.get("root_title", "1.0 Research Program Architecture"),
+            font_family=self.vs.fonts.body,
+            font_size=13.5,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            align=PP_ALIGN.CENTER,
+            valign=MSO_ANCHOR.MIDDLE,
+        )
+
+        packages: List[Dict[str, Any]] = data.get("work_packages") or []
+        n = max(1, min(4, len(packages)))
+        col_spans = {1: [(1, 12)], 2: [(1, 6), (7, 6)], 3: [(1, 4), (5, 4), (9, 4)], 4: [(1, 3), (4, 3), (7, 3), (10, 3)]}[n]
+
+        # Orthogonal bus strictly inside gutter_y(2) between R2 and R3
+        bus_y = self.grid.gutter_y(2)
+        pkg_top = self.grid.row_top(3)
+        self._add_hairline(slide, root_mid, root_rect.bottom, root_mid, bus_y, 0.85, self.vs.palette.primary)
+
+        centers = [self.grid.col_left(cs) + self.grid.span_width(sp) / 2.0 for cs, sp in col_spans]
+        if len(centers) >= 2:
+            self._add_hairline(slide, centers[0], bus_y, centers[-1], bus_y, 0.85, self.vs.palette.primary)
+
+        for idx, (pkg, (c_start, c_span), cx) in enumerate(zip(packages[:n], col_spans, centers)):
+            is_focal = bool(pkg.get("focal", False))
+            accent_col = self.vs.palette.accent if is_focal else self.vs.palette.primary
+            pl = self.grid.col_left(c_start)
+            pw = self.grid.span_width(c_span)
+
+            self._add_hairline(slide, cx, bus_y, cx, pkg_top, 0.85, accent_col)
+            self._add_hairline(slide, pl, pkg_top, pl + pw, pkg_top, 1.6 if is_focal else 1.1, accent_col)
+
+            # Unified Level-1 Package Code + Title strictly on grid.cell(c_start, c_span, 3, 2)
+            code = str(pkg.get("code", f"1.{idx + 1}")).upper()
+            self._add_rich_cell_textbox(
+                slide,
+                self.grid.cell(c_start, c_span, 3, 2),
+                [
+                    {"text": code, "font_size": 9.2, "bold": True, "color_hex": accent_col, "tracking": 80, "space_after": 5.0},
+                    {"text": pkg.get("title", ""), "font_size": 12.5 if n <= 3 else 11.8, "bold": True, "color_hex": self.vs.palette.primary, "line_spacing": 1.15},
+                ],
+                valign=MSO_ANCHOR.TOP,
+                margin_top_in=0.10,
+            )
+
+            # Deliverables locked strictly onto integer 2D grid cells R5, R6, R7, R8 (left edge = col_left, indented via OOXML marL!)
+            delivs = pkg.get("deliverables") or []
+            n_d = min(4, len(delivs))
+            if n_d > 0:
+                last_d_row = 4 + n_d
+                self._add_hairline(
+                    slide, pl + 0.04, self.grid.row_top(5), pl + 0.04, self.grid.row_top(last_d_row) + 0.22, 0.5, self.vs.palette.hairline
+                )
+            for d_idx, d in enumerate(delivs[:4]):
+                d_row = 5 + d_idx
+                dy = self.grid.row_top(d_row)
+                self._add_hairline(slide, pl + 0.04, dy + 0.16, pl + 0.15, dy + 0.16, 0.5, self.vs.palette.hairline)
+                d_txt = d if isinstance(d, str) else f"{d.get('code', '')} {d.get('title', '')}".strip()
+                self._add_textbox(
+                    slide,
+                    self.grid.cell(c_start, c_span, d_row, 1),
+                    d_txt,
+                    font_family=self.vs.fonts.body,
+                    font_size=10.8 if n <= 3 else 10.0,
+                    color_hex=self.vs.palette.ink,
+                    line_spacing=1.16,
+                    indent_left_in=0.20,
+                )
+
+    def _render_cpm_network(self, slide, data: Dict[str, Any]) -> None:
+        """
+        True 2D Swiss Grid Critical Path Network:
+        - Horizontal: equal 3-col stages (C1-3 | C4-6 | C7-9 | C10-12) or 4-col stages (C1-4 | C5-8 | C9-12)
+        - Vertical  : Title R1-R2 | Lane 0 strictly R3-R4 | Lane 1 strictly R5-R6 | Takeaways R7-R8
+        - Unified 3-paragraph activity cells locked 100% to (C, R) grid rails + gutter-routed orthogonal connectors!
+        """
+        title_text = data["title"]
+        t_rows = 2
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 9, 1, t_rows),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=24.0,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+        )
+        if data.get("meta_phrase"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(10, 3, 1, t_rows),
+                data["meta_phrase"],
+                font_family=self.vs.fonts.body,
+                font_size=10.5,
+                bold=True,
+                color_hex=self.vs.palette.accent,
+                align=PP_ALIGN.RIGHT,
+                valign=MSO_ANCHOR.BOTTOM,
+            )
+
+        activities: List[Dict[str, Any]] = data.get("activities") or []
+        edges: List[Dict[str, Any]] = data.get("edges") or []
+        max_stage = max((int(a.get("stage", 0)) for a in activities), default=3) + 1
+        max_lane = max((int(a.get("lane", 0)) for a in activities), default=1) + 1
+        has_take = bool(data.get("takeaways"))
+
+        stage_cols = {
+            2: [(1, 6), (7, 6)],
+            3: [(1, 4), (5, 4), (9, 4)],
+            4: [(1, 3), (4, 3), (7, 3), (10, 3)],
+        }.get(max_stage, [(1, 3), (4, 3), (7, 3), (10, 3)])
+
+        if has_take:
+            lane_rows = [(3, 2), (5, 2)] if max_lane <= 2 else [(3, 1), (4, 1), (5, 2)]
+        else:
+            lane_rows = [(3, 3), (6, 3)] if max_lane <= 2 else [(3, 2), (5, 2), (7, 2)]
+
+        node_anchors: Dict[str, Tuple[float, float, float, int]] = {}
+        crit_ids = {a["id"] for a in activities if a.get("critical")}
+
+        for act in activities:
+            st = min(len(stage_cols) - 1, int(act.get("stage", 0)))
+            ln = min(len(lane_rows) - 1, int(act.get("lane", 0)))
+            c_start, c_span = stage_cols[st]
+            r_start, r_span = lane_rows[ln]
+            cell_rect = self.grid.cell(c_start, c_span, r_start, r_span)
+
+            # Locked strictly to (col_left, row_top, row_bottom); slight right trim on interior stages leaves crisp connector clearance
+            nl = cell_rect.left
+            nr = cell_rect.right - (0.14 if st < len(stage_cols) - 1 else 0.0)
+            nw = nr - nl
+            nt = cell_rect.top
+            nb = cell_rect.bottom
+            is_crit = bool(act.get("critical", False))
+            top_col = self.vs.palette.accent if is_crit else self.vs.palette.primary
+
+            # Top status anchor rule ONLY (no bottom box rule — lets whitespace frame each activity cleanly)
+            self._add_hairline(slide, nl, nt, nr, nt, 2.0 if is_crit else 1.0, top_col)
+
+            node_paras = [
+                {
+                    "text": f"{act['id']}   {act.get('duration', '')}".strip(),
+                    "font_size": 9.2,
+                    "bold": True,
+                    "color_hex": top_col,
+                    "tracking": 60,
+                    "space_after": 6.0,
+                },
+                {
+                    "text": act.get("name", ""),
+                    "font_size": 12.0,
+                    "bold": True,
+                    "color_hex": self.vs.palette.primary,
+                    "line_spacing": 1.14,
+                    "space_after": 8.0,
+                },
+            ]
+            if act.get("timing"):
+                node_paras.append(
+                    {
+                        "text": str(act["timing"]),
+                        "font_size": 9.0,
+                        "color_hex": self.vs.palette.muted,
+                    }
+                )
+            self._add_rich_cell_textbox(
+                slide,
+                Rect(nl, nt, nw, cell_rect.height),
+                node_paras,
+                valign=MSO_ANCHOR.TOP,
+                margin_top_in=0.10,
+                margin_bottom_in=0.06,
+            )
+            node_anchors[act["id"]] = (nl, nr, (nt + nb) / 2.0, st)
+
+        # Orthogonal dependency connectors strictly snapped to column gutter midpoints
+        for edge in edges:
+            src = edge.get("from")
+            dst = edge.get("to")
+            if src not in node_anchors or dst not in node_anchors:
+                continue
+            _, x1, y1, st1 = node_anchors[src]
+            x2, _, y2, _ = node_anchors[dst]
+            is_crit_edge = bool(edge.get("critical", (src in crit_ids and dst in crit_ids)))
+            ecol = self.vs.palette.accent if is_crit_edge else self.vs.palette.muted
+            ew = 1.6 if is_crit_edge else 0.75
+            c_end_col = stage_cols[st1][0] + stage_cols[st1][1] - 1
+            mid_x = self.grid.gutter_x(c_end_col) if c_end_col < 12 else (x1 + x2) / 2.0
+            self._add_hairline(slide, x1 + 0.02, y1, mid_x, y1, ew, ecol)
+            if abs(y2 - y1) > 0.02:
+                self._add_hairline(slide, mid_x, min(y1, y2), mid_x, max(y1, y2), ew, ecol)
+            self._add_hairline(slide, mid_x, y2, x2 - 0.04, y2, ew, ecol)
+
+        if has_take:
+            self._add_beamer_bullets(
+                slide, self.grid.cell(1, 12, 7, 2), data["takeaways"], font_size=12.0, space_after_pt=6.0
+            )
+
+    def _render_raci_matrix(self, slide, data: Dict[str, Any]) -> None:
+        """True 2D Swiss Grid Booktabs RACI Matrix (R1-R2 Header | R3-R6 Table | R7-R8 Takeaways)."""
+        title_text = data["title"]
+        t_rows = self._title_row_span(title_text, 8, 24.0)
+        b_row = 1 + t_rows
+
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 8, 1, t_rows),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=24.0,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+        )
+        self._add_textbox(
+            slide,
+            self.grid.cell(9, 4, 1, t_rows),
+            data.get("meta_phrase", "R Responsible, A Accountable, C Consulted, I Informed"),
+            font_family=self.vs.fonts.body,
+            font_size=9.5,
+            color_hex=self.vs.palette.muted,
+            align=PP_ALIGN.RIGHT,
+            valign=MSO_ANCHOR.BOTTOM,
+        )
+
+        table_spec = data["table"]
+        headers = table_spec["headers"]
+        rows = table_spec["rows"]
+        n_rows = 1 + len(rows)
+        n_cols = len(headers)
+
+        has_take = bool(data.get("takeaways"))
+        tbl_span = (7 - b_row) if has_take else (9 - b_row)
+        rect = self.grid.cell(1, 12, b_row, tbl_span)
+
+        shape = slide.shapes.add_table(n_rows, n_cols, Inches(rect.left), Inches(rect.top), Inches(rect.width), Inches(rect.height))
+        _disable_shadow(shape)
+        tbl = shape.table
+        tbl_pr = tbl._tbl.tblPr
+        if tbl_pr is not None:
+            for attr in ("bandRow", "bandCol", "firstRow", "lastRow", "firstCol", "lastCol"):
+                tbl_pr.set(attr, "0")
+            style_id = tbl_pr.find(qn("a:tableStyleId"))
+            if style_id is not None:
+                tbl_pr.remove(style_id)
+
+        stub_w = rect.width * 0.36
+        other_w = (rect.width - stub_w) / max(1, n_cols - 1)
+        tbl.columns[0].width = Inches(stub_w)
+        for c_idx in range(1, n_cols):
+            tbl.columns[c_idx].width = Inches(other_w)
+
+        for c_idx, text in enumerate(headers):
+            cell = tbl.cell(0, c_idx)
+            _set_cell_fill(cell, None)
+            _set_cell_margins(cell, 0.06, 0.06, 0.06, 0.06)
+            _set_cell_border(cell, "lnL", None, None)
+            _set_cell_border(cell, "lnR", None, None)
+            _set_cell_border(cell, "lnT", 1.5, self.vs.palette.primary)
+            _set_cell_border(cell, "lnB", 0.75, self.vs.palette.primary)
+            p = cell.text_frame.paragraphs[0]
+            p.alignment = PP_ALIGN.LEFT if c_idx == 0 else PP_ALIGN.CENTER
+            r = p.add_run()
+            r.text = str(text)
+            r.font.name = self.vs.fonts.body
+            r.font.size = Pt(11.0)
+            r.font.bold = True
+            r.font.color.rgb = _rgb(self.vs.palette.primary)
+
+        for r_idx, row_vals in enumerate(rows):
+            is_last = r_idx == len(rows) - 1
+            for c_idx, val in enumerate(row_vals):
+                cell = tbl.cell(r_idx + 1, c_idx)
+                _set_cell_fill(cell, None)
+                _set_cell_margins(cell, 0.06, 0.06, 0.05, 0.05)
+                _set_cell_border(cell, "lnL", None, None)
+                _set_cell_border(cell, "lnR", None, None)
+                _set_cell_border(cell, "lnT", 0.4 if r_idx > 0 else None, self.vs.palette.hairline if r_idx > 0 else None)
+                _set_cell_border(cell, "lnB", 1.5 if is_last else None, self.vs.palette.primary if is_last else None)
+                p = cell.text_frame.paragraphs[0]
+                p.alignment = PP_ALIGN.LEFT if c_idx == 0 else PP_ALIGN.CENTER
+                r = p.add_run()
+                sval = str(val).strip()
+                r.text = sval
+                r.font.name = self.vs.fonts.body
+                r.font.size = Pt(11.0)
+                if c_idx == 0:
+                    r.font.bold = False
+                    r.font.color.rgb = _rgb(self.vs.palette.ink)
+                elif sval.upper().startswith("R"):
+                    r.font.bold = True
+                    r.font.color.rgb = _rgb(self.vs.palette.accent)
+                elif sval.upper().startswith("A"):
+                    r.font.bold = True
+                    r.font.color.rgb = _rgb(self.vs.palette.primary)
+                else:
+                    r.font.bold = False
+                    r.font.color.rgb = _rgb(self.vs.palette.muted)
+
+        if has_take:
+            self._add_beamer_bullets(
+                slide, self.grid.cell(1, 10, 7, 2), data["takeaways"], font_size=12.0, space_after_pt=6.0
+            )
+
+    def _render_stage_gate(self, slide, data: Dict[str, Any]) -> None:
+        """True 2D Swiss Grid Stage-Gate Framework (R1-2 Title | R3 Gate & Title | R4-8 Criteria)."""
+        title_text = data["title"]
+        t_rows = self._title_row_span(title_text, 10, 24.0)
+        b_row = 1 + t_rows
+
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 10, 1, t_rows),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=24.0,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+        )
+
+        stages: List[Dict[str, Any]] = data.get("stages") or []
+        n = max(1, min(4, len(stages)))
+        col_spans = {1: [(1, 12)], 2: [(1, 6), (7, 6)], 3: [(1, 4), (5, 4), (9, 4)], 4: [(1, 3), (4, 3), (7, 3), (10, 3)]}[n]
+
+        top_y = self.grid.row_top(b_row)
+        bot_y = self.grid.row_bottom(8)
+
+        for idx, (st, (c_start, c_span)) in enumerate(zip(stages[:n], col_spans)):
+            sl = self.grid.col_left(c_start)
+            sw = self.grid.span_width(c_span)
+
+            if idx > 0:
+                gx = self.grid.gutter_x(c_start - 1)
+                self._add_hairline(slide, gx, top_y, gx, bot_y, 1.4, self.vs.palette.accent)
+
+            gate_lbl = st.get("gate_label") or f"Stage {idx + 1:02d}"
+            self._add_textbox(
+                slide,
+                self.grid.cell(c_start, c_span, b_row, 1),
+                str(gate_lbl).upper(),
+                font_family=self.vs.fonts.body,
+                font_size=9.5,
+                bold=True,
+                color_hex=self.vs.palette.accent,
+                valign=MSO_ANCHOR.BOTTOM,
+                tracking=100,
+            )
+            self._add_textbox(
+                slide,
+                self.grid.cell(c_start, c_span, b_row + 1, 1),
+                st.get("title", ""),
+                font_family=self.vs.fonts.display,
+                font_size=15.0 if n <= 3 else 13.0,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                line_spacing=1.14,
+            )
+
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(c_start, c_span, b_row + 2, 9 - (b_row + 2)),
+                st.get("bullets") or [],
+                font_size=12.0 if n <= 3 else 11.2,
+                sub_font_size=10.8,
+                space_after_pt=8.0,
+            )
+
+    # =========================================================================
+    # MULTI-PANEL ANALYTICS & LAYERED ARCHITECTURE ARCHETYPES (18-20, 2D GRID LOCKED)
+    # =========================================================================
+
+    def _render_multi_panel_charts(self, slide, data: Dict[str, Any]) -> None:
+        title_text = data["title"]
+        t_rows = self._title_row_span(title_text, 10, 24.0)
+        b_row = 1 + t_rows
+
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 10, 1, t_rows),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=24.0,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+        )
+
+        variant = data.get("variant", "columns_2")
+        panels: List[Dict[str, Any]] = data.get("panels") or []
+        top_y = self.grid.row_top(b_row)
+        bot_y = self.grid.row_bottom(8)
+
+        if variant == "rail_plus_panels":
+            self._add_hairline(slide, self.grid.col_left(1), top_y, self.grid.col_right(4), top_y, 1.2, self.vs.palette.accent)
+            if data.get("left_title"):
+                self._add_textbox(
+                    slide,
+                    self.grid.cell(1, 4, b_row, 1),
+                    data["left_title"],
+                    font_family=self.vs.fonts.body,
+                    font_size=14.0,
+                    bold=True,
+                    color_hex=self.vs.palette.primary,
+                    valign=MSO_ANCHOR.MIDDLE,
+                )
+                rail_b_row = b_row + 1
+            else:
+                rail_b_row = b_row
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(1, 4, rail_b_row, 9 - rail_b_row),
+                data.get("left_bullets") or data.get("bullets") or [],
+                font_size=12.0,
+                space_after_pt=8.0,
+            )
+
+            n_p = max(1, min(2, len(panels)))
+            spans = [(5, 8)] if n_p == 1 else [(5, 4), (9, 4)]
+            for idx, (panel, (cs, sp)) in enumerate(zip(panels[:n_p], spans)):
+                self._add_textbox(
+                    slide,
+                    self.grid.cell(cs, sp, b_row, 1),
+                    panel.get("title", ""),
+                    font_family=self.vs.fonts.body,
+                    font_size=13.0,
+                    bold=True,
+                    color_hex=self.vs.palette.primary,
+                    valign=MSO_ANCHOR.MIDDLE,
+                )
+                has_b = bool(panel.get("bullets"))
+                fig_span = (6 - b_row) if has_b else (8 - b_row)
+                frect = self.grid.cell(cs, sp, b_row + 1, fig_span, label=f"panel_fig_{idx}")
+                fpath = self._resolve_figure(panel, frect)
+                if fpath is not None:
+                    pic = slide.shapes.add_picture(str(fpath), Inches(frect.left), Inches(frect.top), width=Inches(frect.width), height=Inches(frect.height))
+                    _disable_shadow(pic)
+                if has_b:
+                    self._add_beamer_bullets(
+                        slide, self.grid.cell(cs, sp, 7, 2), panel["bullets"], font_size=11.4, space_after_pt=5.0
+                    )
+        elif variant == "columns_3":
+            spans = [(1, 4), (5, 4), (9, 4)]
+            for idx, (panel, (cs, sp)) in enumerate(zip(panels[:3], spans)):
+                pl = self.grid.col_left(cs)
+                pw = self.grid.span_width(sp)
+                self._add_hairline(slide, pl, top_y, pl + pw, top_y, 1.4 if panel.get("focal") else 0.75, self.vs.palette.accent if panel.get("focal") else self.vs.palette.hairline)
+                self._add_textbox(
+                    slide,
+                    self.grid.cell(cs, sp, b_row, 1),
+                    panel.get("title", ""),
+                    font_family=self.vs.fonts.body,
+                    font_size=13.0,
+                    bold=True,
+                    color_hex=self.vs.palette.primary,
+                    valign=MSO_ANCHOR.MIDDLE,
+                )
+                if panel.get("bullets"):
+                    self._add_beamer_bullets(
+                        slide, self.grid.cell(cs, sp, b_row + 1, 1), panel["bullets"], font_size=10.8, space_after_pt=4.0
+                    )
+                    fig_row = b_row + 2
+                else:
+                    fig_row = b_row + 1
+                frect = self.grid.cell(cs, sp, fig_row, 9 - fig_row, label=f"col3_fig_{idx}")
+                fpath = self._resolve_figure(panel, frect)
+                if fpath is not None:
+                    pic = slide.shapes.add_picture(str(fpath), Inches(frect.left), Inches(frect.top), width=Inches(frect.width), height=Inches(frect.height))
+                    _disable_shadow(pic)
+        else:
+            # columns_2: C1-6 | C7-12, Panel Header R[b_row], Chart R[b_row+1..6], Bullets R7..R8 (zero vertical wall line)
+            spans = [(1, 6), (7, 6)]
+            for idx, (panel, (cs, sp)) in enumerate(zip(panels[:2], spans)):
+                pl = self.grid.col_left(cs)
+                pw = self.grid.span_width(sp)
+                self._add_hairline(slide, pl, top_y, pl + pw, top_y, 1.4 if panel.get("focal") else 0.75, self.vs.palette.accent if panel.get("focal") else self.vs.palette.hairline)
+                self._add_textbox(
+                    slide,
+                    self.grid.cell(cs, sp, b_row, 1),
+                    panel.get("title", ""),
+                    font_family=self.vs.fonts.body,
+                    font_size=13.8,
+                    bold=True,
+                    color_hex=self.vs.palette.primary,
+                    valign=MSO_ANCHOR.MIDDLE,
+                )
+                has_b = bool(panel.get("bullets"))
+                fig_row = b_row + 1
+                fig_span = (7 - fig_row) if has_b else (9 - fig_row)
+                frect = self.grid.cell(cs, sp, fig_row, fig_span, label=f"col2_fig_{idx}")
+                fpath = self._resolve_figure(panel, frect)
+                if fpath is not None:
+                    pic = slide.shapes.add_picture(str(fpath), Inches(frect.left), Inches(frect.top), width=Inches(frect.width), height=Inches(frect.height))
+                    _disable_shadow(pic)
+                if has_b:
+                    self._add_beamer_bullets(
+                        slide, self.grid.cell(cs, sp, 7, 2), panel["bullets"], font_size=11.6, space_after_pt=5.0
+                    )
+
+    def _render_kpi_architecture_split(self, slide, data: Dict[str, Any]) -> None:
+        """
+        Ultra-Clean 2D Swiss Grid Editorial Architecture Split (ZERO wireframe cage lines, ZERO AI 4-KPI dashboard stack!):
+        - Title strictly R1 (C1-10)
+        - Left Rail (C1-3, with C4 as open negative-space canyon):
+            * Preferred: `left_title` (R2) + crisp scholarly Beamer `left_bullets` / `bullets` (R3-8) integrating numbers naturally in sentences
+            * Optional legacy fallback: <= 2 clean metrics with ZERO internal lines
+        - Right Architecture (C5-12 = C5-6 Header | C7-8 Block 1 | C9-10 Block 2 | C11-12 Block 3):
+            * Strictly locked to R3-4, R5-6, R7-8
+            * ONLY 3 horizontal top anchor rules total (ZERO bottom lines, ZERO vertical dividers between blocks!)
+        """
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 10, 1, 1),
+            data["title"],
+            font_family=self.vs.fonts.display,
+            font_size=24.0,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+        )
+
+        # Left Rail strictly in C1-3 (leaving C4 as pure breathing void — zero vertical divider needed!)
+        left_bullets = data.get("left_bullets") or data.get("bullets") or []
+        if left_bullets:
+            if data.get("left_title"):
+                self._add_textbox(
+                    slide,
+                    self.grid.cell(1, 3, 2, 1),
+                    data["left_title"],
+                    font_family=self.vs.fonts.body,
+                    font_size=14.0,
+                    bold=True,
+                    color_hex=self.vs.palette.primary,
+                    valign=MSO_ANCHOR.BOTTOM,
+                )
+            self._add_hairline(
+                slide,
+                self.grid.col_left(1),
+                self.grid.gutter_y(2),
+                self.grid.col_left(1) + 0.90,
+                self.grid.gutter_y(2),
+                1.4,
+                self.vs.palette.accent,
+            )
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(1, 3, 3, 6),
+                left_bullets,
+                font_size=11.8,
+                sub_font_size=10.8,
+                space_after_pt=11.0,
+            )
+        else:
+            # Restrained fallback: at most 2 focal numbers with zero divider lines
+            metrics: List[Dict[str, Any]] = data.get("metrics") or []
+            n_m = max(1, min(2, len(metrics)))
+            kpi_cells = {1: [(1, 3, 3, 6)], 2: [(1, 3, 3, 3), (1, 3, 6, 3)]}[n_m]
+            for idx, (m, (cs, sp, rs, rsp)) in enumerate(zip(metrics[:n_m], kpi_cells)):
+                self._add_rich_cell_textbox(
+                    slide,
+                    self.grid.cell(cs, sp, rs, rsp),
+                    [
+                        {
+                            "text": str(m.get("value", "")),
+                            "font_family": self.vs.fonts.display,
+                            "font_size": 36.0 if n_m == 1 else 30.0,
+                            "bold": True,
+                            "color_hex": self.vs.palette.accent if idx == 0 else self.vs.palette.primary,
+                            "space_after": 6.0,
+                        },
+                        {
+                            "text": m.get("label", ""),
+                            "font_size": 11.2,
+                            "color_hex": self.vs.palette.ink,
+                            "line_spacing": 1.22,
+                        },
+                    ],
+                    valign=MSO_ANCHOR.TOP,
+                    margin_top_in=0.06,
+                )
+
+        if data.get("right_title"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(5, 8, 2, 1),
+                data["right_title"],
+                font_family=self.vs.fonts.body,
+                font_size=14.0,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                valign=MSO_ANCHOR.BOTTOM,
+            )
+
+        # Right Layered Architecture: 3 clean top anchor hairlines ONLY (zero bottom lines, zero internal vertical bars!)
+        layers: List[Dict[str, Any]] = data.get("layers") or []
+        n_l = max(1, min(3, len(layers)))
+        layer_rows = {1: [(3, 6)], 2: [(3, 3), (6, 3)], 3: [(3, 2), (5, 2), (7, 2)]}[n_l]
+        arch_l = self.grid.col_left(5)
+        arch_r = self.grid.col_right(12)
+
+        for l_idx, (layer, (r_start, r_span)) in enumerate(zip(layers[:n_l], layer_rows)):
+            l_rect = self.grid.cell(5, 8, r_start, r_span)
+            ly = l_rect.top
+            is_focal = bool(layer.get("focal", False))
+            bar_col = self.vs.palette.accent if is_focal else self.vs.palette.primary
+            self._add_hairline(slide, arch_l, ly, arch_r, ly, 1.5 if is_focal else 0.7, bar_col if is_focal else self.vs.palette.hairline)
+
+            self._add_rich_cell_textbox(
+                slide,
+                self.grid.cell(5, 2, r_start, r_span),
+                [
+                    {
+                        "text": (layer.get("kicker") or f"Layer {l_idx + 1:02d}").upper(),
+                        "font_size": 8.4,
+                        "bold": True,
+                        "color_hex": bar_col,
+                        "tracking": 75,
+                        "space_after": 5.0,
+                    },
+                    {
+                        "text": layer.get("title", ""),
+                        "font_size": 12.2,
+                        "bold": True,
+                        "color_hex": self.vs.palette.primary,
+                        "line_spacing": 1.14,
+                    },
+                ],
+                valign=MSO_ANCHOR.TOP,
+                margin_top_in=0.12,
+            )
+
+            blocks = layer.get("blocks") or []
+            n_b = max(1, min(3, len(blocks)))
+            blk_cols = {
+                1: [(7, 6)],
+                2: [(7, 3), (10, 3)],
+                3: [(7, 2), (9, 2), (11, 2)],
+            }[n_b]
+
+            for blk, (b_cs, b_sp) in zip(blocks[:n_b], blk_cols):
+                if isinstance(blk, str):
+                    b_title, b_note = blk, ""
+                else:
+                    b_title, b_note = blk.get("title", ""), blk.get("note", "")
+                b_paras = [
+                    {
+                        "text": b_title,
+                        "font_size": 11.4,
+                        "bold": True,
+                        "color_hex": bar_col if is_focal else self.vs.palette.ink,
+                        "line_spacing": 1.12,
+                        "space_after": 5.0 if b_note else 0.0,
+                    }
+                ]
+                if b_note:
+                    b_paras.append(
+                        {
+                            "text": b_note,
+                            "font_size": 9.5,
+                            "color_hex": self.vs.palette.muted,
+                            "line_spacing": 1.18,
+                        }
+                    )
+                self._add_rich_cell_textbox(
+                    slide,
+                    self.grid.cell(b_cs, b_sp, r_start, r_span),
+                    b_paras,
+                    valign=MSO_ANCHOR.TOP,
+                    margin_top_in=0.12,
+                )
+
+    def _render_small_multiples_grid(self, slide, data: Dict[str, Any]) -> None:
+        """True 2D Swiss Grid 2x2 Small Multiples (pure whitespace separation — zero cage crosshairs)."""
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 10, 1, 1),
+            data["title"],
+            font_family=self.vs.fonts.display,
+            font_size=24.0,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+        )
+
+        if data.get("takeaways"):
+            self._add_beamer_bullets(
+                slide, self.grid.cell(1, 12, 2, 1), data["takeaways"][:1], font_size=11.6, space_after_pt=3.0
+            )
+            r_bands = [(3, 3), (6, 3)]
+        else:
+            r_bands = [(2, 3), (6, 3)]
+
+        panels: List[Dict[str, Any]] = data.get("panels") or []
+        cells = [(1, 6, r_bands[0][0], r_bands[0][1]), (7, 6, r_bands[0][0], r_bands[0][1]),
+                 (1, 6, r_bands[1][0], r_bands[1][1]), (7, 6, r_bands[1][0], r_bands[1][1])]
+        for idx, (panel, (cs, sp, rs, rsp)) in enumerate(zip(panels[:4], cells)):
+            if panel.get("title"):
+                # Place panel title directly inside the chart's own top margin so the figure Rect stays 100% locked to grid.cell()!
+                chart_copy = dict(panel.get("chart_spec") or {})
+                if chart_copy and not chart_copy.get("title"):
+                    chart_copy["title"] = panel["title"]
+                panel_render = dict(panel)
+                panel_render["chart_spec"] = chart_copy
+            else:
+                panel_render = panel
+            frect = self.grid.cell(cs, sp, rs, rsp, label=f"sm_{idx}")
+            fpath = self._resolve_figure(panel_render, frect)
+            if fpath is not None:
+                pic = slide.shapes.add_picture(str(fpath), Inches(frect.left), Inches(frect.top), width=Inches(frect.width), height=Inches(frect.height))
+                _disable_shadow(pic)
+
+    # =========================================================================
+    # CONSULTING STRATEGY MATRIX ARCHETYPES (21-23: 100% 2D GRID LOCKED, ZERO BANNERS/BOXES)
+    # =========================================================================
+
+    def _render_executive_matrix_summary(self, slide, data: Dict[str, Any]) -> None:
+        """
+        Archetype 21: Consulting Executive Summary on Strict 2D Swiss Grid:
+        - Title strictly R1 (C1-10)
+        - Top Context Tier (R2-R4): 3 equal 4-col MECE pillars locked to C1-4 | C5-8 | C9-12
+        - Bottom Strategy Matrix (R5-R8): locked to the EXACT SAME vertical rails C1-4 | C5-8 | C9-12!
+          * R5: Crisp single accent band rule + strategic thesis phrase (ZERO solid purple banners!)
+          * R6-R7: 3 numbered strategic pillars (01, 02, 03) in unified grid cells (ZERO grey cards!)
+          * R8: Optional spanning foundation/enabler row across C1-12
+        """
+        title_text = data["title"]
+        t_sz = 19.0 if self._title_row_span(title_text, 10, 23.0) > 1 else 23.0
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 10, 1, 1),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=t_sz,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+            valign=MSO_ANCHOR.MIDDLE,
+        )
+        if data.get("meta_phrase"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(11, 2, 1, 1),
+                data["meta_phrase"],
+                font_family=self.vs.fonts.body,
+                font_size=9.5,
+                color_hex=self.vs.palette.muted,
+                align=PP_ALIGN.RIGHT,
+                valign=MSO_ANCHOR.BOTTOM,
+            )
+
+        # Top Context Tier: 3 MECE pillars locked strictly to C1-4 | C5-8 | C9-12 on R2-R4
+        top_cols = data.get("top_columns") or []
+        col_spans = [(1, 4), (5, 4), (9, 4)]
+        top_rule_y = self.grid.row_top(2)
+        for col_item, (cs, sp) in zip(top_cols[:3], col_spans):
+            cl = self.grid.col_left(cs)
+            cw = self.grid.span_width(sp)
+            self._add_hairline(slide, cl, top_rule_y, cl + cw, top_rule_y, 0.9, self.vs.palette.primary)
+            self._add_textbox(
+                slide,
+                self.grid.cell(cs, sp, 2, 1),
+                col_item.get("title", ""),
+                font_family=self.vs.fonts.body,
+                font_size=13.0,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                valign=MSO_ANCHOR.MIDDLE,
+            )
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(cs, sp, 3, 2),
+                col_item.get("bullets") or [],
+                font_size=11.0,
+                sub_font_size=10.0,
+                space_after_pt=6.0,
+            )
+
+        # Bottom Strategy Matrix Band: R5 Thesis Header + R6-R7 Three Aligned Pillars + R8 Spanning Foundation
+        band_y = self.grid.row_top(5)
+        self._add_hairline(slide, self.grid.col_left(1), band_y, self.grid.col_right(12), band_y, 1.5, self.vs.palette.accent)
+        if data.get("matrix_title"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, 12, 5, 1),
+                data["matrix_title"],
+                font_family=self.vs.fonts.display,
+                font_size=14.5,
+                bold=True,
+                color_hex=self.vs.palette.accent,
+                valign=MSO_ANCHOR.MIDDLE,
+            )
+
+        pillars = data.get("pillars") or []
+        has_foundation = bool(data.get("foundation"))
+        pillar_r_span = 2 if has_foundation else 3
+        for idx, (pil, (cs, sp)) in enumerate(zip(pillars[:3], col_spans)):
+            code = str(pil.get("index") or f"{idx + 1:02d}")
+            p_title = pil.get("title", "")
+            p_body = pil.get("text", "")
+            paras = [
+                {
+                    "text": f"{code}   {p_title}".strip(),
+                    "font_size": 12.2,
+                    "bold": True,
+                    "color_hex": self.vs.palette.accent if pil.get("focal") else self.vs.palette.primary,
+                    "space_after": 5.0,
+                }
+            ]
+            if p_body:
+                paras.append(
+                    {
+                        "text": p_body,
+                        "font_size": 10.8,
+                        "color_hex": self.vs.palette.ink,
+                        "line_spacing": 1.20,
+                    }
+                )
+            self._add_rich_cell_textbox(
+                slide,
+                self.grid.cell(cs, sp, 6, pillar_r_span),
+                paras,
+                valign=MSO_ANCHOR.TOP,
+                margin_top_in=0.04,
+            )
+
+        if has_foundation:
+            fnd = data["foundation"]
+            fy = self.grid.row_top(8)
+            self._add_hairline(slide, self.grid.col_left(1), fy, self.grid.col_right(12), fy, 0.5, self.vs.palette.hairline)
+            f_label = f"{fnd.get('index', '04')}   {fnd.get('title', '')}".strip()
+            self._add_rich_cell_textbox(
+                slide,
+                self.grid.cell(1, 4, 8, 1),
+                [{"text": f_label, "font_size": 11.2, "bold": True, "color_hex": self.vs.palette.primary}],
+                valign=MSO_ANCHOR.TOP,
+                margin_top_in=0.10,
+            )
+            f_bullets = fnd.get("bullets") or ([{"text": fnd["text"]}] if fnd.get("text") else [])
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(5, 8, 8, 1),
+                f_bullets,
+                font_size=11.0,
+                space_after_pt=3.0,
+                top_pad_in=0.10,
+            )
+
+    def _render_strategy_evidence_split(self, slide, data: Dict[str, Any]) -> None:
+        """
+        Archetype 22: Dual-Zone Strategy & Evidence Synthesis on Strict 2D Swiss Grid:
+        - Title strictly R1 (C1-10)
+        - Asymmetric 5 : 6 Split: Left Evidence C1-5 | Open Breath Void C6 | Right Execution C7-12 (ZERO vertical wall!)
+        - Left Upper (C1-5, R2-R4): Section Title + Compact Booktabs Benchmark Table
+        - Left Lower (C1-5, R5-R8): Section Title + Secondary Booktabs Table (R6-R7) & Beamer Synthesis (R8) OR Beamer Bullets (R6-R8)
+        - Right Upper (C7-12, R2-R4): Section Title + Phased Progression Booktabs Table
+        - Right Lower (C7-12, R5-R8): Section Title + Optional Split (C7-9 Beamer Sequence | C10-12 3-Way Venn/Chart) or Full C7-12 Chart
+        """
+        title_text = data["title"]
+        t_sz = 19.0 if self._title_row_span(title_text, 10, 23.0) > 1 else 23.0
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 10, 1, 1),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=t_sz,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+            valign=MSO_ANCHOR.MIDDLE,
+        )
+
+        # Left Upper: C1-5, R2 Title + R3-R4 Compact Booktabs Table
+        if data.get("left_top_title"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, 5, 2, 1),
+                data["left_top_title"],
+                font_family=self.vs.fonts.body,
+                font_size=12.8,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                valign=MSO_ANCHOR.BOTTOM,
+            )
+        if data.get("left_top_table"):
+            self._add_booktabs_table(slide, self.grid.cell(1, 5, 3, 2, label="left_top_tbl"), data["left_top_table"], compact=True)
+
+        # Left Lower: C1-5, R5 Title + R6-R7 Table + R8 Bullets (or R6-R8 Bullets)
+        if data.get("left_bottom_title"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, 5, 5, 1),
+                data["left_bottom_title"],
+                font_family=self.vs.fonts.body,
+                font_size=12.8,
+                bold=True,
+                color_hex=self.vs.palette.accent,
+                valign=MSO_ANCHOR.BOTTOM,
+            )
+        if data.get("left_bottom_table"):
+            has_lb_b = bool(data.get("left_bottom_bullets"))
+            self._add_booktabs_table(
+                slide,
+                self.grid.cell(1, 5, 6, 2 if has_lb_b else 3, label="left_bot_tbl"),
+                data["left_bottom_table"],
+                compact=True,
+            )
+            if has_lb_b:
+                self._add_beamer_bullets(
+                    slide, self.grid.cell(1, 5, 8, 1), data["left_bottom_bullets"], font_size=10.6, space_after_pt=4.0, top_pad_in=0.06
+                )
+        elif data.get("left_bottom_bullets"):
+            self._add_beamer_bullets(
+                slide, self.grid.cell(1, 5, 6, 3), data["left_bottom_bullets"], font_size=11.4, space_after_pt=7.0
+            )
+
+        # Right Upper: C7-12, R2 Title + R3-R4 Phased Progression Booktabs Table
+        if data.get("right_top_title"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(7, 6, 2, 1),
+                data["right_top_title"],
+                font_family=self.vs.fonts.body,
+                font_size=12.8,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                valign=MSO_ANCHOR.BOTTOM,
+            )
+        if data.get("right_top_table"):
+            self._add_booktabs_table(slide, self.grid.cell(7, 6, 3, 2, label="right_top_tbl"), data["right_top_table"], compact=True)
+
+        # Right Lower: C7-12, R5 Title + Split (C7-9 Bullets | C10-12 Venn/Chart) OR Full C7-12 Chart/Bullets
+        if data.get("right_bottom_title"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(7, 6, 5, 1),
+                data["right_bottom_title"],
+                font_family=self.vs.fonts.body,
+                font_size=12.8,
+                bold=True,
+                color_hex=self.vs.palette.accent,
+                valign=MSO_ANCHOR.BOTTOM,
+            )
+
+        has_rb_bullets = bool(data.get("right_bottom_bullets"))
+        has_rb_chart = bool(data.get("chart_spec") or data.get("figure_path"))
+        if has_rb_bullets and has_rb_chart:
+            self._add_beamer_bullets(
+                slide, self.grid.cell(7, 3, 6, 3), data["right_bottom_bullets"], font_size=10.8, space_after_pt=7.0
+            )
+            frect = self.grid.cell(10, 3, 6, 3, label="right_bot_fig")
+            fpath = self._resolve_figure(data, frect)
+            if fpath is not None:
+                pic = slide.shapes.add_picture(str(fpath), Inches(frect.left), Inches(frect.top), width=Inches(frect.width), height=Inches(frect.height))
+                _disable_shadow(pic)
+        elif has_rb_chart:
+            frect = self.grid.cell(7, 6, 6, 3, label="right_bot_fig")
+            fpath = self._resolve_figure(data, frect)
+            if fpath is not None:
+                pic = slide.shapes.add_picture(str(fpath), Inches(frect.left), Inches(frect.top), width=Inches(frect.width), height=Inches(frect.height))
+                _disable_shadow(pic)
+        elif has_rb_bullets:
+            self._add_beamer_bullets(
+                slide, self.grid.cell(7, 6, 6, 3), data["right_bottom_bullets"], font_size=11.4, space_after_pt=7.0
+            )
+
+    def _render_swimlane_strategy_matrix(self, slide, data: Dict[str, Any]) -> None:
+        """
+        Archetype 23: Horizontal Swimlane Strategy Matrix + Conceptual Synthesis (Strict 2D Swiss Grid):
+        - Title strictly R1 (C1-10)
+        - Left Swimlanes (C1-7): R2 Header + 3 horizontal tracks strictly on R3-4, R5-6, R7-8
+          * C1-2: Upright bold category label (NO rotated sidebar boxes!)
+          * C3-7: Structured Beamer bullets (ONLY 3 thin horizontal top anchor rules, ZERO boxes!)
+        - Open Breath Canyon: C8 (zero vertical wall!)
+        - Right Conceptual Synthesis (C9-12):
+          * R2: Right Header
+          * R3-R5: Top principle contrast (single 1.5pt accent top rule + Beamer bullets, ZERO WordArt!)
+          * R6-R8: Action pillars (R6 subheader + R7-R8 Beamer bullets)
+        """
+        title_text = data["title"]
+        t_sz = 19.0 if self._title_row_span(title_text, 10, 23.0) > 1 else 23.0
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, 10, 1, 1),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=t_sz,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+            valign=MSO_ANCHOR.MIDDLE,
+        )
+
+        if data.get("left_title"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, 7, 2, 1),
+                data["left_title"],
+                font_family=self.vs.fonts.body,
+                font_size=13.2,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                valign=MSO_ANCHOR.BOTTOM,
+            )
+
+        lanes = data.get("swimlanes") or []
+        n_l = max(1, min(3, len(lanes)))
+        lane_rows = {1: [(3, 6)], 2: [(3, 3), (6, 3)], 3: [(3, 2), (5, 2), (7, 2)]}[n_l]
+        left_x = self.grid.col_left(1)
+        left_r = self.grid.col_right(7)
+
+        for idx, (lane, (r_start, r_span)) in enumerate(zip(lanes[:n_l], lane_rows)):
+            ly = self.grid.row_top(r_start)
+            is_focal = bool(lane.get("focal", False))
+            bar_col = self.vs.palette.accent if is_focal else self.vs.palette.hairline
+            self._add_hairline(slide, left_x, ly, left_r, ly, 1.5 if is_focal else 0.7, bar_col)
+
+            l_paras = [
+                {
+                    "text": (lane.get("kicker") or f"Track {idx + 1:02d}").upper(),
+                    "font_size": 8.4,
+                    "bold": True,
+                    "color_hex": self.vs.palette.accent if is_focal else self.vs.palette.muted,
+                    "tracking": 75,
+                    "space_after": 4.0,
+                },
+                {
+                    "text": lane.get("title", ""),
+                    "font_size": 12.2,
+                    "bold": True,
+                    "color_hex": self.vs.palette.primary,
+                    "line_spacing": 1.15,
+                },
+            ]
+            self._add_rich_cell_textbox(
+                slide,
+                self.grid.cell(1, 2, r_start, r_span),
+                l_paras,
+                valign=MSO_ANCHOR.TOP,
+                margin_top_in=0.10,
+            )
+            self._add_beamer_bullets(
+                slide,
+                Rect(
+                    self.grid.col_left(3),
+                    self.grid.row_top(r_start),
+                    self.grid.span_width(5),
+                    self.grid.span_height(r_span),
+                ),
+                lane.get("bullets") or [],
+                font_size=11.0,
+                sub_font_size=10.2,
+                space_after_pt=5.0,
+                top_pad_in=0.10,
+            )
+
+        # Right Conceptual Synthesis strictly in C9-12 (open C8 canyon separates Left & Right!)
+        if data.get("right_title"):
+            self._add_textbox(
+                slide,
+                self.grid.cell(9, 4, 2, 1),
+                data["right_title"],
+                font_family=self.vs.fonts.body,
+                font_size=13.2,
+                bold=True,
+                color_hex=self.vs.palette.accent,
+                valign=MSO_ANCHOR.BOTTOM,
+            )
+        self._add_hairline(
+            slide,
+            self.grid.col_left(9),
+            self.grid.row_top(3),
+            self.grid.col_right(12),
+            self.grid.row_top(3),
+            1.5,
+            self.vs.palette.accent,
+        )
+
+        has_rb = bool(data.get("right_bottom_bullets") or data.get("right_bottom_title"))
+        top_r_span = 2 if has_rb else 6
+        self._add_beamer_bullets(
+            slide,
+            self.grid.cell(9, 4, 3, top_r_span),
+            data.get("right_bullets") or [],
+            font_size=10.8,
+            sub_font_size=9.8,
+            space_after_pt=5.0,
+            top_pad_in=0.10,
+        )
+        if has_rb:
+            if data.get("right_bottom_title"):
+                self._add_textbox(
+                    slide,
+                    self.grid.cell(9, 4, 5, 1),
+                    data["right_bottom_title"],
+                    font_family=self.vs.fonts.body,
+                    font_size=12.4,
+                    bold=True,
+                    color_hex=self.vs.palette.primary,
+                    valign=MSO_ANCHOR.BOTTOM,
+                )
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(9, 4, 6, 3),
+                data.get("right_bottom_bullets") or [],
+                font_size=10.6,
+                sub_font_size=9.8,
+                space_after_pt=6.0,
+                top_pad_in=0.06,
+            )
+
+    # =========================================================================
+    # BUILD ORCHESTRATOR
+    # =========================================================================
+
+    def build(self, output_path: Path) -> Path:
+        slides_data: List[Dict[str, Any]] = self.spec.get("slides") or []
+        total = len(slides_data)
+        dispatch = {
+            "cover_editorial": self._render_cover_editorial,
+            "section_monolith": self._render_section_monolith,
+            "thesis_asymmetric_split": self._render_thesis_asymmetric_split,
+            "empirical_figure_dominant": self._render_empirical_figure_dominant,
+            "booktabs_table_spread": self._render_booktabs_table_spread,
+            "equation_derivation": self._render_equation_derivation,
+            "two_column_contrast": self._render_two_column_contrast,
+            "horizontal_ledger": self._render_horizontal_ledger,
+            "kpi_metric_lead": self._render_kpi_metric_lead,
+            "matrix_framework": self._render_matrix_framework,
+            "timeline_process": self._render_timeline_process,
+            "conclusion_synthesis": self._render_conclusion_synthesis,
+            "gantt_roadmap": self._render_gantt_roadmap,
+            "wbs_hierarchy": self._render_wbs_hierarchy,
+            "cpm_network": self._render_cpm_network,
+            "raci_matrix": self._render_raci_matrix,
+            "stage_gate": self._render_stage_gate,
+            "multi_panel_charts": self._render_multi_panel_charts,
+            "kpi_architecture_split": self._render_kpi_architecture_split,
+            "small_multiples_grid": self._render_small_multiples_grid,
+            "executive_matrix_summary": self._render_executive_matrix_summary,
+            "strategy_evidence_split": self._render_strategy_evidence_split,
+            "swimlane_strategy_matrix": self._render_swimlane_strategy_matrix,
+        }
+
+        for idx, sdata in enumerate(slides_data, start=1):
+            layout_name = sdata.get("layout", "thesis_asymmetric_split")
+            if layout_name not in dispatch:
+                raise ValueError(
+                    f"Slide {idx}: unknown layout archetype {layout_name!r}. Valid: {sorted(dispatch.keys())}"
+                )
+            slide = self._new_slide(layout_name, idx, total, sdata)
+            dispatch[layout_name](slide, sdata)
+
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        self.prs.save(str(output_path))
+        return output_path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Build grid-positioned academic editorial PPTX from deck.json.")
+    parser.add_argument("deck_json", type=Path, help="Input deck JSON specification")
+    parser.add_argument("--output", "-o", type=Path, required=True, help="Output .pptx file path")
+    parser.add_argument("--debug-grid", action="store_true", help="Overlay 12x8 grid guide hairlines (debug only)")
+    args = parser.parse_args()
+
+    spec = json.loads(args.deck_json.read_text(encoding="utf-8"))
+    builder = EditorialDeckBuilder(spec, base_dir=args.deck_json.parent, debug_grid=args.debug_grid)
+    out = builder.build(args.output)
+    print(
+        f"[OK] Built academic editorial deck -> {out} | "
+        f"slides={len(spec.get('slides', []))} | palette={builder.vs.palette.name} | fonts={builder.vs.fonts.name}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

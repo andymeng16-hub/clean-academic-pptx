@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.DS_Store
+.pytest_cache/
+*.pptx
+*.egg-info/
+previews*/
+redesign_audit/
+tmp/
