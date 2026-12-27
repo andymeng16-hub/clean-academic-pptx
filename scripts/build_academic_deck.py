@@ -1076,26 +1076,63 @@ class EditorialDeckBuilder:
     def _render_empirical_figure_dominant(self, slide, data: Dict[str, Any]) -> None:
         mirror = bool(data.get("mirror", False))
         title_text = data["title"]
-        t_rows = self._title_row_span(title_text, 10, 26.0)
-        b_row = 1 + t_rows
-        b_span = 9 - b_row
-
-        # Title strictly locked to R1 or R1..R2 at international projection size (23-26pt)
+        subtitle_text = (data.get("subtitle") or "").strip()
         w_len = sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text)
-        t_sz = 23.0 if (t_rows == 1 and w_len > 46) else 26.0
-        self._add_textbox(
-            slide,
-            self.grid.cell(1, 10, 1, t_rows),
-            title_text,
-            font_family=self.vs.fonts.display,
-            font_size=t_sz,
-            bold=True,
-            color_hex=self.vs.palette.primary,
-            line_spacing=1.08,
-            valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
-        )
 
-        if not mirror:
+        if subtitle_text:
+            # PwC Strategy& header grammar: Action Title + Bold Accent Subtitle flush left on C1 (R1..R2), ZERO underline!
+            t_rows = 2
+            b_row = 3
+            b_span = 6
+            t_sz = 23.0 if w_len > 54 else 25.0
+            self._add_rich_cell_textbox(
+                slide,
+                self.grid.cell(1, 12, 1, 2),
+                [
+                    {
+                        "text": title_text,
+                        "font_family": self.vs.fonts.display,
+                        "font_size": t_sz,
+                        "bold": True,
+                        "color_hex": self.vs.palette.primary,
+                        "space_after": 4.0,
+                        "line_spacing": 1.08,
+                    },
+                    {
+                        "text": subtitle_text,
+                        "font_family": self.vs.fonts.body,
+                        "font_size": 13.8,
+                        "bold": True,
+                        "color_hex": self.vs.palette.accent,
+                        "space_after": 0.0,
+                        "line_spacing": 1.12,
+                    },
+                ],
+                valign=MSO_ANCHOR.TOP,
+            )
+        else:
+            t_rows = self._title_row_span(title_text, 10, 26.0)
+            b_row = 1 + t_rows
+            b_span = 9 - b_row
+            t_sz = 23.0 if (t_rows == 1 and w_len > 46) else 26.0
+            self._add_textbox(
+                slide,
+                self.grid.cell(1, 10, 1, t_rows),
+                title_text,
+                font_family=self.vs.fonts.display,
+                font_size=t_sz,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                line_spacing=1.08,
+                valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
+            )
+
+        has_side_rail = bool(data.get("side_blocks") or data.get("bullets") or data.get("kpi_value"))
+        if not has_side_rail:
+            # Full-width PwC exhibit spread (e.g., harvey_ball_matrix across C1..C12)
+            fig_rect = self.grid.cell(1, 12, b_row, b_span, label="figure_main")
+            side_col = 9
+        elif not mirror:
             fig_rect = self.grid.cell(1, 8, b_row, b_span, label="figure_main")
             side_col = 9
         else:
@@ -1113,7 +1150,10 @@ class EditorialDeckBuilder:
             )
             _disable_shadow(pic)
 
-        # Optional structured open-typography side blocks (2-3 items: title + tracked subhead + comfortable 15pt prose)
+        if not has_side_rail:
+            return
+
+        # Structured open-typography side blocks — EXACT top/bottom envelope lock with fig_rect!
         side_blocks: List[Dict[str, Any]] = data.get("side_blocks") or []
         if side_blocks:
             n_b = max(1, min(3, len(side_blocks)))
@@ -1137,11 +1177,11 @@ class EditorialDeckBuilder:
                     {
                         "text": str(blk.get("title", "")),
                         "font_family": self.vs.fonts.display,
-                        "font_size": 18.0,
+                        "font_size": 17.5,
                         "bold": True,
                         "color_hex": self.vs.palette.primary,
                         "space_after": 2.0,
-                        "line_spacing": 1.06,
+                        "line_spacing": 1.05,
                     }
                 ]
                 if blk.get("subhead"):
@@ -1149,12 +1189,12 @@ class EditorialDeckBuilder:
                         {
                             "text": str(blk["subhead"]).upper(),
                             "font_family": self.vs.fonts.body,
-                            "font_size": 10.8,
+                            "font_size": 10.5,
                             "bold": True,
                             "color_hex": self.vs.palette.accent,
                             "tracking": 70,
                             "space_after": 4.0,
-                            "line_spacing": 1.05,
+                            "line_spacing": 1.04,
                         }
                     )
                 if blk.get("text"):
@@ -1162,10 +1202,10 @@ class EditorialDeckBuilder:
                         {
                             "text": str(blk["text"]),
                             "font_family": self.vs.fonts.body,
-                            "font_size": 15.0,
+                            "font_size": 14.5,
                             "bold": False,
                             "color_hex": self.vs.palette.ink,
-                            "line_spacing": 1.18,
+                            "line_spacing": 1.16,
                         }
                     )
                 self._add_rich_cell_textbox(
@@ -1213,33 +1253,65 @@ class EditorialDeckBuilder:
 
     def _render_booktabs_table_spread(self, slide, data: Dict[str, Any]) -> None:
         title_text = data["title"]
-        t_rows = self._title_row_span(title_text, 9, 26.0)
-        b_row = 1 + t_rows
-
+        subtitle_text = (data.get("subtitle") or "").strip()
         w_len = sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text)
-        t_sz = 23.0 if (t_rows == 1 and w_len > 44) else 26.0
-        self._add_textbox(
-            slide,
-            self.grid.cell(1, 9, 1, t_rows),
-            title_text,
-            font_family=self.vs.fonts.display,
-            font_size=t_sz,
-            bold=True,
-            color_hex=self.vs.palette.primary,
-            line_spacing=1.08,
-            valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
-        )
-        if data.get("meta_phrase"):
+
+        if subtitle_text:
+            # PwC Strategy& header grammar: Action Title + Bold Accent Subtitle flush left on C1 (R1..R2), ZERO floating right meta!
+            t_rows = 2
+            b_row = 3
+            t_sz = 23.0 if w_len > 54 else 25.0
+            self._add_rich_cell_textbox(
+                slide,
+                self.grid.cell(1, 12, 1, 2),
+                [
+                    {
+                        "text": title_text,
+                        "font_family": self.vs.fonts.display,
+                        "font_size": t_sz,
+                        "bold": True,
+                        "color_hex": self.vs.palette.primary,
+                        "space_after": 4.0,
+                        "line_spacing": 1.08,
+                    },
+                    {
+                        "text": subtitle_text,
+                        "font_family": self.vs.fonts.body,
+                        "font_size": 13.8,
+                        "bold": True,
+                        "color_hex": self.vs.palette.accent,
+                        "space_after": 0.0,
+                        "line_spacing": 1.12,
+                    },
+                ],
+                valign=MSO_ANCHOR.TOP,
+            )
+        else:
+            t_rows = self._title_row_span(title_text, 9, 26.0)
+            b_row = 1 + t_rows
+            t_sz = 23.0 if (t_rows == 1 and w_len > 44) else 26.0
             self._add_textbox(
                 slide,
-                self.grid.cell(10, 3, 1, t_rows),
-                data["meta_phrase"],
-                font_family=self.vs.fonts.body,
-                font_size=11.5,
-                color_hex=self.vs.palette.muted,
-                align=PP_ALIGN.RIGHT,
-                valign=MSO_ANCHOR.BOTTOM,
+                self.grid.cell(1, 9, 1, t_rows),
+                title_text,
+                font_family=self.vs.fonts.display,
+                font_size=t_sz,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                line_spacing=1.08,
+                valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
             )
+            if data.get("meta_phrase"):
+                self._add_textbox(
+                    slide,
+                    self.grid.cell(10, 3, 1, t_rows),
+                    data["meta_phrase"],
+                    font_family=self.vs.fonts.body,
+                    font_size=11.5,
+                    color_hex=self.vs.palette.muted,
+                    align=PP_ALIGN.RIGHT,
+                    valign=MSO_ANCHOR.BOTTOM,
+                )
 
         table_spec = data["table"]
         side_metrics: List[Dict[str, Any]] = (data.get("side_metrics") or [])[:2]
@@ -1260,11 +1332,29 @@ class EditorialDeckBuilder:
         table_rect = self.grid.cell(1, tbl_cols, b_row, tbl_span, label="booktabs_table")
         self._add_booktabs_table(slide, table_rect, table_spec)
 
-        # Optional 1-2 focal KPI side callouts (C9..C12) beside compact table (strictly <= 2, zero AI stat dump)
+        # Optional 1-2 focal KPI side callouts (C9..C12) strictly envelope-locked to [table_rect.top, table_rect.bottom]!
         if side_metrics:
             n_sm = len(side_metrics)
-            sm_bands = [(b_row, 2), (b_row + 2, 2)] if n_sm == 2 else [(b_row, tbl_span)]
+            if n_sm == 2:
+                # Lock top of metric 0 to table top (b_row) and bottom of metric 1 strictly within table bottom (b_row + tbl_span - 1)!
+                if tbl_span >= 4:
+                    sm_bands = [(b_row, 2), (b_row + 2, 2)]
+                else:
+                    sm_bands = [(b_row, 2), (b_row + 2, 2)]
+            else:
+                sm_bands = [(b_row, tbl_span)]
             for idx, (sm, (rs, rspan)) in enumerate(zip(side_metrics, sm_bands)):
+                if idx > 0:
+                    hy = self.grid.gutter_y(rs - 1)
+                    self._add_hairline(
+                        slide,
+                        self.grid.col_left(9),
+                        hy,
+                        self.grid.col_right(12),
+                        hy,
+                        0.5,
+                        self.vs.palette.hairline,
+                    )
                 self._add_rich_cell_textbox(
                     slide,
                     self.grid.cell(9, 4, rs, rspan),
@@ -1272,7 +1362,7 @@ class EditorialDeckBuilder:
                         {
                             "text": str(sm.get("value", "")),
                             "font_family": self.vs.fonts.display,
-                            "font_size": 42.0,
+                            "font_size": 38.0,
                             "bold": True,
                             "color_hex": self.vs.palette.primary if idx == 0 else self.vs.palette.accent,
                             "space_after": 3.0,
@@ -1281,10 +1371,10 @@ class EditorialDeckBuilder:
                         {
                             "text": str(sm.get("label", "")),
                             "font_family": self.vs.fonts.body,
-                            "font_size": 15.0,
+                            "font_size": 14.0,
                             "bold": False,
-                            "color_hex": self.vs.palette.muted,
-                            "line_spacing": 1.18,
+                            "color_hex": self.vs.palette.ink,
+                            "line_spacing": 1.16,
                         },
                     ],
                     valign=MSO_ANCHOR.TOP,
@@ -1309,6 +1399,7 @@ class EditorialDeckBuilder:
                 data["takeaways"],
                 font_size=TYPE_SCALE["body_compact"],
                 space_after_pt=6.0,
+                top_pad_in=0.06,
             )
 
     def _render_equation_derivation(self, slide, data: Dict[str, Any]) -> None:

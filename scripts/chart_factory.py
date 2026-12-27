@@ -1786,49 +1786,111 @@ def render_causal_loop_diagram(
     out_path: Path,
 ) -> Path:
     """
-    Faithful Swiss-Editorial System Dynamics Causal Loop Diagram (CLD).
+    PwC / Swiss Grid-Locked System Dynamics Causal Loop Diagram (CLD).
 
-    Preserves 100% of original engineering/academic diagram semantics (straight arrows by
-    default, uniform primary arrows with '+' primary / '-' accent polarity, high-contrast
-    solid R1/B1/B2 loop badges, crisp perpendicular '||' delay marks, comfortable 12-13pt
-    projection legibility) while enforcing Rule 01 hygiene: ZERO rounded-pill AI cards,
-    ZERO colored top/side accent stripes, ZERO card fill tint, and ZERO drop shadows.
-    Supports `node_style`: "wireframe" (default crisp 0-radius 1.0pt hairline frame) or "open".
+    Supports BOTH:
+    - Exact orthogonal `(col, row, col_span)` grid coordinates (`grid_cols`, `grid_rows`):
+      guarantees IDENTICAL widths per column, IDENTICAL heights per row, 0.00-degree vertical
+      and horizontal arrows, flush-left alignment at x=0, flush-top alignment with the right
+      rail, and mathematically exact loop-badge centroids!
+    - Explicit `(x, y, w, h)` coordinates for custom topologies.
+
+    Enforces Rule 01 hygiene: ZERO rounded-pill AI cards, ZERO colored top/side accent bars,
+    ZERO grey card fills, and ZERO drop shadows.
     """
-    from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
+    import textwrap
+    from matplotlib.patches import Ellipse, FancyArrowPatch, Rectangle
 
     _apply_editorial_rc(vs)
     fig = plt.figure(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
-    # Full-bleed axes (0..1) so leftmost/topmost nodes align flush to the 12x8 slide grid!
+    # Full-bleed axes (0..1) so leftmost/topmost nodes align pixel-flush to the 12x8 slide grid!
     ax = fig.add_axes([0.0, 0.0, 1.0, 1.0], facecolor=vs.palette.paper)
     ax.axis("off")
 
-    nodes = spec.get("nodes") or []  # [{"id", "label", "sublabel", "x", "y", "w", "h", "align", "focal"}]
-    edges = spec.get("edges") or []  # [{"from", "to", "sign", "rad", "from_side", "to_side", "delay", "delay_label", "sign_offset", "focal"}]
-    loops = spec.get("loops") or []  # [{"id", "x", "y", "kind": "reinforcing"|"balancing"}]
-    node_style = str(spec.get("node_style", "wireframe")).lower()  # "wireframe" | "open"
-    loop_style = str(spec.get("loop_style", "solid")).lower()      # "solid" | "outline"
+    nodes = spec.get("nodes") or []
+    edges = spec.get("edges") or []
+    loops = spec.get("loops") or []
+    zones = spec.get("zones") or []  # Optional PwC-style dotted architectural zone frames
+    node_style = str(spec.get("node_style", "wireframe")).lower()        # "wireframe" | "open"
+    loop_style = str(spec.get("loop_style", "solid")).lower()            # "solid" | "outline"
     edge_color_mode = str(spec.get("edge_color_mode", "uniform")).lower()  # "uniform" | "polarity"
-    label_pt = float(spec.get("label_fontsize", 12.2))
-    sublabel_pt = float(spec.get("sublabel_fontsize", 10.2))
+    label_pt = float(spec.get("label_fontsize", 11.6))
+    sublabel_pt = float(spec.get("sublabel_fontsize", 9.6))
 
     ax.set_xlim(0.0, 10.0)
     ax.set_ylim(0.0, 6.2)
 
+    # Optional orthogonal grid calculator when nodes specify integer `col` / `row`
+    has_grid_nodes = any("col" in nd and "row" in nd for nd in nodes)
+    col_bounds: Dict[int, Tuple[float, float]] = {}  # col -> (x_left, x_right)
+    row_bounds: Dict[int, Tuple[float, float]] = {}  # row -> (y_bottom, y_top)
+    if has_grid_nodes:
+        n_cols = int(spec.get("grid_cols", max(int(nd.get("col", 0)) + int(nd.get("col_span", 1)) for nd in nodes)))
+        n_rows = int(spec.get("grid_rows", max(int(nd.get("row", 0)) + 1 for nd in nodes)))
+        has_cap = bool(spec.get("caption"))
+        y_floor = 0.72 if has_cap else 0.08
+        y_ceil = 6.14
+        gap_x = float(spec.get("grid_gap_x", 1.18))
+        gap_y = float(spec.get("grid_gap_y", 1.12))
+        x_start, x_end = 0.02, 9.94
+        cell_w = (x_end - x_start - gap_x * max(0, n_cols - 1)) / max(1, n_cols)
+        cell_h = (y_ceil - y_floor - gap_y * max(0, n_rows - 1)) / max(1, n_rows)
+        for c in range(n_cols):
+            xl = x_start + c * (cell_w + gap_x)
+            col_bounds[c] = (xl, xl + cell_w)
+        for r in range(n_rows):
+            yt = y_ceil - r * (cell_h + gap_y)
+            row_bounds[r] = (yt - cell_h, yt)
+
+    # Optional PwC-style dotted subsystem zone rectangles behind nodes
+    for zn in zones:
+        zx, zy, zw, zh = float(zn["x"]), float(zn["y"]), float(zn["w"]), float(zn["h"])
+        zrect = Rectangle(
+            (zx, zy), zw, zh,
+            facecolor="none", edgecolor=vs.palette.muted,
+            linewidth=0.95, linestyle=(0, (3, 3)), zorder=1,
+        )
+        ax.add_patch(zrect)
+        if zn.get("label"):
+            ax.text(
+                zx + 0.14, zy + zh - 0.12, str(zn["label"]),
+                ha="left", va="top", fontsize=9.2, fontweight="bold",
+                color=vs.palette.primary, zorder=2,
+            )
+
     node_map: Dict[str, Dict[str, Any]] = {}
     for nd in nodes:
         nid = nd["id"]
-        cx, cy = float(nd["x"]), float(nd["y"])
-        nw, nh = float(nd.get("w", 2.55)), float(nd.get("h", 0.96))
-        align = nd.get("align", "center")
-        if align == "left":
-            box_cx = cx + nw / 2.0
-            tx = box_cx if node_style == "wireframe" else cx
+        if "col" in nd and "row" in nd and has_grid_nodes:
+            c0 = int(nd["col"])
+            c_span = int(nd.get("col_span", 1))
+            r0 = int(nd["row"])
+            xl = col_bounds[c0][0]
+            # Optional half-column span (e.g. col_span_end_mid=True aligns right edge to next col's exact center!)
+            if nd.get("end_at_col_center") is not None:
+                c_mid = int(nd["end_at_col_center"])
+                xr = (col_bounds[c_mid][0] + col_bounds[c_mid][1]) / 2.0
+            else:
+                xr = col_bounds[min(max(col_bounds.keys()), c0 + c_span - 1)][1]
+            yb, yt = row_bounds[r0]
+            nw = xr - xl
+            nh = yt - yb
+            box_cx = (xl + xr) / 2.0
+            cy = (yb + yt) / 2.0
+            tx = box_cx if node_style == "wireframe" else xl
             ha = "center" if node_style == "wireframe" else "left"
         else:
-            box_cx = cx
-            tx = cx
-            ha = "center"
+            cx, cy = float(nd["x"]), float(nd["y"])
+            nw, nh = float(nd.get("w", 2.55)), float(nd.get("h", 0.96))
+            align = nd.get("align", "center")
+            if align == "left":
+                box_cx = cx + nw / 2.0
+                tx = box_cx if node_style == "wireframe" else cx
+                ha = "center" if node_style == "wireframe" else "left"
+            else:
+                box_cx = cx
+                tx = cx
+                ha = "center"
         node_map[nid] = {"cx": box_cx, "cy": cy, "w": nw, "h": nh}
 
         is_focal = bool(nd.get("focal", False))
@@ -1837,22 +1899,20 @@ def render_causal_loop_diagram(
         sublabel = str(nd.get("sublabel", "")).strip()
 
         if node_style == "wireframe":
-            # Crisp 0-radius 90-degree minimalist technical hairline frame (ZERO rounded corners,
-            # ZERO top/side accent stripes, ZERO grey card tint, ZERO drop shadows)
             frame = Rectangle(
                 (box_cx - nw / 2.0, cy - nh / 2.0),
                 nw,
                 nh,
                 facecolor=vs.palette.paper,
                 edgecolor=vs.palette.accent if is_focal else vs.palette.primary,
-                linewidth=1.1,
+                linewidth=1.15,
                 zorder=3,
             )
             ax.add_patch(frame)
 
         if sublabel:
             ax.text(
-                tx, cy + nh * 0.17, label,
+                tx, cy + nh * 0.16, label,
                 ha=ha, va="center",
                 fontsize=label_pt, fontweight="bold",
                 color=label_col, linespacing=1.12, zorder=5,
@@ -1939,7 +1999,7 @@ def render_causal_loop_diagram(
             local_shift = 4.0 * d_frac * (1.0 - d_frac) * curve_shift
             dcx = p1[0] + dx * d_frac + nx * local_shift
             dcy = p1[1] + dy * d_frac + ny * local_shift
-            half_bar = 0.20
+            half_bar = 0.21
             gap = 0.085
             for sgn in (-1.0, 1.0):
                 bx = dcx + ux * (sgn * gap)
@@ -1952,24 +2012,44 @@ def render_causal_loop_diagram(
                     zorder=5,
                 )
             if ed.get("delay_label"):
-                doff = ed.get("delay_label_offset") or [0.42, -0.36]
+                if ed.get("delay_label_pos"):
+                    dlx, dly = float(ed["delay_label_pos"][0]), float(ed["delay_label_pos"][1])
+                else:
+                    doff = ed.get("delay_label_offset") or [0.42, -0.36]
+                    dlx, dly = dcx + float(doff[0]), dcy + float(doff[1])
                 ax.text(
-                    dcx + float(doff[0]), dcy + float(doff[1]),
+                    dlx, dly,
                     str(ed["delay_label"]),
                     ha="center", va="center",
-                    fontsize=10.5, style="italic",
+                    fontsize=10.2, style="italic",
                     color=vs.palette.muted, zorder=6,
                 )
 
-    # High-Contrast Loop Badges — aspect-compensated mathematically exact circles (R1 solid crimson, B1/B2 solid navy)
-    from matplotlib.patches import Ellipse
+    # High-Contrast Loop Badges — aspect-compensated mathematically exact circles
+    # Supports `between_cols: [c1, c2]` + `between_rows: [r1, r2]` OR `align_col` / `align_row` for zero-drift centering!
     x_in_per_u = width_in / 10.0
     y_in_per_u = height_in / 6.2
-    diam_in = 0.54
+    diam_in = 0.52
     w_u = diam_in / x_in_per_u
     h_u = diam_in / y_in_per_u
     for lp in loops:
-        lx, ly = float(lp["x"]), float(lp["y"])
+        if has_grid_nodes and "between_cols" in lp:
+            c_a, c_b = int(lp["between_cols"][0]), int(lp["between_cols"][1])
+            lx = (col_bounds[c_a][1] + col_bounds[c_b][0]) / 2.0 + float(lp.get("dx", 0.0))
+        elif has_grid_nodes and "align_col" in lp:
+            c_a = int(lp["align_col"])
+            lx = (col_bounds[c_a][0] + col_bounds[c_a][1]) / 2.0 + float(lp.get("dx", 0.0))
+        else:
+            lx = float(lp["x"])
+        if has_grid_nodes and "between_rows" in lp:
+            r_a, r_b = int(lp["between_rows"][0]), int(lp["between_rows"][1])
+            ly = (row_bounds[r_a][0] + row_bounds[r_b][1]) / 2.0 + float(lp.get("dy", 0.0))
+        elif has_grid_nodes and "align_row" in lp:
+            r_a = int(lp["align_row"])
+            ly = (row_bounds[r_a][0] + row_bounds[r_a][1]) / 2.0 + float(lp.get("dy", 0.0))
+        else:
+            ly = float(lp["y"])
+
         is_reinf = lp.get("kind", "balancing") == "reinforcing"
         lcol = vs.palette.accent if is_reinf else vs.palette.primary
         if loop_style == "outline":
@@ -1982,20 +2062,186 @@ def render_causal_loop_diagram(
         ax.text(
             lx, ly, str(lp.get("id", "R1")),
             ha="center", va="center",
-            fontsize=11.5, fontweight="bold",
+            fontsize=11.2, fontweight="bold",
             color=txt_col, zorder=6,
         )
+        if lp.get("side_label"):
+            ax.text(
+                lx - w_u * 0.65, ly, str(lp["side_label"]),
+                ha="right", va="center",
+                fontsize=10.2, style="italic",
+                color=vs.palette.muted, zorder=6,
+            )
 
     if spec.get("caption"):
-        import textwrap
         cap_txt = str(spec["caption"]).strip()
         if "\n" not in cap_txt and len(cap_txt) > 95:
             cap_txt = textwrap.fill(cap_txt, width=92)
         ax.text(
-            0.02, 0.04, cap_txt,
+            0.02, 0.02, cap_txt,
             ha="left", va="bottom",
             fontsize=8.8, color=vs.palette.muted, linespacing=1.18, zorder=6,
         )
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_harvey_ball_matrix(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    PwC Strategy& Style Evaluation Matrix with Harvey Balls (0, 0.25, 0.5, 0.75, 1.0).
+
+    Features exact column alignment, uniform column headers (`0 / A / B / C`), vertical
+    grouped criterion tabs (`Key criteria` / `Supporting criteria`), dotted horizontal row
+    hairlines (zero vertical cell borders), dead-centered Harvey balls, and optional text
+    cells (`"n.a."` or explanatory verdict note).
+    """
+    from matplotlib.patches import Ellipse, Rectangle, Wedge
+
+    _apply_editorial_rc(vs)
+    fig = plt.figure(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
+    ax = fig.add_axes([0.0, 0.0, 1.0, 1.0], facecolor=vs.palette.paper)
+    ax.axis("off")
+    ax.set_xlim(0.0, 10.0)
+    ax.set_ylim(0.0, 6.2)
+
+    columns = spec.get("columns") or []  # [{"code": "A", "label": "Legal Obligations", "muted": bool}]
+    groups = spec.get("groups") or []    # [{"label": "Key Criteria", "focal": bool, "rows": [{"criterion": "...", "values": [0.5, 1.0, 1.0, 1.0]}]}]
+    n_cols = max(1, len(columns))
+    flat_rows: List[Tuple[int, Dict[str, Any]]] = []
+    for g_idx, g in enumerate(groups):
+        for r in (g.get("rows") or []):
+            flat_rows.append((g_idx, r))
+    n_rows = max(1, len(flat_rows))
+
+    tab_w = 0.42
+    crit_w = 2.88
+    gap_c = 0.08
+    col_area_w = 10.0 - tab_w - crit_w - gap_c * n_cols
+    col_w = col_area_w / n_cols
+
+    hdr_h = 0.74
+    body_top = 6.12 - hdr_h
+    body_bot = 0.14
+    row_h = (body_top - body_bot) / n_rows
+
+    # Criterion header label
+    ax.text(
+        tab_w + 0.12, body_top + 0.10, str(spec.get("criterion_header", "Criterion")),
+        ha="left", va="bottom", fontsize=10.5, fontweight="bold", color=vs.palette.primary,
+    )
+
+    # Uniform top column header blocks (0, A, B, C)
+    col_xs: List[float] = []
+    for c_idx, col in enumerate(columns):
+        x0 = tab_w + crit_w + gap_c + c_idx * (col_w + gap_c)
+        col_xs.append(x0)
+        is_muted = bool(col.get("muted", False))
+        fill_c = _blend_hex(vs.palette.muted, vs.palette.paper, 0.65) if is_muted else vs.palette.primary
+        ax.add_patch(Rectangle((x0, body_top + 0.04), col_w, hdr_h - 0.04, facecolor=fill_c, edgecolor="none", zorder=2))
+        if col.get("code") is not None:
+            ax.text(
+                x0 + 0.08, body_top + hdr_h - 0.06, str(col["code"]),
+                ha="left", va="top", fontsize=8.5, fontweight="bold", color="#FFFFFF", zorder=3,
+            )
+        ax.text(
+            x0 + col_w / 2.0, body_top + hdr_h * 0.44, str(col.get("label", "")),
+            ha="center", va="center", fontsize=10.0, fontweight="bold", color="#FFFFFF", linespacing=1.12, zorder=3,
+        )
+
+    # Header baseline rule
+    ax.plot([0.0, 10.0], [body_top, body_top], color=vs.palette.primary, linewidth=1.2, zorder=4)
+
+    # Group vertical tabs + subtle row tints
+    r_cursor = 0
+    for g_idx, g in enumerate(groups):
+        g_rows = g.get("rows") or []
+        if not g_rows:
+            continue
+        is_focal_g = bool(g.get("focal", g_idx == 0))
+        y_top_g = body_top - r_cursor * row_h
+        y_bot_g = body_top - (r_cursor + len(g_rows)) * row_h
+        tab_col = _blend_hex(vs.palette.accent, vs.palette.paper, 0.78) if is_focal_g else vs.palette.primary
+        ax.add_patch(Rectangle((0.0, y_bot_g), tab_w, y_top_g - y_bot_g, facecolor=tab_col, edgecolor="none", zorder=2))
+        ax.text(
+            tab_w / 2.0, (y_top_g + y_bot_g) / 2.0, str(g.get("label", "")),
+            ha="center", va="center", rotation=90, fontsize=9.6, fontweight="bold",
+            color="#FFFFFF", zorder=3,
+        )
+        # Subtle tint strictly on criterion stub column (matching PwC Strategy& Slide 1)
+        stub_tint = _blend_hex(vs.palette.accent, vs.palette.paper, 0.14) if is_focal_g else vs.palette.table_tint
+        ax.add_patch(Rectangle((tab_w, y_bot_g), crit_w, y_top_g - y_bot_g, facecolor=stub_tint, edgecolor="none", zorder=1))
+        r_cursor += len(g_rows)
+
+    # Harvey ball aspect compensation so every ball is a mathematically exact circle!
+    x_in_per_u = width_in / 10.0
+    y_in_per_u = height_in / 6.2
+    rad_in = min(0.14, (row_h * y_in_per_u) * 0.24)
+    rx = rad_in / x_in_per_u
+    ry = rad_in / y_in_per_u
+
+    for r_idx, (g_idx, r) in enumerate(flat_rows):
+        y_top_r = body_top - r_idx * row_h
+        y_bot_r = y_top_r - row_h
+        cy = (y_top_r + y_bot_r) / 2.0
+        is_focal_row = bool(groups[g_idx].get("focal", g_idx == 0))
+        ball_col = vs.palette.primary if is_focal_row else vs.palette.muted
+
+        ax.text(
+            tab_w + 0.12, cy, str(r.get("criterion", "")),
+            ha="left", va="center", fontsize=9.4, fontweight="bold" if is_focal_row else "normal",
+            color=vs.palette.ink, linespacing=1.15, zorder=3,
+        )
+
+        vals = r.get("values") or []
+        for c_idx, val in enumerate(vals[:n_cols]):
+            cx = col_xs[c_idx] + col_w / 2.0
+            if isinstance(val, str):
+                is_na = val.strip().lower() in ("n.a.", "n/a", "-")
+                if not is_na:
+                    ax.add_patch(
+                        Rectangle(
+                            (col_xs[c_idx], y_bot_r + 0.03), col_w, row_h - 0.06,
+                            facecolor=_blend_hex(vs.palette.accent, vs.palette.paper, 0.16),
+                            edgecolor="none", zorder=1,
+                        )
+                    )
+                ax.text(
+                    cx, cy, val,
+                    ha="center", va="center",
+                    fontsize=8.6 if not is_na else 9.5,
+                    style="italic" if is_na else "normal",
+                    color=vs.palette.ink, linespacing=1.12, zorder=3,
+                )
+            else:
+                score = max(0.0, min(1.0, float(val)))
+                # Outer ring
+                ax.add_patch(Ellipse((cx, cy), width=2 * rx, height=2 * ry, facecolor=vs.palette.paper, edgecolor=ball_col, linewidth=1.2, zorder=3))
+                # Filled Harvey sector (clockwise from 12 o'clock)
+                if score >= 0.99:
+                    ax.add_patch(Ellipse((cx, cy), width=2 * rx, height=2 * ry, facecolor=ball_col, edgecolor="none", zorder=4))
+                elif score > 0.01:
+                    # Parametric polygon in aspect-corrected coordinates so wedge matches Ellipse exactly
+                    n_pts = 48
+                    theta_start = np.pi / 2.0
+                    theta_end = theta_start - 2.0 * np.pi * score
+                    thetas = np.linspace(theta_start, theta_end, n_pts)
+                    xs = np.concatenate([[cx], cx + rx * np.cos(thetas), [cx]])
+                    ys = np.concatenate([[cy], cy + ry * np.sin(thetas), [cy]])
+                    ax.fill(xs, ys, facecolor=ball_col, edgecolor="none", zorder=4)
+
+        # Dotted horizontal divider between rows
+        if r_idx < n_rows - 1:
+            ax.plot([tab_w, 10.0], [y_bot_r, y_bot_r], color=vs.palette.hairline, linewidth=0.7, linestyle=(0, (2, 2)), zorder=2)
+    ax.plot([0.0, 10.0], [body_bot, body_bot], color=vs.palette.primary, linewidth=1.0, zorder=4)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
@@ -2033,6 +2279,7 @@ def render_chart_from_spec(
         "forest_robustness": render_forest_robustness,
         "venn_three_way": render_venn_three_way,
         "causal_loop_diagram": render_causal_loop_diagram,
+        "harvey_ball_matrix": render_harvey_ball_matrix,
     }
     kind = chart_spec.get("type", "event_study")
     if kind not in dispatch:

@@ -258,8 +258,52 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                 },
                 vs, 7.6, 4.4, td_path / "risk.png",
             )
+            chart_factory.render_chart_from_spec(
+                {
+                    "type": "harvey_ball_matrix",
+                    "criterion_header": "Criterion",
+                    "columns": [
+                        {"code": "0", "label": "Status Quo", "muted": True},
+                        {"code": "A", "label": "Mandate"},
+                        {"code": "B", "label": "Utility Model"},
+                    ],
+                    "groups": [
+                        {"label": "Key Criteria", "focal": True, "rows": [
+                            {"criterion": "Public Interest", "values": [0.5, 1.0, 1.0]},
+                            {"criterion": "Future Proof", "values": [0.0, 0.75, 1.0]},
+                        ]},
+                        {"label": "Supporting", "focal": False, "rows": [
+                            {"criterion": "Transition Cost", "values": ["n.a.", 0.75, 0.5]},
+                        ]},
+                    ],
+                },
+                vs, 12.0, 4.46, td_path / "harvey.png",
+            )
+            chart_factory.render_chart_from_spec(
+                {
+                    "type": "causal_loop_diagram",
+                    "grid_cols": 2,
+                    "grid_rows": 2,
+                    "nodes": [
+                        {"id": "a", "label": "Peak Demand", "col": 0, "row": 0},
+                        {"id": "b", "label": "Occupancy", "col": 1, "row": 0},
+                        {"id": "c", "label": "Route Shift", "col": 0, "row": 1},
+                        {"id": "d", "label": "Wait Time", "col": 1, "row": 1},
+                    ],
+                    "edges": [
+                        {"from": "a", "to": "b", "from_side": "right", "to_side": "left", "sign": "+"},
+                        {"from": "b", "to": "d", "from_side": "bottom", "to_side": "top", "sign": "+"},
+                        {"from": "d", "to": "c", "from_side": "left", "to_side": "right", "sign": "+"},
+                        {"from": "c", "to": "a", "from_side": "top", "to_side": "bottom", "sign": "-"},
+                    ],
+                    "loops": [{"id": "B1", "between_cols": [0, 1], "between_rows": [0, 1], "kind": "balancing"}],
+                },
+                vs, 7.9, 4.46, td_path / "cld_grid.png",
+            )
             self.assertTrue((td_path / "tornado.png").exists())
             self.assertTrue((td_path / "risk.png").exists())
+            self.assertTrue((td_path / "harvey.png").exists())
+            self.assertTrue((td_path / "cld_grid.png").exists())
 
     def test_chinese_12_slide_crimson_deck_builds_audits_and_renders(self) -> None:
         spec_path = SKILL_ROOT / "examples/sample_chinese_academic_deck.json"

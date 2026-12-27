@@ -88,6 +88,7 @@ VALID_CHART_TYPES: Set[str] = {
     "forest_robustness",
     "venn_three_way",
     "causal_loop_diagram",
+    "harvey_ball_matrix",
 }
 
 ALLOWED_TOP_KEYS: Set[str] = {

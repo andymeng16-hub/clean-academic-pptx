@@ -1,13 +1,14 @@
 # `academic-editorial-ppt`（学术与咨询编辑风 12×8 栅格 PPT Skill 中文说明）
 
-一套专为**学术汇报、学位答辩、基金评审、项目管理与咨询策略重排**打造的中英双语 Swiss 二维栅格 PPT 技能包（`v2.4.0`），内置 **WorkBuddy / 弱模型 5 道硬约束闸门**、**国际 16:9 舒适投影字号体系**与**存量 PPT 忠实重绘＋故事线审计器**。
+一套专为**学术汇报、学位答辩、基金评审、项目管理与咨询策略重排**打造的中英双语 Swiss 二维栅格 PPT 技能包（`v2.5.0`），内置 **WorkBuddy / 弱模型 5 道硬约束闸门**、**PwC Strategy& 正交图内栅格＋包络对齐引擎**、**国际 16:9 舒适投影字号体系**与**存量 PPT 忠实重绘＋故事线审计器**。
 
 - 完整中文执行手册：[SKILL_ZH.md](./SKILL_ZH.md) ｜ 英文主入口：[SKILL.md](./SKILL.md)
 - 存量 PPT 重排与故事叙述线增删协议：[references/redesign_and_storyline_protocol.md](./references/redesign_and_storyline_protocol.md)
 - 项目管理与 22 种图表参考：[references/pm_and_thinkcell_diagrams.md](./references/pm_and_thinkcell_diagrams.md)
 
-## 核心能力（`v2.4.0`）
-1. **国际 16:9 投影舒适字号体系 + 原图忠实重绘规则（`Rule B-FIG`）**：遵循 Duarte / WCAG 6× 视距标准（主标题 `26–30 pt`、正文舒适区 `15–17 pt`、精简三线表 `15–16 pt`、底部来源与页码 `10–11 pt`、图表节点 `>= 11.5–12.5 pt`，常规页硬底线 `R03-MIN-FONT >= 12.5 pt`）；旧稿重排严禁魔改原图（保留直箭头几何、统一箭线配色、实心高对比徽章与作者侧栏量化强调），只升级栅格对齐、色板统一、字号可读性与无圆角无阴影工艺。
+## 核心能力（`v2.5.0`）
+1. **PwC Strategy& 图内正交栅格＋左右包络对齐 + 哈维球评估矩阵**：新增 `grid_cols`/`grid_rows` 图内正交定位（同行等高、同列等宽、横竖箭头 0.00° 笔直、回路徽章几何正中、左右图栏顶底齐平 `R03-ENVELOPE-DRIFT`）、Action Title + 强调色副标题抬头（零标题横线、零右上漂浮孤字），以及第 23 种图表 **PwC 哈维球战略评估矩阵（`harvey_ball_matrix`）**。
+2. **国际 16:9 投影舒适字号体系 + 原图忠实重绘规则（`Rule B-FIG`）**：遵循 Duarte / WCAG 6× 视距标准（主标题 `25–30 pt`、正文舒适区 `15–17 pt`、精简三线表 `14.5–15 pt`、底部来源与页码 `10.5–11 pt`、图表节点 `>= 11.4–12.5 pt`，常规页硬底线 `R03-MIN-FONT >= 12.5 pt`）；旧稿重排严禁魔改原图，保留直箭头、统一箭线配色、实心正圆徽章与作者侧栏量化强调。
 2. **拿到任何 PPT 先清空页眉页脚、标题下横线与全图形阴影（硬规则 0）**：不论新建（模式 A）还是旧稿重排（模式 B），一律删除顶部页眉文字、顶部横线、Logo 横幅与底部运行页脚，**仅保留左下角 `source`/`Note.` 与右下角页码（`R01-HEADER-CHROME`）**；彻底取消所有标题下方横线（`R02-TITLE-UNDERLINE`）；同时清除单元素及 `ppt/theme/theme*.xml` 主题层阴影，杜绝 PowerPoint/WPS/Keynote 继承投影（`R01-SHADOW` + `R01-THEME-SHADOW`）。
 2. **WorkBuddy / 低质量 Token 五道物理闸门（`run_strict_pipeline.py`）**：严禁模型手写 `python-pptx`；字段与枚举白名单硬校验、单栏容量预算硬锁、`--auto-fix` 纯语法自动纠错、数学文本溢出检测（`R03-TEXT-OVERFLOW`，无视觉模型同样防截断）、`--pilot 3` 三页小样试跑、审批通过自动输出数据与文献终检清单；**不达标直接隔离销毁不写出 `.pptx`**。
 3. **存量 PPT 重排双轨诊断（`ingest_pptx_for_redesign.py`）**：接到旧 `.pptx` 时先自动剥离旧页眉、旧运行页脚与角标 Logo（仅提取保留 `source`/`Note.`）及无损图表/文字，同时输出**二维栅格对齐缺陷清单**与**故事叙述线 `ADD / DELETE / MERGE / SPLIT / REORDER` 提案表**（严禁 AI 编造缺失数据，统一标注 `[AUTHOR INPUT NEEDED]`）。

@@ -655,6 +655,23 @@ def audit_pptx(
                 )
             )
 
+        # R03: PwC-grade Split Envelope Top-Alignment Lock on figure/table-plus-rail slides
+        if layout_name in ("empirical_figure_dominant", "booktabs_table_spread"):
+            left_body = [r for r in content_rects if r.left <= 1.2 and r.top >= 1.50 and r.height >= 1.6]
+            right_body = [r for r in content_rects if r.left >= 7.5 and r.top >= 1.50 and r.height >= 0.55]
+            if left_body and right_body:
+                top_l = min(r.top for r in left_body)
+                top_r = min(r.top for r in right_body)
+                if abs(top_l - top_r) > 0.14:
+                    report.issues.append(
+                        AuditIssue(
+                            "WARN",
+                            "R03-ENVELOPE-DRIFT",
+                            s_idx,
+                            f"Left exhibit top ({top_l:.2f} in) and right rail top ({top_r:.2f} in) drift by {abs(top_l - top_r):.2f} in; lock both modules to the same horizontal baseline.",
+                        )
+                    )
+
         # R03: Negative space ratio
         neg = grid.negative_space_ratio(content_rects, resolution=120)
         neg_spaces.append(neg)

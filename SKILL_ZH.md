@@ -1,6 +1,6 @@
 # 学术与咨询编辑风 PPT 制作与强约束审计 Skill（`academic-editorial-ppt` 中文指南）
 
-> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`2.4.0`（国际舒适投影字号・原图忠实重绘・零页眉页脚/标题线/阴影・WorkBuddy 硬约束版）
+> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`2.5.0`（PwC Strategy& 图内正交栅格与包络对齐・哈维球评估矩阵・国际舒适字号・原图忠实重绘版）
 
 ---
 
@@ -46,10 +46,10 @@
 - **项目管理原生矢量（5 种）**：`gantt_roadmap`、`wbs_hierarchy`、`cpm_network`、`raci_matrix`、`stage_gate`
 - **多图联动、架构与咨询矩阵（6 种）**：`multi_panel_charts`（`columns_2` / `columns_3` / `rail_plus_panels`）、`kpi_architecture_split`、`small_multiples_grid`、`executive_matrix_summary`（上下同轨高管矩阵）、`strategy_evidence_split`（5:6 表格＋三圆 Venn 策略论证）、`swimlane_strategy_matrix`（直立标题横向泳道＋理念路径）
 
-### 2. 22 种内置出版级图表枚举（[scripts/chart_factory.py](./scripts/chart_factory.py)）
+### 2. 23 种内置出版级图表枚举（[scripts/chart_factory.py](./scripts/chart_factory.py)）
 - **ABS 4* 实证计量**：`event_study`、`marginal_effects_jn`、`inverted_u`、`forest_robustness`、`bar_comparison`、`line_series`
-- **think-cell 经典图**：`waterfall_bridge`、`stacked_bar_cagr`、`clustered_diff_bar`、`marimekko`、`butterfly_tornado`、`combo_bar_line`、`line_target_band`、`donut_small_multiples`
-- **商科诊断、项目管理与系统动力学**：`area_line_combo`、`radar_multi_dim`、`bubble_matrix`、`treemap_drivers`、`evm_burndown`、`risk_matrix`、`venn_three_way`、`causal_loop_diagram`（因果回路图 CLD）
+- **think-cell 与 PwC Strategy& 战略模型**：`waterfall_bridge`、`stacked_bar_cagr`、`clustered_diff_bar`、`marimekko`、`butterfly_tornado`、`combo_bar_line`、`line_target_band`、`donut_small_multiples`、`harvey_ball_matrix`（PwC 哈维球战略评估矩阵）
+- **商科诊断、项目管理与正交栅格系统动力学**：`area_line_combo`、`radar_multi_dim`、`bubble_matrix`、`treemap_drivers`、`evm_burndown`、`risk_matrix`、`venn_three_way`、`causal_loop_diagram`（支持 `grid_cols`/`grid_rows` 整数正交坐标锁，确保 0° 横竖直箭头与回路徽章几何正中对齐）
 
 ### 3. 17 套 WCAG 校检配色（`palette`）与 6 套字体组合（`font_pairing`）
 - **常规学术与咨询（7 套）**：`oxford_editorial`、`crimson_consulting`、`mauve_monograph`（雾紫咨询风）、`botanical_archive`、`slate_monograph`、`burgundy_canon`、`swiss_cobalt`
