@@ -109,13 +109,13 @@ def _apply_editorial_rc(vs: VisualSystem) -> None:
             "axes.edgecolor": vs.palette.muted,
             "axes.linewidth": 0.7,
             "axes.labelcolor": vs.palette.ink,
-            "axes.titlesize": 11.2,
+            "axes.titlesize": 12.5,
             "axes.titleweight": "bold",
-            "axes.labelsize": 9.8,
+            "axes.labelsize": 10.8,
             "xtick.color": vs.palette.muted,
             "ytick.color": vs.palette.muted,
-            "xtick.labelsize": 9.0,
-            "ytick.labelsize": 9.0,
+            "xtick.labelsize": 9.8,
+            "ytick.labelsize": 9.8,
             "figure.facecolor": vs.palette.paper,
             "axes.facecolor": vs.palette.paper,
             "savefig.facecolor": vs.palette.paper,
@@ -1786,24 +1786,31 @@ def render_causal_loop_diagram(
     out_path: Path,
 ) -> Path:
     """
-    Authentic Sterman / MIT Sloan Open-Typography System Dynamics Causal Loop Diagram (CLD).
+    Faithful Swiss-Editorial System Dynamics Causal Loop Diagram (CLD).
 
-    Strictly card-free (Rule 01): ZERO boxes, ZERO borders, ZERO accent bars around variables.
-    Variables sit as clean open typography flush-aligned to the slide grid, connected by smooth
-    curved directed arcs with exact '+'/'-' polarities, perpendicular delay hash marks ('||'),
-    and restrained open loop rings (R1, B1, B2).
+    Preserves 100% of original engineering/academic diagram semantics (straight arrows by
+    default, uniform primary arrows with '+' primary / '-' accent polarity, high-contrast
+    solid R1/B1/B2 loop badges, crisp perpendicular '||' delay marks, comfortable 12-13pt
+    projection legibility) while enforcing Rule 01 hygiene: ZERO rounded-pill AI cards,
+    ZERO colored top/side accent stripes, ZERO card fill tint, and ZERO drop shadows.
+    Supports `node_style`: "wireframe" (default crisp 0-radius 1.0pt hairline frame) or "open".
     """
-    from matplotlib.patches import Circle, FancyArrowPatch
+    from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
 
     _apply_editorial_rc(vs)
     fig = plt.figure(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
-    # Full-bleed axes (0..1) so leftmost/topmost text aligns pixel-flush to the 12x8 slide grid!
+    # Full-bleed axes (0..1) so leftmost/topmost nodes align flush to the 12x8 slide grid!
     ax = fig.add_axes([0.0, 0.0, 1.0, 1.0], facecolor=vs.palette.paper)
     ax.axis("off")
 
     nodes = spec.get("nodes") or []  # [{"id", "label", "sublabel", "x", "y", "w", "h", "align", "focal"}]
     edges = spec.get("edges") or []  # [{"from", "to", "sign", "rad", "from_side", "to_side", "delay", "delay_label", "sign_offset", "focal"}]
     loops = spec.get("loops") or []  # [{"id", "x", "y", "kind": "reinforcing"|"balancing"}]
+    node_style = str(spec.get("node_style", "wireframe")).lower()  # "wireframe" | "open"
+    loop_style = str(spec.get("loop_style", "solid")).lower()      # "solid" | "outline"
+    edge_color_mode = str(spec.get("edge_color_mode", "uniform")).lower()  # "uniform" | "polarity"
+    label_pt = float(spec.get("label_fontsize", 12.2))
+    sublabel_pt = float(spec.get("sublabel_fontsize", 10.2))
 
     ax.set_xlim(0.0, 10.0)
     ax.set_ylim(0.0, 6.2)
@@ -1812,13 +1819,12 @@ def render_causal_loop_diagram(
     for nd in nodes:
         nid = nd["id"]
         cx, cy = float(nd["x"]), float(nd["y"])
-        nw, nh = float(nd.get("w", 2.25)), float(nd.get("h", 0.72))
+        nw, nh = float(nd.get("w", 2.55)), float(nd.get("h", 0.96))
         align = nd.get("align", "center")
-        # When align="left", `x` is the exact left edge (flush to C1 rail!) and center is x + w/2
         if align == "left":
             box_cx = cx + nw / 2.0
-            tx = cx
-            ha = "left"
+            tx = box_cx if node_style == "wireframe" else cx
+            ha = "center" if node_style == "wireframe" else "left"
         else:
             box_cx = cx
             tx = cx
@@ -1830,39 +1836,52 @@ def render_causal_loop_diagram(
         label = str(nd.get("label", ""))
         sublabel = str(nd.get("sublabel", "")).strip()
 
-        # PURE OPEN TYPOGRAPHY ONLY — ZERO rectangles, ZERO cards, ZERO box borders!
+        if node_style == "wireframe":
+            # Crisp 0-radius 90-degree minimalist technical hairline frame (ZERO rounded corners,
+            # ZERO top/side accent stripes, ZERO grey card tint, ZERO drop shadows)
+            frame = Rectangle(
+                (box_cx - nw / 2.0, cy - nh / 2.0),
+                nw,
+                nh,
+                facecolor=vs.palette.paper,
+                edgecolor=vs.palette.accent if is_focal else vs.palette.primary,
+                linewidth=1.1,
+                zorder=3,
+            )
+            ax.add_patch(frame)
+
         if sublabel:
             ax.text(
-                tx, cy + nh * 0.16, label,
+                tx, cy + nh * 0.17, label,
                 ha=ha, va="center",
-                fontsize=9.4, fontweight="bold",
-                color=label_col, linespacing=1.14, zorder=5,
+                fontsize=label_pt, fontweight="bold",
+                color=label_col, linespacing=1.12, zorder=5,
             )
             ax.text(
-                tx, cy - nh * 0.28, sublabel,
+                tx, cy - nh * 0.24, sublabel,
                 ha=ha, va="center",
-                fontsize=7.6, color=vs.palette.muted, linespacing=1.10, zorder=5,
+                fontsize=sublabel_pt, color=vs.palette.muted, linespacing=1.08, zorder=5,
             )
         else:
             ax.text(
                 tx, cy, label,
                 ha=ha, va="center",
-                fontsize=9.4, fontweight="bold",
-                color=label_col, linespacing=1.15, zorder=5,
+                fontsize=label_pt, fontweight="bold",
+                color=label_col, linespacing=1.14, zorder=5,
             )
 
     def _anchor(nid: str, side: str, offset: float = 0.0) -> Tuple[float, float]:
         b = node_map[nid]
         cx, cy, hw, hh = b["cx"], b["cy"], b["w"] / 2.0, b["h"] / 2.0
-        pad_x, pad_y = 0.14, 0.12
+        pad = 0.05 if node_style == "wireframe" else 0.14
         if side == "right":
-            return (cx + hw + pad_x, cy + offset)
+            return (cx + hw + pad, cy + offset)
         if side == "left":
-            return (cx - hw - pad_x, cy + offset)
+            return (cx - hw - pad, cy + offset)
         if side == "top":
-            return (cx + offset, cy + hh + pad_y)
+            return (cx + offset, cy + hh + pad)
         if side == "bottom":
-            return (cx + offset, cy - hh - pad_y)
+            return (cx + offset, cy - hh - pad)
         return (cx, cy)
 
     for ed in edges:
@@ -1875,13 +1894,16 @@ def render_causal_loop_diagram(
         sign = str(ed.get("sign", "+")).strip()
         is_neg = sign in ("-", "−")
         is_focal_e = bool(ed.get("focal", False))
-        col = vs.palette.accent if (is_focal_e or is_neg) else vs.palette.primary
+        if edge_color_mode == "polarity":
+            col = vs.palette.accent if (is_focal_e or is_neg) else vs.palette.primary
+        else:
+            col = vs.palette.accent if is_focal_e else vs.palette.primary
 
         arr = FancyArrowPatch(
             p1, p2,
             connectionstyle=f"arc3,rad={rad}",
-            arrowstyle="-|>,head_length=5.2,head_width=3.0",
-            linewidth=1.35 if is_focal_e else 1.15,
+            arrowstyle="-|>,head_length=6.2,head_width=3.6",
+            linewidth=1.5 if is_focal_e else 1.35,
             color=col,
             zorder=2,
         )
@@ -1896,7 +1918,7 @@ def render_causal_loop_diagram(
         cm_x = mx + nx * curve_shift
         cm_y = my + ny * curve_shift
 
-        soff = ed.get("sign_offset") or [0.0, 0.22]
+        soff = ed.get("sign_offset") or [0.0, 0.24]
         sign_pos = ed.get("sign_pos")
         if sign_pos:
             sx, sy = float(sign_pos[0]), float(sign_pos[1])
@@ -1905,21 +1927,20 @@ def render_causal_loop_diagram(
         ax.text(
             sx, sy, "−" if is_neg else "+",
             ha="center", va="center",
-            fontsize=11.0, fontweight="bold",
+            fontsize=14.5, fontweight="bold",
             color=vs.palette.accent if is_neg else vs.palette.primary,
             zorder=6,
         )
 
-        # System Dynamics delay hash mark ('||') perpendicular to curved/straight link
+        # System Dynamics delay hash mark ('||') perpendicular to link
         if ed.get("delay"):
             ux, uy = dx / seg_len, dy / seg_len
             d_frac = float(ed.get("delay_frac", 0.50))
-            # For arc3, local shift at t is ~4*t*(1-t)*(-0.5*rad*seg_len)
             local_shift = 4.0 * d_frac * (1.0 - d_frac) * curve_shift
             dcx = p1[0] + dx * d_frac + nx * local_shift
             dcy = p1[1] + dy * d_frac + ny * local_shift
-            half_bar = 0.18
-            gap = 0.08
+            half_bar = 0.20
+            gap = 0.085
             for sgn in (-1.0, 1.0):
                 bx = dcx + ux * (sgn * gap)
                 by = dcy + uy * (sgn * gap)
@@ -1927,44 +1948,53 @@ def render_causal_loop_diagram(
                     [bx - nx * half_bar, bx + nx * half_bar],
                     [by - ny * half_bar, by + ny * half_bar],
                     color=vs.palette.primary,
-                    linewidth=1.7,
+                    linewidth=2.0,
                     zorder=5,
                 )
             if ed.get("delay_label"):
-                doff = ed.get("delay_label_offset") or [0.35, -0.34]
+                doff = ed.get("delay_label_offset") or [0.42, -0.36]
                 ax.text(
                     dcx + float(doff[0]), dcy + float(doff[1]),
                     str(ed["delay_label"]),
                     ha="center", va="center",
-                    fontsize=7.8, style="italic",
+                    fontsize=10.5, style="italic",
                     color=vs.palette.muted, zorder=6,
                 )
 
-    # Restrained Open Loop Markers (R1, B1, B2)
+    # High-Contrast Loop Badges — aspect-compensated mathematically exact circles (R1 solid crimson, B1/B2 solid navy)
+    from matplotlib.patches import Ellipse
+    x_in_per_u = width_in / 10.0
+    y_in_per_u = height_in / 6.2
+    diam_in = 0.54
+    w_u = diam_in / x_in_per_u
+    h_u = diam_in / y_in_per_u
     for lp in loops:
         lx, ly = float(lp["x"]), float(lp["y"])
         is_reinf = lp.get("kind", "balancing") == "reinforcing"
         lcol = vs.palette.accent if is_reinf else vs.palette.primary
-        ring = Circle(
-            (lx, ly), 0.28,
-            facecolor="none",
-            edgecolor=lcol,
-            linewidth=1.25,
-            zorder=5,
-        )
+        if loop_style == "outline":
+            ring = Ellipse((lx, ly), width=w_u, height=h_u, facecolor="none", edgecolor=lcol, linewidth=1.5, zorder=5)
+            txt_col = lcol
+        else:
+            ring = Ellipse((lx, ly), width=w_u, height=h_u, facecolor=lcol, edgecolor="none", zorder=5)
+            txt_col = "#FFFFFF"
         ax.add_patch(ring)
         ax.text(
             lx, ly, str(lp.get("id", "R1")),
             ha="center", va="center",
-            fontsize=8.6, fontweight="bold",
-            color=lcol, zorder=6,
+            fontsize=11.5, fontweight="bold",
+            color=txt_col, zorder=6,
         )
 
     if spec.get("caption"):
+        import textwrap
+        cap_txt = str(spec["caption"]).strip()
+        if "\n" not in cap_txt and len(cap_txt) > 95:
+            cap_txt = textwrap.fill(cap_txt, width=92)
         ax.text(
-            0.0, 0.10, str(spec["caption"]),
+            0.02, 0.04, cap_txt,
             ha="left", va="bottom",
-            fontsize=7.6, color=vs.palette.muted, zorder=6,
+            fontsize=8.8, color=vs.palette.muted, linespacing=1.18, zorder=6,
         )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)

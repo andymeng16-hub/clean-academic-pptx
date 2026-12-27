@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import tempfile
 from pathlib import Path
@@ -451,6 +452,61 @@ class EditorialDeckBuilder:
         weighted_len = sum(2.05 if "\u4e00" <= ch <= "\u9fff" else 1.0 for ch in title)
         return 2 if weighted_len > chars_per_line else 1
 
+    def _estimate_bullets_height_in(
+        self,
+        bullets: Sequence[Any],
+        box_w_in: float,
+        font_size: float,
+        sub_font_size: float,
+        space_after_pt: float,
+        sub_space_after_pt: float,
+        line_spacing: float,
+        top_pad_in: float,
+    ) -> float:
+        """Mirror audit_pptx_design._estimate_textframe_height_in so big comfortable fonts never clip."""
+        total_pt = 0.0
+        last_after = 0.0
+        any_p = False
+
+        def _lines_for(txt: str, pt: float, mar_l: float) -> int:
+            avail_pt = max(36.0, (box_w_in - mar_l) * 72.0)
+            latin_em = 0.46 if pt >= 18.0 else 0.50
+            w_pt = sum((1.00 if "\u4e00" <= ch <= "\u9fff" else latin_em) * pt for ch in txt)
+            return max(1, int(math.ceil(w_pt / avail_pt)))
+
+        for item in bullets:
+            if isinstance(item, str):
+                lead_in, body, subs = "", item.strip(), []
+            else:
+                lead_in = (item.get("lead_in") or "").strip()
+                body = (item.get("text") or "").strip()
+                subs = item.get("sub_bullets") or []
+            is_cjk_lead = any("\u4e00" <= ch <= "\u9fff" for ch in lead_in)
+            full_txt = (lead_in.rstrip(":：") + ("：" if is_cjk_lead else ": ") + body) if lead_in else body
+            if not full_txt.strip():
+                continue
+            any_p = True
+            after_p = space_after_pt if not subs else max(4.0, space_after_pt - 4.0)
+            total_pt += _lines_for(full_txt, font_size, 0.20) * font_size * line_spacing + after_p
+            last_after = after_p
+            for s_idx, sub in enumerate(subs):
+                if isinstance(sub, dict):
+                    s_lead = (sub.get("lead_in") or "").strip()
+                    s_body = (sub.get("text") or "").strip()
+                else:
+                    s_lead, s_body = "", str(sub).strip()
+                is_cjk_s = any("\u4e00" <= ch <= "\u9fff" for ch in s_lead)
+                stxt = (s_lead.rstrip(":：") + ("：" if is_cjk_s else ": ") + s_body) if s_lead else s_body
+                if not stxt.strip():
+                    continue
+                s_after = space_after_pt if s_idx == len(subs) - 1 else sub_space_after_pt
+                total_pt += _lines_for(stxt, sub_font_size, 0.40) * sub_font_size * max(1.14, line_spacing - 0.04) + s_after
+                last_after = s_after
+
+        if not any_p:
+            return 0.0
+        return top_pad_in + max(0.0, total_pt - last_after) / 72.0
+
     def _add_beamer_bullets(
         self,
         slide,
@@ -465,8 +521,26 @@ class EditorialDeckBuilder:
         marker_char: str = "•",
         sub_marker_char: str = "–",
         top_pad_in: float = 0.0,
+        min_font_size: Optional[float] = None,
     ):
-        """Render strict LaTeX Beamer 1-2 level bullet points with hanging indents."""
+        """Render strict LaTeX Beamer 1-2 level bullet points with overflow-safe comfortable sizing."""
+        eff_fs = float(font_size)
+        eff_sub = float(sub_font_size)
+        eff_after = float(space_after_pt)
+        eff_ls = float(line_spacing)
+        floor_fs = float(min_font_size) if min_font_size is not None else min(eff_fs, 12.5 if eff_fs >= 13.0 else 10.5)
+        while eff_fs > floor_fs and self._estimate_bullets_height_in(
+            bullets, rect.width, eff_fs, eff_sub, eff_after, sub_space_after_pt, eff_ls, top_pad_in
+        ) > rect.height * 0.96:
+            eff_fs = round(eff_fs - 0.5, 1)
+            eff_sub = max(10.5, round(eff_fs - 1.5, 1))
+            eff_after = max(5.0, round(eff_after - 0.8, 1))
+            eff_ls = max(1.14, round(eff_ls - 0.015, 3))
+        font_size = eff_fs
+        sub_font_size = eff_sub
+        space_after_pt = eff_after
+        line_spacing = eff_ls
+
         tb = slide.shapes.add_textbox(
             Inches(rect.left),
             Inches(rect.top),
@@ -630,7 +704,7 @@ class EditorialDeckBuilder:
                 foot_rect,
                 source_note,
                 font_family=self.vs.fonts.body,
-                font_size=8.0 if is_abs_note else TYPE_SCALE["footer"],
+                font_size=10.0 if is_abs_note else TYPE_SCALE["footer"],
                 color_hex=chrome_col,
                 align=PP_ALIGN.LEFT,
                 line_spacing=1.12,
@@ -697,6 +771,19 @@ class EditorialDeckBuilder:
             else:
                 tbl.columns[0].width = Inches(rect.width)
 
+        spacious_tbl = (not compact) and len(rows) <= 4 and n_cols <= 4
+        dense_tbl = (not compact) and len(rows) >= 5
+        hdr_pt = 11.2 if compact else (15.0 if spacious_tbl else (13.0 if dense_tbl else TYPE_SCALE["table_header"]))
+        cell_pt = 10.8 if compact else (14.5 if spacious_tbl else (12.0 if dense_tbl else TYPE_SCALE["table_cell"]))
+
+        # Balanced row heights so spacious 3-4 row tables never clip wrapped lines
+        if spacious_tbl:
+            hdr_h = min(0.56, rect.height * 0.22)
+            body_h = (rect.height - hdr_h) / max(1, len(rows))
+            tbl.rows[0].height = Inches(hdr_h)
+            for r_i in range(len(rows)):
+                tbl.rows[r_i + 1].height = Inches(body_h)
+
         # Header row
         for c_idx, text in enumerate(headers):
             cell = tbl.cell(0, c_idx)
@@ -713,7 +800,7 @@ class EditorialDeckBuilder:
             r = p.add_run()
             r.text = str(text)
             r.font.name = self.vs.fonts.body
-            r.font.size = Pt(9.8 if compact else TYPE_SCALE["table_header"])
+            r.font.size = Pt(hdr_pt)
             r.font.bold = True
             r.font.color.rgb = _rgb(self.vs.palette.primary)
 
@@ -749,8 +836,7 @@ class EditorialDeckBuilder:
                 r = p.add_run()
                 r.text = str(val)
                 r.font.name = self.vs.fonts.body
-                base_cell_pt = 9.4 if compact else TYPE_SCALE["table_cell"]
-                r.font.size = Pt(base_cell_pt - (0.8 if is_se_row else 0.0))
+                r.font.size = Pt(cell_pt - (1.0 if is_se_row else 0.0))
                 r.font.bold = is_hi
                 if is_se_row:
                     r.font.color.rgb = _rgb(self.vs.palette.muted)
@@ -916,8 +1002,8 @@ class EditorialDeckBuilder:
                 slide,
                 self.grid.cell(5, t_span, 5, 3),
                 data["scope_bullets"],
-                font_size=13.5,
-                space_after_pt=9.0,
+                font_size=TYPE_SCALE["body_l1"],
+                space_after_pt=10.0,
             )
         elif data.get("subtitle"):
             self._add_textbox(
@@ -925,7 +1011,7 @@ class EditorialDeckBuilder:
                 self.grid.cell(5, t_span, 5, 2),
                 data["subtitle"],
                 font_family=self.vs.fonts.body,
-                font_size=15.0,
+                font_size=17.0,
                 color_hex=sub_hex,
                 line_spacing=1.25,
             )
@@ -990,12 +1076,13 @@ class EditorialDeckBuilder:
     def _render_empirical_figure_dominant(self, slide, data: Dict[str, Any]) -> None:
         mirror = bool(data.get("mirror", False))
         title_text = data["title"]
-        t_rows = self._title_row_span(title_text, 10, 24.0)
+        t_rows = self._title_row_span(title_text, 10, 26.0)
         b_row = 1 + t_rows
         b_span = 9 - b_row
 
-        # Title strictly locked to R1 or R1..R2 (auto-fit 21pt for 48+ char single-row titles so PowerPoint & Pillow both stay 1 crisp line)
-        t_sz = 21.0 if (t_rows == 1 and sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text) > 46) else 24.0
+        # Title strictly locked to R1 or R1..R2 at international projection size (23-26pt)
+        w_len = sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text)
+        t_sz = 23.0 if (t_rows == 1 and w_len > 46) else 26.0
         self._add_textbox(
             slide,
             self.grid.cell(1, 10, 1, t_rows),
@@ -1026,6 +1113,69 @@ class EditorialDeckBuilder:
             )
             _disable_shadow(pic)
 
+        # Optional structured open-typography side blocks (2-3 items: title + tracked subhead + comfortable 15pt prose)
+        side_blocks: List[Dict[str, Any]] = data.get("side_blocks") or []
+        if side_blocks:
+            n_b = max(1, min(3, len(side_blocks)))
+            if b_row == 2:
+                blk_bands = {1: [(2, 7)], 2: [(2, 3), (5, 4)], 3: [(2, 2), (4, 2), (6, 3)]}[n_b]
+            else:
+                blk_bands = {1: [(3, 6)], 2: [(3, 3), (6, 3)], 3: [(3, 2), (5, 2), (7, 2)]}[n_b]
+            for idx, (blk, (rs, rspan)) in enumerate(zip(side_blocks[:n_b], blk_bands)):
+                if idx > 0:
+                    hy = self.grid.gutter_y(rs - 1)
+                    self._add_hairline(
+                        slide,
+                        self.grid.col_left(side_col),
+                        hy,
+                        self.grid.col_right(side_col + 3),
+                        hy,
+                        0.5,
+                        self.vs.palette.hairline,
+                    )
+                head_paras = [
+                    {
+                        "text": str(blk.get("title", "")),
+                        "font_family": self.vs.fonts.display,
+                        "font_size": 18.0,
+                        "bold": True,
+                        "color_hex": self.vs.palette.primary,
+                        "space_after": 2.0,
+                        "line_spacing": 1.06,
+                    }
+                ]
+                if blk.get("subhead"):
+                    head_paras.append(
+                        {
+                            "text": str(blk["subhead"]).upper(),
+                            "font_family": self.vs.fonts.body,
+                            "font_size": 10.8,
+                            "bold": True,
+                            "color_hex": self.vs.palette.accent,
+                            "tracking": 70,
+                            "space_after": 4.0,
+                            "line_spacing": 1.05,
+                        }
+                    )
+                if blk.get("text"):
+                    head_paras.append(
+                        {
+                            "text": str(blk["text"]),
+                            "font_family": self.vs.fonts.body,
+                            "font_size": 15.0,
+                            "bold": False,
+                            "color_hex": self.vs.palette.ink,
+                            "line_spacing": 1.18,
+                        }
+                    )
+                self._add_rich_cell_textbox(
+                    slide,
+                    self.grid.cell(side_col, 4, rs, rspan),
+                    head_paras,
+                    valign=MSO_ANCHOR.TOP,
+                )
+            return
+
         # Open gutter whitespace separates figure from analytical rail (zero full-height cage lines)
         if data.get("kpi_value"):
             self._add_textbox(
@@ -1033,7 +1183,7 @@ class EditorialDeckBuilder:
                 self.grid.cell(side_col, 4, b_row, 1),
                 str(data["kpi_value"]),
                 font_family=self.vs.fonts.display,
-                font_size=36.0,
+                font_size=40.0,
                 bold=True,
                 color_hex=self.vs.palette.accent,
                 line_spacing=1.0,
@@ -1044,7 +1194,7 @@ class EditorialDeckBuilder:
                     self.grid.cell(side_col, 4, b_row + 1, 1),
                     data["kpi_label"],
                     font_family=self.vs.fonts.body,
-                    font_size=12.0,
+                    font_size=13.5,
                     bold=True,
                     color_hex=self.vs.palette.primary,
                 )
@@ -1057,16 +1207,17 @@ class EditorialDeckBuilder:
             side_bullet_rect,
             data.get("bullets") or [],
             font_size=TYPE_SCALE["body_compact"],
-            sub_font_size=11.5,
-            space_after_pt=8.0,
+            sub_font_size=TYPE_SCALE["body_l2"],
+            space_after_pt=9.0,
         )
 
     def _render_booktabs_table_spread(self, slide, data: Dict[str, Any]) -> None:
         title_text = data["title"]
-        t_rows = self._title_row_span(title_text, 9, 23.0)
+        t_rows = self._title_row_span(title_text, 9, 26.0)
         b_row = 1 + t_rows
 
-        t_sz = 20.5 if (t_rows == 1 and sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text) > 44) else 23.0
+        w_len = sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text)
+        t_sz = 23.0 if (t_rows == 1 and w_len > 44) else 26.0
         self._add_textbox(
             slide,
             self.grid.cell(1, 9, 1, t_rows),
@@ -1084,13 +1235,14 @@ class EditorialDeckBuilder:
                 self.grid.cell(10, 3, 1, t_rows),
                 data["meta_phrase"],
                 font_family=self.vs.fonts.body,
-                font_size=10.5,
+                font_size=11.5,
                 color_hex=self.vs.palette.muted,
                 align=PP_ALIGN.RIGHT,
                 valign=MSO_ANCHOR.BOTTOM,
             )
 
         table_spec = data["table"]
+        side_metrics: List[Dict[str, Any]] = (data.get("side_metrics") or [])[:2]
         has_take = bool(data.get("takeaways"))
         has_note = bool((table_spec.get("note") or "").strip())
 
@@ -1104,16 +1256,47 @@ class EditorialDeckBuilder:
             take_row = note_row + (1 if has_note else 0)
             take_span = max(1, 9 - take_row)
 
-        table_rect = self.grid.cell(1, 12, b_row, tbl_span, label="booktabs_table")
+        tbl_cols = 8 if side_metrics else 12
+        table_rect = self.grid.cell(1, tbl_cols, b_row, tbl_span, label="booktabs_table")
         self._add_booktabs_table(slide, table_rect, table_spec)
+
+        # Optional 1-2 focal KPI side callouts (C9..C12) beside compact table (strictly <= 2, zero AI stat dump)
+        if side_metrics:
+            n_sm = len(side_metrics)
+            sm_bands = [(b_row, 2), (b_row + 2, 2)] if n_sm == 2 else [(b_row, tbl_span)]
+            for idx, (sm, (rs, rspan)) in enumerate(zip(side_metrics, sm_bands)):
+                self._add_rich_cell_textbox(
+                    slide,
+                    self.grid.cell(9, 4, rs, rspan),
+                    [
+                        {
+                            "text": str(sm.get("value", "")),
+                            "font_family": self.vs.fonts.display,
+                            "font_size": 42.0,
+                            "bold": True,
+                            "color_hex": self.vs.palette.primary if idx == 0 else self.vs.palette.accent,
+                            "space_after": 3.0,
+                            "line_spacing": 1.0,
+                        },
+                        {
+                            "text": str(sm.get("label", "")),
+                            "font_family": self.vs.fonts.body,
+                            "font_size": 15.0,
+                            "bold": False,
+                            "color_hex": self.vs.palette.muted,
+                            "line_spacing": 1.18,
+                        },
+                    ],
+                    valign=MSO_ANCHOR.TOP,
+                )
 
         if has_note:
             self._add_textbox(
                 slide,
-                self.grid.cell(1, 12, note_row, 1),
+                self.grid.cell(1, 8 if side_metrics else 12, note_row, 1),
                 table_spec["note"].strip(),
                 font_family=self.vs.fonts.body,
-                font_size=9.2,
+                font_size=10.5,
                 italic=True,
                 color_hex=self.vs.palette.muted,
                 valign=MSO_ANCHOR.TOP,
@@ -1122,15 +1305,15 @@ class EditorialDeckBuilder:
         if has_take and take_row <= 8:
             self._add_beamer_bullets(
                 slide,
-                self.grid.cell(1, 10, take_row, take_span),
+                self.grid.cell(1, 12 if side_metrics else 10, take_row, take_span),
                 data["takeaways"],
-                font_size=12.0,
-                space_after_pt=5.0,
+                font_size=TYPE_SCALE["body_compact"],
+                space_after_pt=6.0,
             )
 
     def _render_equation_derivation(self, slide, data: Dict[str, Any]) -> None:
         # Slide Title Cols 1-10, Row 1 (auto-fit font so neutral Section: Topic titles never overflow R1)
-        t_sz = 20.0 if self._title_row_span(data["title"], 10, TYPE_SCALE["slide_title"]) > 1 else TYPE_SCALE["slide_title"]
+        t_sz = 23.0 if self._title_row_span(data["title"], 10, TYPE_SCALE["slide_title"]) > 1 else TYPE_SCALE["slide_title"]
         self._add_textbox(
             slide,
             self.grid.cell(1, 10, 1, 1),
@@ -1208,7 +1391,7 @@ class EditorialDeckBuilder:
             slide,
             not_rect,
             data.get("notation_bullets") or [],
-            font_size=12.5,
+            font_size=TYPE_SCALE["body_compact"],
             space_after_pt=8.0,
         )
 
@@ -1230,13 +1413,13 @@ class EditorialDeckBuilder:
             slide,
             assump_rect,
             data.get("assumptions") or [],
-            font_size=12.8,
+            font_size=TYPE_SCALE["body_compact"],
             space_after_pt=10.0,
         )
 
     def _render_two_column_contrast(self, slide, data: Dict[str, Any]) -> None:
         title_text = data["title"]
-        t_rows = self._title_row_span(title_text, 9, 24.0)
+        t_rows = self._title_row_span(title_text, 9, 26.0)
         b_row = 1 + t_rows
 
         self._add_textbox(
@@ -1244,7 +1427,7 @@ class EditorialDeckBuilder:
             self.grid.cell(1, 9, 1, t_rows),
             title_text,
             font_family=self.vs.fonts.display,
-            font_size=24.0,
+            font_size=26.0,
             bold=True,
             color_hex=self.vs.palette.primary,
             line_spacing=1.08,
@@ -1268,7 +1451,7 @@ class EditorialDeckBuilder:
             slide,
             self.grid.cell(1, 5, b_row + 1, 9 - (b_row + 1)),
             data.get("left_bullets") or [],
-            font_size=13.0,
+            font_size=TYPE_SCALE["body_compact"],
             space_after_pt=10.0,
         )
 
@@ -1287,7 +1470,7 @@ class EditorialDeckBuilder:
             slide,
             self.grid.cell(7, 6, b_row + 1, 9 - (b_row + 1)),
             data.get("right_bullets") or [],
-            font_size=13.5,
+            font_size=TYPE_SCALE["body_l1"],
             space_after_pt=10.0,
         )
 
@@ -1301,7 +1484,7 @@ class EditorialDeckBuilder:
             self.grid.cell(1, 9, 1, t_rows),
             data["title"],
             font_family=self.vs.fonts.display,
-            font_size=24.0,
+            font_size=26.0,
             bold=True,
             color_hex=self.vs.palette.primary,
             line_spacing=1.08,
@@ -1312,7 +1495,7 @@ class EditorialDeckBuilder:
                 self.grid.cell(10, 3, 1, t_rows),
                 data["meta_phrase"],
                 font_family=self.vs.fonts.body,
-                font_size=10.5,
+                font_size=11.5,
                 color_hex=self.vs.palette.muted,
                 align=PP_ALIGN.RIGHT,
                 valign=MSO_ANCHOR.BOTTOM,
@@ -1366,8 +1549,8 @@ class EditorialDeckBuilder:
                 slide,
                 self.grid.cell(5, 8, r_start, r_span),
                 row_bullets,
-                font_size=13.0 if n <= 3 else 12.0,
-                space_after_pt=6.0,
+                font_size=TYPE_SCALE["body_l1"] if n <= 3 else 14.5,
+                space_after_pt=7.0,
             )
 
         self._add_hairline(
@@ -1386,7 +1569,7 @@ class EditorialDeckBuilder:
             self.grid.cell(1, 10, 1, 2),
             data["title"],
             font_family=self.vs.fonts.display,
-            font_size=24.0,
+            font_size=26.0,
             bold=True,
             color_hex=self.vs.palette.primary,
             line_spacing=1.08,
@@ -1405,7 +1588,7 @@ class EditorialDeckBuilder:
                 self.grid.cell(1, 5, r_start, 1),
                 str(m.get("value", "")),
                 font_family=self.vs.fonts.display,
-                font_size=46.0 if n_m == 1 else 40.0,
+                font_size=46.0 if n_m == 1 else 42.0,
                 bold=True,
                 color_hex=self.vs.palette.accent if idx == 0 else self.vs.palette.primary,
                 line_spacing=1.0,
@@ -1415,7 +1598,7 @@ class EditorialDeckBuilder:
                 self.grid.cell(1, 5, r_start + 1, 1),
                 m.get("label", ""),
                 font_family=self.vs.fonts.body,
-                font_size=13.0,
+                font_size=15.0,
                 bold=True,
                 color_hex=self.vs.palette.primary,
             )
@@ -1425,7 +1608,7 @@ class EditorialDeckBuilder:
                     self.grid.cell(1, 5, r_start + 2, 1),
                     m["note"],
                     font_family=self.vs.fonts.body,
-                    font_size=11.0,
+                    font_size=12.5,
                     color_hex=self.vs.palette.muted,
                 )
 
@@ -1453,7 +1636,7 @@ class EditorialDeckBuilder:
             self.grid.cell(1, 10, 1, 1),
             data["title"],
             font_family=self.vs.fonts.display,
-            font_size=24.0,
+            font_size=26.0,
             bold=True,
             color_hex=self.vs.palette.primary,
         )
@@ -1463,7 +1646,7 @@ class EditorialDeckBuilder:
                 self.grid.cell(2, 11, 2, 1),
                 data["x_axis_label"].upper(),
                 font_family=self.vs.fonts.body,
-                font_size=9.5,
+                font_size=11.0,
                 bold=True,
                 color_hex=self.vs.palette.muted,
                 align=PP_ALIGN.CENTER,
@@ -1476,7 +1659,7 @@ class EditorialDeckBuilder:
                 self.grid.cell(1, 1, 3, 6),
                 data["y_axis_label"],
                 font_family=self.vs.fonts.body,
-                font_size=10.0,
+                font_size=11.0,
                 bold=True,
                 color_hex=self.vs.palette.muted,
                 valign=MSO_ANCHOR.MIDDLE,
@@ -1498,7 +1681,7 @@ class EditorialDeckBuilder:
                 self.grid.cell(cs, sp, rs, 1),
                 q.get("title", ""),
                 font_family=self.vs.fonts.body,
-                font_size=14.0,
+                font_size=16.0,
                 bold=True,
                 color_hex=self.vs.palette.accent if is_focal else self.vs.palette.primary,
                 valign=MSO_ANCHOR.MIDDLE,
@@ -1508,7 +1691,7 @@ class EditorialDeckBuilder:
                 slide,
                 self.grid.cell(cs, sp, rs + 1, 2),
                 q_bullets,
-                font_size=12.0,
+                font_size=14.5,
                 space_after_pt=6.0,
             )
 
@@ -1518,7 +1701,7 @@ class EditorialDeckBuilder:
             self.grid.cell(1, 10, 1, 1),
             data["title"],
             font_family=self.vs.fonts.display,
-            font_size=24.0,
+            font_size=26.0,
             bold=True,
             color_hex=self.vs.palette.primary,
         )
@@ -1564,7 +1747,7 @@ class EditorialDeckBuilder:
                 slide,
                 self.grid.cell(c_start, c_span, 4, 5),
                 s_bullets,
-                font_size=12.0 if n == 4 else 12.6,
+                font_size=14.5 if n == 4 else TYPE_SCALE["body_compact"],
                 space_after_pt=7.0,
             )
 

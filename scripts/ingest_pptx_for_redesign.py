@@ -469,6 +469,7 @@ def ingest_and_audit_pptx(
         f"- **Mode**: `{mode}` | **Input Slides**: `{total_slides}` | **Existing Design Violations**: `{design_report.error_count}` error(s), `{design_report.warn_count}` warning(s)",
         f"- **Detected Fonts**: `{design_report.metrics.get('font_families', [])}` | **Avg Negative Space**: `{design_report.metrics.get('avg_negative_space_pct', 0)}%`",
         "- **Mandatory Cleanup Rule 0**: Strip ALL top headers, header banners, header logos, running footers, title-underline rules, and shape/theme shadows on every slide — preserve **ONLY** bottom-left `source` / `Note.` and bottom-right slide page number.",
+        "- **Mandatory Figure Fidelity Rule B-FIG**: Preserve 100% of original diagram topology, straight vs curved arrow geometry, arrow color semantics, high-contrast loop badges, and author callouts (`side_metrics`/`side_blocks`). Keep comfortable 16:9 projection fonts (titles `26-30 pt`, body `15-17 pt`, tables `14-16 pt`, diagram nodes `>= 11.5-12.5 pt`).",
         "",
         "## 1. Storyline Add / Delete / Merge / Split / Reorder Recommendations",
         "",

@@ -128,6 +128,8 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "takeaways",
     "kpi_value",
     "kpi_label",
+    "side_metrics",
+    "side_blocks",
     "figure_path",
     "figure_caption",
     "chart_spec",

@@ -365,26 +365,28 @@ FONT_PAIRINGS: Dict[str, FontPairing] = {
 }
 
 
-# Editorial Typographic Scale (Points)
+# Editorial Typographic Scale (Points) — International 16:9 Projection Standard
+# Calibrated to Duarte / Garr Reynolds / WCAG 6x viewing-distance guidelines:
+# Slide titles 26-30pt, comfortable body 15.5-16.5pt, tables 13.5-16pt, notes/folio 10.5-11pt.
 TYPE_SCALE: Dict[str, float] = {
     "monolith_numeral": 88.0,
-    "cover_title": 42.0,
-    "cover_subtitle": 16.0,
+    "cover_title": 44.0,
+    "cover_subtitle": 18.0,
     "kpi_number": 48.0,
-    "section_title": 34.0,
-    "slide_title": 25.0,
-    "rail_title": 24.0,
-    "column_header": 15.5,
-    "ledger_label": 14.5,
-    "ledger_index": 22.0,
-    "equation": 18.0,
-    "body_l1": 13.5,
-    "body_l2": 12.0,
-    "body_compact": 12.5,
-    "table_header": 11.5,
-    "table_cell": 11.0,
-    "kicker": 9.0,
-    "footer": 8.5,
+    "section_title": 36.0,
+    "slide_title": 28.0,
+    "rail_title": 27.0,
+    "column_header": 18.0,
+    "ledger_label": 16.5,
+    "ledger_index": 24.0,
+    "equation": 19.0,
+    "body_l1": 16.5,
+    "body_l2": 14.5,
+    "body_compact": 15.5,
+    "table_header": 14.5,
+    "table_cell": 13.5,
+    "kicker": 11.0,
+    "footer": 10.5,
 }
 
 

@@ -9,7 +9,7 @@ description: >-
   when executed by fast or low-reasoning LLMs (e.g. WorkBuddy).
 license: MIT
 metadata:
-  version: "2.3.0"
+  version: "2.4.0"
   architecture: "Mode A (From Scratch) + Mode B (Existing PPTX Redesign: Alignment + Storyline ADD/DELETE/MERGE/SPLIT/REORDER Auditor) + WorkBuddy 5-Gate Pipeline (--pilot N + Citation Manifest) + True 2D X+Y 12x8 Swiss Grid + 23 Archetypes + 22 Charts (incl. Causal Loop Diagrams) + 17 WCAG Palettes + Anti-Metaphor & ST-06 Auditor (EN/ZH)"
   standards: "Swiss International Typographic Style, Editorial Design, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
 ---
@@ -44,7 +44,8 @@ Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
 5. **NON-NEGOTIABLE TEXT, ACADEMIC NEUTRALITY & DENSITY RULES**:
    - **Plain, Neutral Academic Titles (ZERO METAPHORS, `R06-METAPHOR`)**: Use clear, matter-of-fact academic section-signpost titles (`Introduction: Carbon Pricing And Clean Patenting`, `Empirical Model: Staggered Difference-In-Differences`, `Main Results: Dynamic Treatment Effects`, `Conclusion: Findings And Limitations`; Chinese `引言：...`, `识别策略：...`, `基准回归：...`, `机制检验：...`, `结论：...`). **Strictly ban consulting/tech metaphors**: `pillar`, `engine`, `lever`, `anchor`, `bridge`, `drag`, `bottleneck`, `roadmap`, `playbook`, `flywheel`, `赛道`, `基座/底座`, `引擎`, `跃迁`, `杠杆` (except literal `财务杠杆`), `锚点`, `画像`, `领跑`, `落地`, `双双突破`.
    - **Phrases (`title`, `kicker`, headers)**: Nominal phrase ONLY, **Every English Word Capitalized** (`Of/In/On/And/The`), zero trailing period.
-   - **Sentences**: ONLY inside LaTeX Beamer `bullets` (`{"lead_in": "Phrase", "text": "Complete sentence ending with period."}`), `<= 3–4` bullets per zone, `<= 28` EN words / `<= 55` ZH chars per bullet, body font `>= 9.5 pt` (`R03-MIN-FONT`).
+   - **Sentences & International Projection Font Sizes (`R03-MIN-FONT`)**: ONLY inside LaTeX Beamer `bullets` (`{"lead_in": "Phrase", "text": "Complete sentence ending with period."}`) or structured `side_blocks`, `<= 3–4` bullets per zone, `<= 28` EN words / `<= 55` ZH chars per bullet. Enforces Duarte/WCAG 16:9 projection legibility: titles `26–30 pt`, comfortable body `15–17 pt` (`>= 12.5 pt` hard floor on primary academic slides; `>= 10.5 pt` on dense multi-panel/PM matrices), spacious tables `15–16 pt`, notes/folio `10–11 pt`, diagram node text `>= 11.5–12.5 pt`.
+   - **Original Figure & Diagram Fidelity (`Rule B-FIG`)**: When redesigning an existing `.pptx`, NEVER alter the visual grammar of an author's diagram (never bend straight arrows into curves, randomly recolor arrows, hollow out solid loop badges, or drop side KPI callouts). Either reuse high-res extracted figures untouched or perform a **Faithful Technical Redraw** preserving 100% of topology, straightness, badge contrast, and labels while upgrading only grid alignment, palette, font comfort, and card/shadow hygiene.
    - **Zero Symbols (`ST-06`)**: Always write leading zero (`0.04`, `-0.04`, `p < 0.01`, NEVER `.04`); **ZERO** arrows (`->`/`→`), **ZERO** prose/kicker slashes (`/`/`／`; allowed only for `dY/dX`, `元/吨`, URLs), **ZERO** dashes (`—`, `--`, `–`, ` - `), **ZERO** prose semicolons (`;` only in APA parenthetical citations), **ZERO** mid-sentence colons in bullets, **ZERO** AI tells (`delve`, `pivotal`, `leverage`, `paves the way`, `赋能`, `抓手`, `闭环`, `显著` without stats), **ZERO** 3+ stacked KPI dashboard numbers (`metrics <= 2`, prefer `<= 1` or Beamer sentences).
 
 ---

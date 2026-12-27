@@ -517,20 +517,26 @@ def audit_pptx(
                         if r.font.size is not None:
                             sz = r.font.size.pt
                             font_sizes_on_slide.append(sz)
-                            if not is_chrome and sz <= 16.5:
+                            if not is_chrome and sz <= 18.5:
                                 body_sizes_on_slide.append(sz)
                     p_max_pt = max((r.font.size.pt for r in p.runs if r.font.size is not None), default=12.0)
                     ppr_el = p._p.find(qn("a:pPr"))
                     has_bu = ppr_el is not None and ppr_el.find(qn("a:buChar")) is not None
 
-                    # Back-row lecture-hall readability floor on main Beamer bullet prose (< 9.5pt fails)
-                    if not is_chrome and has_bu and p_max_pt < 9.5:
+                    # International back-row lecture-hall readability floor on main Beamer bullet prose
+                    dense_layouts = {
+                        "multi_panel_charts", "executive_matrix_summary", "strategy_evidence_split",
+                        "swimlane_strategy_matrix", "small_multiples_grid", "gantt_roadmap",
+                        "wbs_hierarchy", "cpm_network", "raci_matrix", "stage_gate", "kpi_architecture_split",
+                    }
+                    err_floor = 10.5 if layout_name in dense_layouts else 12.5
+                    if not is_chrome and has_bu and p_max_pt < err_floor:
                         report.issues.append(
                             AuditIssue(
                                 "ERROR",
                                 "R03-MIN-FONT",
                                 s_idx,
-                                f"Main bullet font size ({p_max_pt:.1f} pt < 9.5 pt) fails back-row lecture-hall readability floor.",
+                                f"Main bullet font size ({p_max_pt:.1f} pt < {err_floor:.1f} pt) fails international back-row projection readability floor.",
                             )
                         )
 
@@ -664,17 +670,17 @@ def audit_pptx(
                 )
             )
 
-        # R03: Typographic scale tension (title vs body >= 1.45x)
+        # R03: Typographic scale tension (title vs body >= 1.38x under 15-18pt international body sizing)
         if font_sizes_on_slide and body_sizes_on_slide and not is_breather:
             max_sz = max(font_sizes_on_slide)
             med_body = statistics.median(body_sizes_on_slide)
-            if med_body > 0 and (max_sz / med_body) < 1.45:
+            if med_body > 0 and (max_sz / med_body) < 1.38:
                 report.issues.append(
                     AuditIssue(
                         "WARN",
                         "R03-WEAK-CONTRAST",
                         s_idx,
-                        f"Weak typographic scale contrast ({max_sz:.1f}pt vs {med_body:.1f}pt = {max_sz/med_body:.2f}x < 1.45x).",
+                        f"Weak typographic scale contrast ({max_sz:.1f}pt vs {med_body:.1f}pt = {max_sz/med_body:.2f}x < 1.38x).",
                     )
                 )
 
