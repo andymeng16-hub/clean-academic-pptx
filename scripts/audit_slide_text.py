@@ -325,6 +325,10 @@ def auto_capitalize_phrase(text: str) -> str:
 
     out_words: List[str] = []
     for word in text.split():
+        # Preserve emails and URLs verbatim (never capitalize l.chen@sample-univ.edu or https://...)
+        if "@" in word or "://" in word:
+            out_words.append(word)
+            continue
         # Handle hyphenated or slash-joined compounds
         if "-" in word and _strip_outer_punct(word) not in PHRASE_LOWERCASE_WHITELIST:
             parts = [cap_segment(p) for p in word.split("-")]
