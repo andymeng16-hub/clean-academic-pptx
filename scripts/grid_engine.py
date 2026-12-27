@@ -147,6 +147,11 @@ class EditorialGrid:
         self._validate_row(row, 1)
         return self.row_top(row) + self.row_height
 
+    def row_mid(self, row: int) -> float:
+        """Exact 50% vertical midpoint of row (e.g., R2 50% editorial content-start rail)."""
+        self._validate_row(row, 1)
+        return self.row_top(row) + self.row_height * 0.50
+
     def span_height(self, row_span: int) -> float:
         if row_span < 1 or row_span > self.spec.rows:
             raise ValueError(f"row_span must be in [1, {self.spec.rows}], got {row_span}")
@@ -251,7 +256,10 @@ class EditorialGrid:
         return [self.col_right(c) for c in range(1, self.spec.cols + 1)]
 
     def valid_top_rails(self) -> List[float]:
-        return [self.row_top(r) for r in range(1, self.spec.rows + 1)]
+        rails = [self.row_top(r) for r in range(1, self.spec.rows + 1)]
+        # Sanctioned 50% half-row editorial start rails (R2 50%, R4 50%, R6 50%)
+        rails.extend(self.row_mid(r) for r in (2, 4, 6))
+        return rails
 
     def valid_bottom_rails(self) -> List[float]:
         return [self.row_bottom(r) for r in range(1, self.spec.rows + 1)]

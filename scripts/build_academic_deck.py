@@ -688,9 +688,10 @@ class EditorialDeckBuilder:
         """
         chrome_col = (self.vs.palette.dark_ink or self.vs.palette.paper) if dark_mode else self.vs.palette.muted
 
-        # Bottom-left: source / Note. ONLY
+        # Bottom-left: source / Note. ONLY — bold the prefix ('Source:', 'Note.', '来源：', '注：'), keep body regular!
         source_note = (slide_data.get("source") or "").strip()
         if source_note:
+            import re as _re
             is_abs_note = source_note.startswith(("Note.", "Notes.", "注："))
             foot_rect = Rect(
                 self.grid.col_left(1),
@@ -699,16 +700,47 @@ class EditorialDeckBuilder:
                 0.42 if is_abs_note else self.grid.spec.footer_height,
                 label="footer_left",
             )
-            self._add_textbox(
-                slide,
-                foot_rect,
-                source_note,
-                font_family=self.vs.fonts.body,
-                font_size=10.0 if is_abs_note else TYPE_SCALE["footer"],
-                color_hex=chrome_col,
-                align=PP_ALIGN.LEFT,
-                line_spacing=1.12,
-            )
+            f_sz = 10.0 if is_abs_note else TYPE_SCALE["footer"]
+            m_pref = _re.match(r"^((?:Data\s+)?Sources?:|Notes?\.|数据来源：|资料来源：|来源：|注[:：])\s*(.*)$", source_note, _re.I | _re.S)
+            if m_pref:
+                tb = slide.shapes.add_textbox(
+                    Inches(foot_rect.left), Inches(foot_rect.top), Inches(foot_rect.width), Inches(foot_rect.height)
+                )
+                _disable_shadow(tb)
+                tf = tb.text_frame
+                tf.word_wrap = True
+                tf.vertical_anchor = MSO_ANCHOR.TOP
+                tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0.0)
+                p = tf.paragraphs[0]
+                p.alignment = PP_ALIGN.LEFT
+                p.line_spacing = 1.12
+                p.space_before = p.space_after = Pt(0)
+                _set_paragraph_indent(p, 0.0, 0.0)
+                r1 = p.add_run()
+                pref_txt = m_pref.group(1)
+                sep_sp = "" if pref_txt.endswith("：") else " "
+                r1.text = pref_txt + sep_sp
+                r1.font.name = self.vs.fonts.body
+                r1.font.size = Pt(f_sz)
+                r1.font.bold = True
+                r1.font.color.rgb = _rgb(chrome_col)
+                r2 = p.add_run()
+                r2.text = m_pref.group(2)
+                r2.font.name = self.vs.fonts.body
+                r2.font.size = Pt(f_sz)
+                r2.font.bold = False
+                r2.font.color.rgb = _rgb(chrome_col)
+            else:
+                self._add_textbox(
+                    slide,
+                    foot_rect,
+                    source_note,
+                    font_family=self.vs.fonts.body,
+                    font_size=f_sz,
+                    color_hex=chrome_col,
+                    align=PP_ALIGN.LEFT,
+                    line_spacing=1.12,
+                )
 
         # Bottom-right: clean slide page number ONLY (zero running footer text)
         folio_rect = Rect(
@@ -1068,11 +1100,16 @@ class EditorialDeckBuilder:
         title_text = data["title"]
         w_len = sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text)
 
-        # Single crisp slide title spanning full C1..C12 (zero content-slide subtitle, zero wasted C11..C12!)
-        t_rows = self._title_row_span(title_text, 12, 26.0)
+        # Larger commanding slide title vertically centered in R1 (up to 29pt, exact single-line fit for Georgia Bold ~0.59em)
+        avail_w_pt = self.grid.span_width(12) * 72.0
+        fit_1line_pt = avail_w_pt / max(1.0, w_len * 0.59)
+        if fit_1line_pt >= 24.5:
+            t_sz = round(min(29.0, fit_1line_pt), 1)
+            t_rows = 1
+        else:
+            t_sz = 26.5
+            t_rows = 2
         b_row = 1 + t_rows
-        b_span = 9 - b_row
-        t_sz = 23.5 if (t_rows == 1 and w_len > 52) else 26.0
         self._add_textbox(
             slide,
             self.grid.cell(1, 12, 1, t_rows),
@@ -1085,17 +1122,37 @@ class EditorialDeckBuilder:
             valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
         )
 
+        # True content starts cleanly at R2 50% midpoint (1.91 in) for generous top air under R1 title
+        content_top_y = self.grid.row_mid(2) if t_rows == 1 else self.grid.row_top(b_row)
+        content_bot_y = self.grid.row_bottom(8)
+        content_h = content_bot_y - content_top_y
+
         has_side_rail = bool(data.get("side_blocks") or data.get("bullets") or data.get("kpi_value"))
+        # Two-gutter breathing channel (2 * col_gutter = 0.40 in) between figure (C1..C8) and side rail (C9..C12)
         if not has_side_rail:
-            # Full-width PwC exhibit spread (e.g., harvey_ball_matrix across C1..C12)
-            fig_rect = self.grid.cell(1, 12, b_row, b_span, label="figure_main")
+            fig_rect = Rect(self.grid.col_left(1), content_top_y, self.grid.span_width(12), content_h, label="figure_main")
             side_col = 9
+            side_w = self.grid.span_width(4)
         elif not mirror:
-            fig_rect = self.grid.cell(1, 8, b_row, b_span, label="figure_main")
+            fig_rect = Rect(
+                self.grid.col_left(1),
+                content_top_y,
+                self.grid.span_width(8) - self.grid.spec.col_gutter,
+                content_h,
+                label="figure_main",
+            )
             side_col = 9
+            side_w = self.grid.span_width(4)
         else:
-            fig_rect = self.grid.cell(5, 8, b_row, b_span, label="figure_main")
+            fig_rect = Rect(
+                self.grid.col_left(5),
+                content_top_y,
+                self.grid.span_width(8),
+                content_h,
+                label="figure_main",
+            )
             side_col = 1
+            side_w = self.grid.span_width(4) - self.grid.spec.col_gutter
 
         fig_path = self._resolve_figure(data, fig_rect)
         if fig_path is not None:
@@ -1111,22 +1168,38 @@ class EditorialDeckBuilder:
         if not has_side_rail:
             return
 
-        # Structured open-typography side blocks — equal 2-row rhythm locked to fig_rect top (R2/R4/R6 or R3/R5/R7)!
+        # Structured open-typography side blocks — equal bands starting at R2 50% (R2.5 / R4.5 / R6.5)!
         side_blocks: List[Dict[str, Any]] = data.get("side_blocks") or []
         if side_blocks:
             n_b = max(1, min(3, len(side_blocks)))
-            if b_row == 2:
-                blk_bands = {1: [(2, 7)], 2: [(2, 3), (5, 4)], 3: [(2, 2), (4, 2), (6, 2)]}[n_b]
+            rg = self.grid.spec.row_gutter
+            if t_rows == 1:
+                band_rects = {
+                    1: [Rect(self.grid.col_left(side_col), self.grid.row_mid(2), side_w, content_h)],
+                    2: [
+                        Rect(self.grid.col_left(side_col), self.grid.row_mid(2), side_w, self.grid.row_mid(5) - self.grid.row_mid(2) - rg),
+                        Rect(self.grid.col_left(side_col), self.grid.row_mid(5), side_w, content_bot_y - self.grid.row_mid(5)),
+                    ],
+                    3: [
+                        Rect(self.grid.col_left(side_col), self.grid.row_mid(2), side_w, self.grid.row_mid(4) - self.grid.row_mid(2) - rg),
+                        Rect(self.grid.col_left(side_col), self.grid.row_mid(4), side_w, self.grid.row_mid(6) - self.grid.row_mid(4) - rg),
+                        Rect(self.grid.col_left(side_col), self.grid.row_mid(6), side_w, self.grid.row_mid(8) - self.grid.row_mid(6) - rg),
+                    ],
+                }[n_b]
             else:
                 blk_bands = {1: [(3, 6)], 2: [(3, 3), (6, 3)], 3: [(3, 2), (5, 2), (7, 2)]}[n_b]
-            for idx, (blk, (rs, rspan)) in enumerate(zip(side_blocks[:n_b], blk_bands)):
+                band_rects = [
+                    Rect(self.grid.col_left(side_col), self.grid.row_top(rs), side_w, self.grid.span_height(rspan))
+                    for rs, rspan in blk_bands
+                ]
+            for idx, (blk, b_rect) in enumerate(zip(side_blocks[:n_b], band_rects)):
                 if idx > 0:
-                    hy = self.grid.gutter_y(rs - 1)
+                    hy = b_rect.top - rg * 0.5
                     self._add_hairline(
                         slide,
-                        self.grid.col_left(side_col),
+                        b_rect.left,
                         hy,
-                        self.grid.col_right(side_col + 3),
+                        b_rect.right,
                         hy,
                         0.5,
                         self.vs.palette.hairline,
@@ -1168,37 +1241,48 @@ class EditorialDeckBuilder:
                     )
                 self._add_rich_cell_textbox(
                     slide,
-                    self.grid.cell(side_col, 4, rs, rspan),
+                    b_rect,
                     head_paras,
                     valign=MSO_ANCHOR.TOP,
                 )
             return
 
-        # Open gutter whitespace separates figure from analytical rail (zero full-height cage lines)
+        # Open 2-gutter whitespace separates figure from analytical rail (zero full-height cage lines)
         if data.get("kpi_value"):
-            self._add_textbox(
-                slide,
-                self.grid.cell(side_col, 4, b_row, 1),
-                str(data["kpi_value"]),
-                font_family=self.vs.fonts.display,
-                font_size=40.0,
-                bold=True,
-                color_hex=self.vs.palette.accent,
-                line_spacing=1.0,
-            )
+            rg = self.grid.spec.row_gutter
+            kpi_h = (self.grid.row_mid(4) - self.grid.row_mid(2) - rg) if t_rows == 1 else self.grid.span_height(2)
+            kpi_paras = [
+                {
+                    "text": str(data["kpi_value"]),
+                    "font_family": self.vs.fonts.display,
+                    "font_size": 40.0,
+                    "bold": True,
+                    "color_hex": self.vs.palette.accent,
+                    "space_after": 3.0,
+                    "line_spacing": 1.0,
+                }
+            ]
             if data.get("kpi_label"):
-                self._add_textbox(
-                    slide,
-                    self.grid.cell(side_col, 4, b_row + 1, 1),
-                    data["kpi_label"],
-                    font_family=self.vs.fonts.body,
-                    font_size=13.5,
-                    bold=True,
-                    color_hex=self.vs.palette.primary,
+                kpi_paras.append(
+                    {
+                        "text": str(data["kpi_label"]),
+                        "font_family": self.vs.fonts.body,
+                        "font_size": 13.5,
+                        "bold": True,
+                        "color_hex": self.vs.palette.primary,
+                        "line_spacing": 1.12,
+                    }
                 )
-            side_bullet_rect = self.grid.cell(side_col, 4, b_row + 2, 9 - (b_row + 2))
+            self._add_rich_cell_textbox(
+                slide,
+                Rect(self.grid.col_left(side_col), content_top_y, side_w, kpi_h),
+                kpi_paras,
+                valign=MSO_ANCHOR.TOP,
+            )
+            bu_top = self.grid.row_mid(4) if t_rows == 1 else self.grid.row_top(b_row + 2)
+            side_bullet_rect = Rect(self.grid.col_left(side_col), bu_top, side_w, content_bot_y - bu_top)
         else:
-            side_bullet_rect = self.grid.cell(side_col, 4, b_row, b_span)
+            side_bullet_rect = Rect(self.grid.col_left(side_col), content_top_y, side_w, content_h)
 
         self._add_beamer_bullets(
             slide,
@@ -1213,11 +1297,17 @@ class EditorialDeckBuilder:
         title_text = data["title"]
         w_len = sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text)
 
-        # Single crisp slide title ONLY (spans C1..C12 when no meta_phrase, C1..C10 otherwise; zero subtitle)
+        # Larger commanding slide title vertically centered in R1 (up to 29pt, exact single-line fit for Georgia Bold ~0.59em)
         t_cols = 10 if data.get("meta_phrase") else 12
-        t_rows = self._title_row_span(title_text, t_cols, 26.0)
+        avail_w_pt = self.grid.span_width(t_cols) * 72.0
+        fit_1line_pt = avail_w_pt / max(1.0, w_len * 0.59)
+        if fit_1line_pt >= 24.5:
+            t_sz = round(min(29.0, fit_1line_pt), 1)
+            t_rows = 1
+        else:
+            t_sz = 26.5
+            t_rows = 2
         b_row = 1 + t_rows
-        t_sz = 23.5 if (t_rows == 1 and w_len > (46 if t_cols == 10 else 52)) else 26.0
         self._add_textbox(
             slide,
             self.grid.cell(1, t_cols, 1, t_rows),
@@ -1245,48 +1335,56 @@ class EditorialDeckBuilder:
         side_metrics: List[Dict[str, Any]] = (data.get("side_metrics") or [])[:2]
         has_take = bool(data.get("takeaways"))
         has_note = bool((table_spec.get("note") or "").strip())
+        rg = self.grid.spec.row_gutter
 
         if t_rows == 1:
-            tbl_span = 4 if (has_take or has_note) else 7
-            note_row = 6
-            take_row = 7 if has_note else 6
-            take_span = max(1, 9 - take_row)
+            # Start true content cleanly at R2 50% midpoint (1.91 in); 2-gutter gap between table (C1..C8) and side_metrics (C9..C12)
+            tbl_top = self.grid.row_mid(2)
+            tbl_bot = (self.grid.row_mid(6) - rg) if (has_take or has_note) else self.grid.row_bottom(8)
+            tbl_w = (self.grid.span_width(8) - self.grid.spec.col_gutter) if side_metrics else self.grid.span_width(12)
+            table_rect = Rect(self.grid.col_left(1), tbl_top, tbl_w, tbl_bot - tbl_top, label="booktabs_table")
+            note_rect = Rect(self.grid.col_left(1), self.grid.row_mid(6), tbl_w, 0.38 if has_take else self.grid.row_height)
+            take_top = self.grid.row_top(7) if has_note else self.grid.row_mid(6)
+            take_rect = Rect(self.grid.col_left(1), take_top, self.grid.span_width(12 if side_metrics else 10), self.grid.row_bottom(8) - take_top)
+            sm_rects = [
+                Rect(self.grid.col_left(9), self.grid.row_mid(2), self.grid.span_width(4), self.grid.row_mid(4) - self.grid.row_mid(2) - rg),
+                Rect(self.grid.col_left(9), self.grid.row_mid(4), self.grid.span_width(4), tbl_bot - self.grid.row_mid(4)),
+            ] if len(side_metrics) == 2 else [
+                Rect(self.grid.col_left(9), tbl_top, self.grid.span_width(4), tbl_bot - tbl_top)
+            ]
         else:
             tbl_span = 3 if (has_take and has_note) else (4 if (has_take or has_note) else 6)
             note_row = b_row + tbl_span
             take_row = note_row + (1 if has_note else 0)
             take_span = max(1, 9 - take_row)
+            tbl_w = (self.grid.span_width(8) - self.grid.spec.col_gutter) if side_metrics else self.grid.span_width(12)
+            table_rect = Rect(self.grid.col_left(1), self.grid.row_top(b_row), tbl_w, self.grid.span_height(tbl_span), label="booktabs_table")
+            note_rect = Rect(self.grid.col_left(1), self.grid.row_top(note_row), tbl_w, self.grid.row_height)
+            take_rect = self.grid.cell(1, 12 if side_metrics else 10, take_row, take_span) if take_row <= 8 else None
+            sm_rects = [
+                self.grid.cell(9, 4, b_row, 2),
+                self.grid.cell(9, 4, b_row + 2, 2),
+            ] if len(side_metrics) == 2 else [self.grid.cell(9, 4, b_row, tbl_span)]
 
-        tbl_cols = 8 if side_metrics else 12
-        table_rect = self.grid.cell(1, tbl_cols, b_row, tbl_span, label="booktabs_table")
         self._add_booktabs_table(slide, table_rect, table_spec)
 
         # Optional 1-2 focal KPI side callouts (C9..C12) strictly envelope-locked to [table_rect.top, table_rect.bottom]!
         if side_metrics:
-            n_sm = len(side_metrics)
-            if n_sm == 2:
-                # Lock top of metric 0 to table top (b_row) and bottom of metric 1 strictly within table bottom (b_row + tbl_span - 1)!
-                if tbl_span >= 4:
-                    sm_bands = [(b_row, 2), (b_row + 2, 2)]
-                else:
-                    sm_bands = [(b_row, 2), (b_row + 2, 2)]
-            else:
-                sm_bands = [(b_row, tbl_span)]
-            for idx, (sm, (rs, rspan)) in enumerate(zip(side_metrics, sm_bands)):
+            for idx, (sm, s_rect) in enumerate(zip(side_metrics, sm_rects)):
                 if idx > 0:
-                    hy = self.grid.gutter_y(rs - 1)
+                    hy = s_rect.top - rg * 0.5
                     self._add_hairline(
                         slide,
-                        self.grid.col_left(9),
+                        s_rect.left,
                         hy,
-                        self.grid.col_right(12),
+                        s_rect.right,
                         hy,
                         0.5,
                         self.vs.palette.hairline,
                     )
                 self._add_rich_cell_textbox(
                     slide,
-                    self.grid.cell(9, 4, rs, rspan),
+                    s_rect,
                     [
                         {
                             "text": str(sm.get("value", "")),
@@ -1312,7 +1410,7 @@ class EditorialDeckBuilder:
         if has_note:
             self._add_textbox(
                 slide,
-                self.grid.cell(1, 8 if side_metrics else 12, note_row, 1),
+                note_rect,
                 table_spec["note"].strip(),
                 font_family=self.vs.fonts.body,
                 font_size=10.5,
@@ -1321,10 +1419,10 @@ class EditorialDeckBuilder:
                 valign=MSO_ANCHOR.TOP,
             )
 
-        if has_take and take_row <= 8:
+        if has_take and take_rect is not None:
             self._add_beamer_bullets(
                 slide,
-                self.grid.cell(1, 12 if side_metrics else 10, take_row, take_span),
+                take_rect,
                 data["takeaways"],
                 font_size=TYPE_SCALE["body_compact"],
                 space_after_pt=6.0,

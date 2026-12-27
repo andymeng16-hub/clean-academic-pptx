@@ -9,7 +9,7 @@ description: >-
   when executed by fast or low-reasoning LLMs (e.g. WorkBuddy).
 license: MIT
 metadata:
-  version: "2.6.0"
+  version: "2.7.0"
   architecture: "Mode A (From Scratch) + Mode B (Existing PPTX Redesign: Alignment + Storyline ADD/DELETE/MERGE/SPLIT/REORDER Auditor) + WorkBuddy 5-Gate Pipeline (--pilot N + Citation Manifest) + True 2D X+Y 12x8 Swiss Grid & PwC Envelope Lock + 23 Archetypes + 23 Charts (incl. Grid-Locked CLD & PwC Harvey-Ball Matrix) + 17 WCAG Palettes + Anti-Metaphor & ST-06 Auditor (EN/ZH)"
   standards: "Swiss International Typographic Style, Editorial Design, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
 ---
@@ -22,7 +22,8 @@ Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
 
 1. **NEVER WRITE CUSTOM `python-pptx` CODE & STRIP ALL CHROME / SHADOWS / TITLE LINES**:
    - You are ONLY permitted to author `deck.json` and run the bundled gatekeeper below.
-   - **STRIP ALL HEADERS & FOOTERS FIRST**: Keep **ONLY** bottom-left `source` / `Note.` and bottom-right slide page number (`01`, `02`, ...) — zero top headers, zero header banners/logos, zero running footers (`R01-HEADER-CHROME`).
+   - **STRIP ALL HEADERS & FOOTERS FIRST & PURE WHITE DEFAULT**: Keep **ONLY** bottom-left `source` / `Note.` (bold prefix **`Source:`** / **`Note.`** + regular text) and bottom-right slide page number (`01`, `02`, ...) on a pure crisp `#FFFFFF` default canvas — zero top headers, zero header banners/logos, zero running footers (`R01-HEADER-CHROME`).
+   - **R1-CENTERED LARGER TITLES, R2 50% CONTENT START & 2-GUTTER SPLIT BREATHING**: Commanding 1-line display titles (`26–29 pt`, vertically centered in `R1`), true content starting at the `R2` 50% midpoint (`row_mid(2)`), and a 2-gutter (`0.40 in`) breathing channel between left exhibits (`C1..C8`) and right rails (`C9..C12`).
    - **ZERO HORIZONTAL LINE UNDER TITLES** (`R02-TITLE-UNDERLINE`) and **ZERO SHADOWS ON ANY SHAPE, CONNECTOR, CHART, PICTURE, OR THEME** (`R01-SHADOW`, `R01-THEME-SHADOW`).
 2. **MANDATORY COMMANDS (MODE A FROM SCRATCH & MODE B EXISTING PPTX REDESIGN)**:
    ```bash

@@ -119,21 +119,21 @@ PALETTES: Dict[str, Palette] = {
         name="oxford_editorial",
         primary="#162B49",
         accent="#B83A2D",
-        paper="#FAF9F6",
+        paper="#FFFFFF",
         ink="#1C1E21",
         muted="#5A6068",
-        hairline="#D5D1C8",
-        table_tint="#F2F0EA",
+        hairline="#D8DCE2",
+        table_tint="#F4F5F7",
     ),
     "botanical_archive": Palette(
         name="botanical_archive",
         primary="#1B3B32",
         accent="#A65D2E",
-        paper="#F9F9F6",
+        paper="#FFFFFF",
         ink="#1B1E1D",
         muted="#565E5B",
-        hairline="#D2D6D2",
-        table_tint="#EFF2EE",
+        hairline="#D4D9D5",
+        table_tint="#F2F5F2",
     ),
     "slate_monograph": Palette(
         name="slate_monograph",
@@ -149,11 +149,11 @@ PALETTES: Dict[str, Palette] = {
         name="burgundy_canon",
         primary="#561C24",
         accent="#254E70",
-        paper="#FAF8F5",
+        paper="#FFFFFF",
         ink="#1E1B1A",
         muted="#625B58",
-        hairline="#D8D1C9",
-        table_tint="#F3EFEA",
+        hairline="#DCD6D0",
+        table_tint="#F6F3F0",
     ),
     "swiss_cobalt": Palette(
         name="swiss_cobalt",
@@ -317,13 +317,13 @@ PALETTES: Dict[str, Palette] = {
     # --- Consulting Editorial Monograph Palette (Muted Dusty Plum + Warm Alabaster, 70-25-5) ---
     "mauve_monograph": Palette(
         name="mauve_monograph",
-        primary="#352946",       # Deep Aubergine Slate (contrast ~12.8:1 on paper)
-        accent="#7D4C7A",        # Muted Editorial Mauve-Plum (contrast ~6.3:1 on paper)
-        paper="#FAF9FB",         # Cool Alabaster Paper (70% quiet luxury ground)
+        primary="#352946",       # Deep Aubergine Slate (contrast ~13.3:1 on white)
+        accent="#7D4C7A",        # Muted Editorial Mauve-Plum (contrast ~6.5:1 on white)
+        paper="#FFFFFF",         # Pure White Default Canvas
         ink="#1F1C24",           # Warm Plum-Charcoal Ink
-        muted="#5F5969",         # Dusty Slate Secondary (contrast ~6.4:1 on paper)
+        muted="#5F5969",         # Dusty Slate Secondary (contrast ~6.6:1 on white)
         hairline="#DDD7E4",      # Whisper Lavender-Grey Hairline
-        table_tint="#F1ECF5",    # Soft Lilac Highlight Row
+        table_tint="#F4F1F7",    # Soft Lilac Highlight Row
         dark_canvas="#2A2038",   # Matte Deep Plum Cover Canvas
         dark_ink="#F6F3FA",      # Soft Alabaster Ink on dark canvas
         dark_accent="#C9A8CA",   # Muted Mauve Mist Accent on dark canvas
@@ -374,7 +374,7 @@ TYPE_SCALE: Dict[str, float] = {
     "cover_subtitle": 18.0,
     "kpi_number": 48.0,
     "section_title": 36.0,
-    "slide_title": 28.0,
+    "slide_title": 30.0,
     "rail_title": 27.0,
     "column_header": 18.0,
     "ledger_label": 16.5,
