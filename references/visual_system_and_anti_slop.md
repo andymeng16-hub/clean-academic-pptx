@@ -15,6 +15,7 @@ Every deck selects **one** palette preset from [scripts/design_tokens.py](../scr
 | `slate_monograph` | Computer Science, Engineering, Physics, Math | `#1E2733` Architectural Slate | `#C2412D` Signal Rust | `#FFFFFF` Gallery White | `#181B20` Carbon | `#59626E` Steel | `#D8DCE2` Cool Rule | `#F4F5F7` Light Mist |
 | `burgundy_canon` | Finance, Strategy, History, Political Science | `#561C24` Archival Burgundy | `#254E70` Steel Prussian | `#FAF8F5` Cream Paper | `#1E1B1A` Espresso Ink | `#625B58` Warm Grey | `#D8D1C9` Stone Rule | `#F3EFEA` Parchment |
 | `swiss_cobalt` | Quantitative Methods, ML, Econometrics | `#143A66` Swiss Cobalt | `#B05B1B` Burnished Amber | `#FFFFFF` Pure White | `#17191C` Graphite | `#5C626B` Ash | `#D6DAE0` Neutral Rule | `#F3F5F8` Cool Tint |
+| `grant_cobalt_crimson` | Grant Defenses, Research Reports, STEM Engineering | `#163A70` Scientific Cobalt | `#C23B2B` Scholarly Crimson | `#FFFFFF` Pure White | `#1C222B` Slate Ink | `#576375` Cool Slate | `#D5DFEC` Ice Rule | `#EEF3F9` Soft Cobalt Tint |
 
 ### Color Functional Discipline
 - **Primary (`>= 80%` of chromatic ink)**: Slide titles, section numbers, booktabs table rules, equation brackets, bold Beamer lead-ins, baseline data series.
@@ -72,6 +73,20 @@ Every item below triggers an automatic **FAIL** in [scripts/audit_pptx_design.py
 | **Capsule / Pill Badge** | Small filled rounded or rectangular tag (`h <= 0.45 in`) around a keyword | Tracked uppercase plain-text kicker (`9 pt`) above a thin hairline |
 | **Decorative Geometry** | Floating circles, blobs, chevrons, stars, corner bars, dotted grids | Intentional open negative space |
 | **Icon / Emoji Slop** | Linear icons beside bullets/headings, or Unicode emojis (`🚀💡📊✨🔥🎯`) | Minimal geometric Beamer markers (`▸`, `–`) and crisp ordinal numerals (`01`, `02`) |
+
+---
+
+## 4. The 5-Tier Semantic Box Grammar (实心 vs. 描线 vs. 虚线 vs. 微底 vs. 无框)
+
+Open card-free typography remains the default for prose slides, but high-density **research-report flowcharts (`research_roadmap_flow`, `mechanism_architecture_flow`)** and **system architecture diagrams** require crisp rectangular containers to express hierarchy, grouping, and causal coupling. Every box inside a diagram MUST obey this strict 5-tier semantic grammar (**always sharp 90° corners, zero drop shadows, zero gradients**):
+
+| Tier | Visual Style | Exact Semantic Role | Hard Restraint Rule |
+|---|---|---|---|
+| **Tier 1 — Solid Primary (`实心主色`)** | Filled `palette.primary`, crisp bold white text | Major track header bar or top-level module anchor (e.g., `Track 01`, `Core Algorithm`) | Total solid primary fill `<= 15%` of slide area; sharp `90°` corners; zero bottom banner bar on slide footers |
+| **Tier 2 — Solid Accent (`实心强调色`)** | Filled `palette.accent`, crisp bold white text | Single converging hub, core bottleneck, or focal deliverable node | Strictly **`1–2` nodes max per slide (`<= 5%` area)**; NEVER stack two touching solid accent blocks |
+| **Tier 3 — Soft Tinted Zone (`浅微底虚线区`)** | Filled `palette.table_tint` + `0.90 pt` subtle dashed border | Downstream synthesis zone, shared subsystem boundary, or inline header sub-band | Zero drop shadow; single flat tint from locked palette only |
+| **Tier 4 — Hairline Outlined Node (`纯白细描线`)** | Pure `#FFFFFF` interior + `0.95–1.10 pt` crisp border | Standard workflow steps (**solid Primary** border) vs. feedback, auxiliary, or optional validation steps (**dashed Muted** border) | Never rounded; never colored rainbow borders; zero left-accent card stripes |
+| **Tier 5 — Open Typography (`无框开放排版`)** | Zero box; anchored only by whitespace or a `1.25 pt` top hairline | `R2` Argument-First lead bullets, diagram explanatory notes, and `R8` hairline-anchored conclusion takeaway | Replaces heavy solid dark bottom bars used in cluttered templates |
 
 ---
 

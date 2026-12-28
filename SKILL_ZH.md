@@ -1,6 +1,6 @@
 # 瑞士网格学术与咨询 PPT 制作与强约束审计 Skill（`swiss-slide-grid` 中文指南）
 
-> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`2.16.0`（抬高 R1 主标题至 0.50"・三线表显著星号小数点对齐・侧栏块/时间轴防碰撞・全内置 SIL OFL 1.1 免费字体）
+> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`3.0.0`（五级方框语义语法・研报正交流程图・AI 插画自动描边重绘・三段式叙述主线・25 版式 / 25 图表 / 18 色板）
 
 ---
 
@@ -34,6 +34,9 @@
    - **严禁 3 个以上大字 KPI 堆砌**（`R02-AI-KPI-STACK`）；**非图表页细线 `> 6` 条直接报错**（`R02-LINE-CLUTTER`），用 `C4 / C6 / C8` 整列留白通道分隔模块。
    - **严禁正文/章节页副标题（`R05-CONTENT-SUBTITLE`）**：内容页与章节页只保留唯一一行清晰主标题，不添加副标题；同时内置**孤词寡行检测（`R03-ORPHAN-LINE`）**，一旦段落尾行只孤零零掉下 1 个短英文词（如 `crowd.`）或 1–2 个汉字，自动提示删去 1 个非必要虚词（如 `the`）或精简修饰语使其干净并成均衡的 `N-1` 行。
    - **国际 16:9 投影舒适字号体系与侧边副标题规范（Duarte / WCAG 6× 视距，`R03-MIN-FONT`）**：顶标题 `28.0–32.0 pt`（`R1` 居中单行，严禁顶部副标题），**侧栏主标题 `18.0 pt` ＋ 侧边副标题（`side_blocks.subhead` / `right_subtitle` / `left_subtitle`）`12.5 pt` 强调色粗体 ＋ 侧栏正文 `15.0–15.5 pt`**，精简三线表 `15/14.5 pt`（密表 `13/12 pt`），**图表与流程图内部投影字号（图题 `14.5 pt` / 坐标轴与节点 `12.5 pt` / 刻度数标图例 `11.5 pt` / 副单位 `10.8 pt`）**，底部加粗 `Source:` 与页码 `10.5–11 pt`。
+   - **图表去 AI 味三路重绘决策树与五级方框语义语法（`v3.0.0` 核心规范）**：
+     - **三路视觉去 AI 味**：（1）实证/量化数据图 → `chart_factory.py` 300 DPI 重绘；（2）AI 腔概念流程图/系统架构图 → 使用 `research_report_synthesis` 版式搭配研报级正交流程图 `research_roadmap_flow`（课题分解/技术路线）或 `mechanism_architecture_flow`（双区机制与协同架构），执行**「`R2` 论点先行（1–2 条导读要点）→ `R3..R7` 正交主图 → `R8` 顶部细线锚定结论（严禁厚重深色底条）」**三段式叙述主线；（3）带渐变高光/彩虹杂色的 AI 插画或实验示意图 → 在 `deck.json` 中设置 **`"figure_style": "line_art"`**（或单独调用 `scripts/redraw_illustration_lineart.py`），自动剥离杂色高光并重绘为与当前色板统一的纯白底主色线稿。
+     - **五级方框语义语法（实心 vs 描线 vs 虚线 vs 微底 vs 无框）**：全图严格保持 90° 直角、零渐变与零阴影——**一级实心主色**仅用于模块抬头条（总面积 `<= 15%`）；**二级实心强调色**仅用于核心汇合中枢或关键瓶颈（全页最多 1–2 处、`<= 5%`，严禁两块实心红紧贴）；**三级微底虚线区（`table_tint`）**用于下游汇合或分组边界；**四级纯白细描线（`0.95–1.10 pt`）**用于主流程节点（实线）与辅助/反馈节点（虚线）；**五级开放无框排版**用于顶部导读、图注与底部细线结论。
    - **原图与图表忠实重绘硬规则（`Rule B-FIG`，严禁擅自魔改原图）**：旧稿重排遇到作者原有图表/流程图/因果回路图时，**严禁改变拓扑结构、严禁把直箭头改弯、严禁随意改变箭头配色语义、严禁把实心高对比徽章（如 `R1`/`B1`/`B2`）改成弱空心圈、严禁删掉作者原有的侧栏量化强调（`side_metrics`/`side_blocks`）**；高清洁净原图优先原样保留，仅在存在重叠/模糊/圆角阴影卡片时执行**忠实重绘**（对齐栅格、统一色板、去圆角/阴影/装饰条、放大可读字号）。
    - **横纵二维栅格双锁**（`R03-GRID-X-OFF` + `R03-GRID-Y-OFF`）：所有模块同时对齐 `C1–C12` 与 `R1–R8`。
    - **对齐 `abs4-management-audit ST-06`**：小数必留前导 `0`（`0.04`，`R06-LEADING-ZERO`）；**全面禁用**正文箭头（`->`/`→`，`R06-ARROW`）、正文/页眉斜线（`/`/`／`，仅留 `dY/dX`、`元/吨`、URL，`R06-SLASH`）、破折号与空格横杠（`—`/`--`/`–`/` - `，`R06-DASH`）、正文分号（仅留 APA 多文献括注，`R06-SEMICOLON`）、句中解释性冒号（`R06-PROSE-COLON`，主标题章节导语如 `Introduction:` / `引言：` 允许）及中英文 AI 套话（*赋能、抓手、闭环、深刻揭示、pivotal、delve、unlocks*、无统计支撑的*显著*）。
@@ -46,20 +49,20 @@
 
 ---
 
-## 一、23 种二维栅格版式、21 种图表与 17 套配色速查
+## 一、25 种二维栅格版式、25 种图表与 18 套配色速查
 
-### 1. 23 种版式枚举（严禁连续两页重复）
+### 1. 25 种版式枚举（严禁连续两页重复）
 - **学术叙事（12 种）**：`cover_editorial`、`section_monolith`、`thesis_asymmetric_split`、`empirical_figure_dominant`、`booktabs_table_spread`、`equation_derivation`、`two_column_contrast`、`horizontal_ledger`、`kpi_metric_lead`、`matrix_framework`、`timeline_process`、`conclusion_synthesis`
 - **项目管理原生矢量（5 种）**：`gantt_roadmap`、`wbs_hierarchy`、`cpm_network`、`raci_matrix`、`stage_gate`
-- **多图联动、架构与咨询矩阵（6 种）**：`multi_panel_charts`（`columns_2` / `columns_3` / `rail_plus_panels`）、`kpi_architecture_split`、`small_multiples_grid`、`executive_matrix_summary`（上下同轨高管矩阵）、`strategy_evidence_split`（5:6 表格＋三圆 Venn 策略论证）、`swimlane_strategy_matrix`（直立标题横向泳道＋理念路径）
+- **多图联动、架构、咨询矩阵与研报答辩（8 种）**：`multi_panel_charts`（`columns_2` / `columns_3` / `rail_plus_panels`）、`kpi_architecture_split`、`small_multiples_grid`、`executive_matrix_summary`（上下同轨高管矩阵）、`strategy_evidence_split`（5:6 表格＋三圆 Venn 策略论证）、`swimlane_strategy_matrix`（直立标题横向泳道＋理念路径）、**`research_report_synthesis`（研报/基金答辩三段式综合页）**、**`team_platform_grid`（开放栅格团队分工与科研保障平台页）**
 
-### 2. 23 种内置出版级图表枚举（[scripts/chart_factory.py](./scripts/chart_factory.py)）
+### 2. 25 种内置出版级图表枚举（[scripts/chart_factory.py](./scripts/chart_factory.py)）
 - **ABS 4* 实证计量**：`event_study`、`marginal_effects_jn`、`inverted_u`、`forest_robustness`、`bar_comparison`、`line_series`
-- **think-cell 与 PwC Strategy& 战略模型**：`waterfall_bridge`、`stacked_bar_cagr`、`clustered_diff_bar`、`marimekko`、`butterfly_tornado`、`combo_bar_line`、`line_target_band`、`donut_small_multiples`、`harvey_ball_matrix`（PwC 哈维球战略评估矩阵）
-- **商科诊断、项目管理与正交栅格系统动力学**：`area_line_combo`、`radar_multi_dim`、`bubble_matrix`、`treemap_drivers`、`evm_burndown`、`risk_matrix`、`venn_three_way`、`causal_loop_diagram`（支持 `grid_cols`/`grid_rows` 整数正交坐标锁，确保 0° 横竖直箭头与回路徽章几何正中对齐）
+- **think-cell 与战略评估模型**：`waterfall_bridge`、`stacked_bar_cagr`、`clustered_diff_bar`、`marimekko`、`butterfly_tornado`、`combo_bar_line`、`line_target_band`、`donut_small_multiples`、`harvey_ball_matrix`（哈维球战略评估矩阵）
+- **商科诊断、项目管理与正交栅格流程图**：`area_line_combo`、`radar_multi_dim`、`bubble_matrix`、`treemap_drivers`、`evm_burndown`、`risk_matrix`、`venn_three_way`、`causal_loop_diagram`（支持 `grid_cols`/`grid_rows` 整数正交坐标锁）、**`research_roadmap_flow`（研报课题分解/技术路线图）**、**`mechanism_architecture_flow`（双区机制与协同架构流程图）**
 
-### 3. 17 套 WCAG 校检配色（`palette`）与 6 套字体组合（`font_pairing`）
-- **常规学术与咨询（7 套）**：`oxford_editorial`、`crimson_consulting`、`mauve_monograph`（雾紫咨询风）、`botanical_archive`、`slate_monograph`、`burgundy_canon`、`swiss_cobalt`
+### 3. 18 套 WCAG 校检配色（`palette`）与 6 套字体组合（`font_pairing`）
+- **常规学术、咨询与基金答辩（8 套）**：`oxford_editorial`、`crimson_consulting`、`mauve_monograph`（雾紫咨询风）、`botanical_archive`、`slate_monograph`、`burgundy_canon`、`swiss_cobalt`、**`grant_cobalt_crimson`（科研深钴蓝 `#163A70` + 朱红强调 `#C23B2B` + 纯白画布）**
 - **自然建筑色卡（6 套，推荐配 `"backdrop_mode": "paper_grain"`）**：`orchard_spring`、`woodland_glaucous`、`meadow_olive`、`lotus_nocturne`、`bistre_atelier`、`alpine_violet`
 - **国际时尚同色系阶色卡（4 套，70-25-5 比例 + `chart_ramp`）**：`riviera_celadon`、`fjord_ultramarine`、`normandy_periwinkle`、`lagoon_impressionist`
 - **免费可商用开源字体组合（SIL OFL 1.1）**：中文默认 `cjk_editorial`（思源宋体 `Noto Serif CJK SC` + 思源黑体 `Noto Sans CJK SC`），或 `cjk_source_han`（`Source Han Serif SC` + `Source Han Sans SC`）；英文默认 `editorial_serif_sans`（`Source Serif 4` + `Source Sans 3`），以及 `swiss_sans`（`Inter`）、`classic_baskerville`（`Libre Baskerville` + `PT Sans`）。所有商用字体授权自负条款详见 [DISCLAIMER.md](./DISCLAIMER.md)。
@@ -68,6 +71,6 @@
 
 ## 二、参考手册与示范模板（按需查阅）
 
-- **全部 23 版式 + 23 图表标准网格定位与 16:9 可视化蓝图（唯一基准源）**：[references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) ｜ 机器可读坐标注册表：[templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json) ｜ 16:9 网格定位图生成脚本：[scripts/render_grid_blueprints.py](./scripts/render_grid_blueprints.py)（预渲染图库位于 `assets/grid_blueprints/`）
+- **全部 25 版式 + 25 图表标准网格定位与 16:9 可视化蓝图（唯一基准源）**：[references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) ｜ 机器可读坐标注册表：[templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json) ｜ 16:9 网格定位图生成脚本：[scripts/render_grid_blueprints.py](./scripts/render_grid_blueprints.py)（预渲染图库位于 `assets/grid_blueprints/`） ｜ 插画描边重绘脚本：[scripts/redraw_illustration_lineart.py](./scripts/redraw_illustration_lineart.py)
 - **标准 JSON Schema 与去 AI 化改写对照**：[templates/deck_spec_schema.json](./templates/deck_spec_schema.json)、[examples/humanizer_slide_before_after.md](./examples/humanizer_slide_before_after.md) ｜ **开源免责与学术合规声明**：[DISCLAIMER.md](./DISCLAIMER.md)
 - **详细规范文档**：[references/redesign_and_storyline_protocol.md](./references/redesign_and_storyline_protocol.md)（存量 PPT 重排版与叙事线增删协议）、[references/editorial_grid_system.md](./references/editorial_grid_system.md)、[references/layout_archetypes.md](./references/layout_archetypes.md)、[references/color_cards_and_backdrops.md](./references/color_cards_and_backdrops.md)、[references/academic_humanizer_slides.md](./references/academic_humanizer_slides.md)、[references/beamer_and_data_typography.md](./references/beamer_and_data_typography.md)、[references/pm_and_thinkcell_diagrams.md](./references/pm_and_thinkcell_diagrams.md)

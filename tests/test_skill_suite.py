@@ -40,6 +40,7 @@ import chart_factory      # noqa: E402
 import design_tokens      # noqa: E402
 import grid_engine        # noqa: E402
 import ingest_pptx_for_redesign  # noqa: E402
+import redraw_illustration_lineart  # noqa: E402
 import render_grid_blueprints  # noqa: E402
 import render_preview     # noqa: E402
 import validate_deck_spec # noqa: E402
@@ -263,8 +264,9 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             self.assertNotIn(fp.display, banned_proprietary, f"{name} uses proprietary display font {fp.display}")
             self.assertNotIn(fp.body, banned_proprietary, f"{name} uses proprietary body font {fp.body}")
 
-    def test_all_17_palettes_pass_wcag_legibility(self) -> None:
-        self.assertGreaterEqual(len(design_tokens.PALETTES), 17)
+    def test_all_18_palettes_pass_wcag_legibility(self) -> None:
+        self.assertGreaterEqual(len(design_tokens.PALETTES), 18)
+        self.assertIn("grant_cobalt_crimson", design_tokens.PALETTES)
         for name, pal in design_tokens.PALETTES.items():
             ratios = pal.check_wcag_legibility()
             self.assertGreaterEqual(ratios["primary_on_paper"], 5.5, f"{name} primary contrast too low: {ratios}")
@@ -1382,6 +1384,173 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             self.assertEqual(len(r3_runs), 2)
             self.assertEqual(r3_runs[1].text, "***")
             self.assertEqual(r3_runs[1]._r.xpath(".//a:alpha/@val"), ["0"])
+
+    def test_v3_research_report_flowcharts_team_grid_and_grant_palette(self) -> None:
+        import subprocess
+        from PIL import Image, ImageDraw
+
+        # 1. Verify balanced diagram wrapper never splits inside numbers ('14', '0.04') or strands 1-char CJK widows
+        wrapped_num = chart_factory._wrap_diagram_text("候选评估周期由 14 天缩至 1.5 天", 9.0)
+        self.assertNotIn("1\n4", wrapped_num)
+        self.assertIn("14", wrapped_num)
+        wrapped_cjk = chart_factory._wrap_diagram_text("自动化初筛与稳定性评分", 8.5)
+        self.assertEqual(len(wrapped_cjk.splitlines()), 2)
+        self.assertGreaterEqual(min(len(ln) for ln in wrapped_cjk.splitlines()), 4)
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            # Create synthetic glossy schematic for figure_style='line_art' integration test
+            src_img = td_path / "glossy_in.png"
+            im = Image.new("RGB", (1200, 750), (242, 236, 250))
+            d = ImageDraw.Draw(im)
+            d.rectangle([150, 480, 1050, 650], fill=(115, 80, 180), outline=(50, 30, 100), width=6)
+            d.ellipse([480, 160, 720, 400], fill=(220, 95, 130), outline=(60, 25, 45), width=6)
+            im.save(src_img, dpi=(300, 300))
+
+            spec = {
+                "mode": "grant_proposal",
+                "palette": "grant_cobalt_crimson",
+                "font_pairing": "cjk_editorial",
+                "slides": [
+                    {
+                        "layout": "research_report_synthesis",
+                        "title": "研究框架：多尺度计算与原位验证课题分解",
+                        "lead_bullets": [
+                            {"lead_in": "整体目标", "text": "统筹计算预测、材料制备与原型器件一致性检验。"},
+                            {"lead_in": "协同逻辑", "text": "上游双课题汇入共性表征中枢并驱动下游筛选与验证。"},
+                        ],
+                        "chart_spec": {
+                            "type": "research_roadmap_flow",
+                            "upstream_tracks": [
+                                {"header": "课题一：物理建模", "steps": ["电子结构与能带建模", "构效关联规律解析"]},
+                                {"header": "课题二：智能计算", "steps": ["代理模型与搜索算法", "高维采样效率优化"]},
+                            ],
+                            "central_hub": {"label": "共性材料表征", "sublabel": "统一数据接口", "focal": True},
+                            "downstream": {
+                                "header": "课题三：智能设计与候选筛选",
+                                "steps": ["候选结构生成", "自动化初筛评分", {"text": "输出目标体系", "focal": True}],
+                            },
+                            "right_ladder": {
+                                "header": "右侧验证与交付",
+                                "steps": [
+                                    {"title": "课题四：机理验证", "detail": "结合表征解析微观演化"},
+                                    {"title": "课题五：器件制备", "detail": "一致性测试与工艺定型", "focal": True},
+                                ],
+                                "dashed_feedback": "实测数据反演修正模型参数",
+                            },
+                        },
+                        "bottom_takeaway": "各课题通过统一数据接口与实测反演衔接，保障理论预测与器件测试协同推进。",
+                    },
+                    {
+                        "layout": "empirical_figure_dominant",
+                        "title": "实验表征：原位扫描示意自动描边重绘",
+                        "figure_path": str(src_img),
+                        "figure_style": "line_art",
+                        "alt_text": "Redrawn flat line-art schematic of experimental setup.",
+                        "right_title": "插画去 AI 味描边重绘",
+                        "right_subtitle": "Line-Art Redraw",
+                        "bullets": [
+                            {"lead_in": "去除高光", "text": "自动剥离彩色渐变背景与拟物高光，转为色板主色线稿。"},
+                            {"lead_in": "保留拓扑", "text": "多尺度轮廓提取完整保留核心几何结构关系。"},
+                        ],
+                    },
+                    {
+                        "layout": "research_report_synthesis",
+                        "title": "技术路径：机器学习驱动的逆向设计架构",
+                        "lead_bullets": [
+                            {"lead_in": "双区协同", "text": "左侧串联特征工程与不确定度评估，右侧耦合实验调控模块。"},
+                        ],
+                        "chart_spec": {
+                            "type": "mechanism_architecture_flow",
+                            "bridge_label": "置信度阈值切换",
+                            "zones": [
+                                {
+                                    "header": "核心算法",
+                                    "subhead": "数据驱动建模",
+                                    "stages": [
+                                        {"kind": "chain", "items": ["特征构建", "模型优化", "不确定度评估"], "focal_index": 2},
+                                        {"kind": "banner", "text": "低置信样本触发高精度量子复核", "focal": False},
+                                        {"kind": "parallel", "items": [
+                                            {"title": "预测精度", "detail": "验证集误差低于 0.04 eV"},
+                                            {"title": "筛选效率", "detail": "评估周期由 14 天缩至 1.5 天", "dashed": True},
+                                        ]},
+                                    ],
+                                },
+                                {
+                                    "header": "协同系统",
+                                    "subhead": "仿真与实验耦合",
+                                    "stages": [
+                                        {"kind": "parallel", "items": [
+                                            {"title": "原位表征", "detail": "采集温度与光谱序列"},
+                                            {"title": "环境调控", "detail": "修正反应腔室配比"},
+                                            {"title": "迭代更新", "detail": "回写指标更新样本", "focal": True},
+                                        ]},
+                                        {"kind": "chain", "items": ["配方输出", "小批量制备", "复测定型"]},
+                                        {"kind": "note", "text": "注：虚线框表示反馈修正模块，实线框表示主流程节点。"},
+                                    ],
+                                },
+                            ],
+                        },
+                        "bottom_takeaway": "双区并行架构兼顾模型可解释性与实验迭代效率。",
+                    },
+                    {
+                        "layout": "team_platform_grid",
+                        "title": "团队分工：课题负责人与科研保障平台",
+                        "lead_bullets": [
+                            {"lead_in": "跨学科分工", "text": "整合材料物理、计算化学与微纳器件四个方向。"},
+                        ],
+                        "members": [
+                            {"name": "王教授", "role": "项目总负责人", "affiliation": "示例大学材料学院", "focal": True, "bullets": ["统筹总体方案与进度协调。"]},
+                            {"name": "李教授", "role": "课题二负责人", "affiliation": "示例大学化学学院", "bullets": ["主导第一性原理仿真建模。"]},
+                            {"name": "何研究员", "role": "课题三负责人", "affiliation": "示例大学人工智能院", "bullets": ["负责不确定度量化算法。"]},
+                            {"name": "秦教授", "role": "课题五负责人", "affiliation": "示例大学电子工程系", "bullets": ["主导原型器件制备验证。"]},
+                        ],
+                        "platforms": [
+                            {"title": "球差透射电镜平台", "detail": "支持原子尺度晶格原位表征。"},
+                            {"title": "扫描隧道显微镜", "detail": "提供低温表面电子态测量。"},
+                            {"title": "高性能计算集群", "detail": "配备 256 节点并行算力。"},
+                            {"title": "微纳器件测试室", "detail": "具备低温电输运测试条件。"},
+                        ],
+                    },
+                ],
+            }
+            spec_p = td_path / "v3_spec.json"
+            spec_p.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            out_pptx = td_path / "v3_ok.pptx"
+            res = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(spec_p), "-o", str(out_pptx)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res.stdout)
+            self.assertTrue(out_pptx.exists())
+
+    def test_redraw_illustration_lineart_light_and_dark_backgrounds(self) -> None:
+        import numpy as np
+        from PIL import Image, ImageDraw
+
+        vs = design_tokens.get_visual_system("grant_cobalt_crimson", "cjk_editorial")
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            for tag, bg_rgb, fg_rgb in (
+                ("light_bg", (245, 240, 252), (160, 40, 120)),
+                ("dark_bg", (20, 24, 48), (240, 185, 85)),
+            ):
+                in_p = td_path / f"{tag}.png"
+                out_p = td_path / f"{tag}_lineart.png"
+                im = Image.new("RGB", (600, 400), bg_rgb)
+                dr = ImageDraw.Draw(im)
+                dr.rectangle([120, 100, 480, 300], fill=fg_rgb, outline=(255, 255, 255) if tag == "dark_bg" else (30, 30, 60), width=6)
+                im.save(in_p)
+
+                redraw_illustration_lineart.redraw_illustration_as_lineart(in_p, out_p, vs)
+                self.assertTrue(out_p.exists())
+                arr = np.asarray(Image.open(out_p).convert("RGB"))
+                # Border pixels MUST remain pure #FFFFFF paper for BOTH light-bg and dark-bg sources!
+                self.assertGreaterEqual(float(arr[2, 2].mean()), 250.0, f"{tag} border was not pure paper!")
+                # Crisp dark Primary ink contours must exist along the subject edge (x=120, y=200)
+                edge_patch = arr[180:220, 114:128]
+                self.assertLess(float(edge_patch.min()), 90.0, f"{tag} missing dark Primary contour ink!")
 
     @staticmethod
     def grid_ref_r1() -> float:

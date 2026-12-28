@@ -1,5 +1,5 @@
 {
-  "$schema_version": "2.16.0",
+  "$schema_version": "3.0.0",
   "visual_blueprint_assets": [
     "assets/grid_blueprints/blueprint_slide_grid_spec.png",
     "assets/grid_blueprints/blueprint_page_geometry.png",
@@ -52,7 +52,14 @@
     "export_dpi": 300,
     "min_audited_dpi": 110
   },
-  "description": "Canonical machine-readable 12x8 Swiss Grid Blueprint Registry specifying exact slide coordinates, typography, spacing, and standard chart drafting methods for ALL 23 layout archetypes and ALL 23 chart/diagram types in swiss-slide-grid.",
+  "five_tier_box_grammar": {
+    "tier_1_solid_primary": "Major section/track header bar (sharp 90-degree corners, zero shadow, <=15% total slide area)",
+    "tier_2_solid_accent": "Focal converging hub or core bottleneck callout (max 1-2 per slide, <=5% total slide area)",
+    "tier_3_soft_tinted": "Grouping or synthesis zone (palette.table_tint + subtle 0.9pt dashed border, zero heavy shadows)",
+    "tier_4_hairline_outlined": "Pure white interior step node (0.9-1.1pt solid primary border for core steps, dashed muted border for feedback/auxiliary steps)",
+    "tier_5_open_typography": "Argument-first lead bullets, synthesis notes, and hairline-anchored conclusion takeaways (zero enclosing boxes)"
+  },
+  "description": "Canonical machine-readable 12x8 Swiss Grid Blueprint Registry specifying exact slide coordinates, typography, spacing, 5-tier semantic box grammar, and standard chart drafting methods for ALL 25 layout archetypes and ALL 25 chart/diagram types in swiss-slide-grid.",
   "canvas_and_grid": {
     "aspect_ratio": "16:9",
     "slide_width_in": 13.3333,
@@ -68,7 +75,7 @@
     "col_width_in": 0.8167,
     "col_gutter_in": 0.2,
     "split_two_gutter_gap_in": 0.4,
-    "row_height_in": 0.6188,
+    "row_height_in": 0.6563,
     "row_gutter_in": 0.15,
     "baseline_pt": 8.0,
     "col_rails_in": {
@@ -347,6 +354,26 @@
         "breathing_channel": {"cols": "C8", "rows": "R2..R8"},
         "right_strategy_rail": {"cols": "C9..C12", "rows": "Top Header R2 (13.2pt) + Bullets R3..R4 (10.8pt); Bottom Header R5 (12.4pt) + Bullets R6..R8 (10.6pt)"}
       }
+    },
+    "research_report_synthesis": {
+      "category": "research_report_and_grant_defense",
+      "use_case": "Argument-First research-report or grant defense slide: concise R2 synthesis lead bullets -> full-width R3..R7 orthogonal flowchart / line-art exhibit / dual panels -> hairline-anchored R8 conclusion takeaway",
+      "slots": {
+        "slide_title": {"cols": "C1..C12", "rows": "R1 (vertically centered)", "font_pt": "26.0-29.0"},
+        "lead_bullets_optional": {"cols": "C1..C12", "rows": "R2 (1-2 synthesis Beamer bullets)", "font_pt": "13.8 (min 11.5)"},
+        "visual_body": {"cols": "C1..C12 full-width OR dual C1..C6 | C7..C12 panels", "rows": "R3..R7 (or R2.5..R7 / R3..R8)", "note": "Hosts research_roadmap_flow, mechanism_architecture_flow, or figure_style='line_art' illustration"},
+        "bottom_takeaway_optional": {"cols": "C1..C12", "rows": "R8 (1.25pt top hairline + bold primary sentence; ZERO heavy solid dark banner)", "font_pt": 13.5}
+      }
+    },
+    "team_platform_grid": {
+      "category": "research_report_and_grant_defense",
+      "use_case": "Open Swiss 3-4 column investigator/team profile grid paired with bottom hairline-anchored laboratory/facility support strip (zero rounded cards or dark pill badges)",
+      "slots": {
+        "slide_title": {"cols": "C1..C12", "rows": "R1 (vertically centered)", "font_pt": "26.0-29.0"},
+        "lead_bullets_optional": {"cols": "C1..C12", "rows": "R2 (1-2 synthesis Beamer bullets)", "font_pt": "13.6 (min 11.5)"},
+        "member_columns": {"cols": "3x4 cols (C1..C4 | C5..C8 | C9..C12) OR 4x3 cols across C1..C12", "rows": "R3..R6 (top 1.5pt accent focal / 0.9pt primary hairline, optional portrait, Name 14.5-16pt, Role 11.5pt Accent, Bullets 11.5-12.5pt)"},
+        "platform_strip_or_takeaway": {"cols": "C1..C12 (1-4 equal facility columns OR bottom conclusion sentence)", "rows": "R7..R8 (1.1pt top primary hairline, zero heavy dark bar)", "font_pt": "12.2 / 10.8"}
+      }
     }
   },
   "charts": {
@@ -510,6 +537,20 @@
       "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 (7.73 x 4.92 in)",
       "drafting_method": "Full-bleed axes [0,0,1,1] in 10.0x6.2 space with MANDATORY integer orthogonal grid coordinates (grid_cols, grid_rows, node col/row/end_at_col_center): guarantees identical width per column, identical height per row, 0.00-degree vertical and horizontal straight arrows (rad=0.0 default), uniform primary arrows (only '-' sign and R1 badge use accent), 0-radius 1.15pt flat wireframe frames (zero rounded corners/accent stripes/card tint/shadows), aspect-compensated mathematically exact solid circles for loop badges centered via between_cols/between_rows/align_col/align_row, and perpendicular '||' delay marks.",
       "required_keys": ["nodes", "edges", "loops"]
+    },
+    "research_roadmap_flow": {
+      "family": "research_report_flowcharts",
+      "host_layout": "research_report_synthesis (full-width C1..C12 x R3..R7)",
+      "target_grid_box": "C1..C12 x R3..R7 (12.00 x 3.88 in)",
+      "drafting_method": "5-Tier Semantic Box Grammar brokerage/grant technical roadmap in 12.0x6.4 axes: Tier 1 solid primary upstream track headers, Tier 4 hairline-outlined white step chains, Tier 2 solid accent central converging hub (<=5% area), Tier 3 soft-tinted dashed downstream synthesis band with orthogonal horizontal flow, and optional right-hand vertical verification ladder with dashed feedback loop. Zero rounded corners, zero gradients, zero shadows.",
+      "required_keys": ["upstream_tracks"]
+    },
+    "mechanism_architecture_flow": {
+      "family": "research_report_flowcharts",
+      "host_layout": "research_report_synthesis (full-width C1..C12 x R3..R7)",
+      "target_grid_box": "C1..C12 x R3..R7 (12.00 x 3.88 in)",
+      "drafting_method": "Dual-zone research-report mechanism / system architecture flowchart in 12.0x6.4 axes: two structured side-by-side zones separated by an optional accent bridge arrow. Each zone pairs a Tier 1 solid primary header (+ optional tinted inline subhead) with Tier 4 horizontal step chains ('chain'), parallel outlined/dashed module grids ('parallel'), <=1 Tier 2 accent highlight banner ('banner'), and Tier 5 open typography notes ('note'). Zero rounded corners, zero gradients, zero shadows.",
+      "required_keys": ["zones"]
     }
   }
 }

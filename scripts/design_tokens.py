@@ -179,6 +179,21 @@ PALETTES: Dict[str, Palette] = {
         dark_ink="#F8F5F5",
         dark_accent="#D97B82",
     ),
+    # --- Research-Report & National Grant Defense Palette (Fresh Scientific Cobalt + Crimson Highlight on Pure White) ---
+    "grant_cobalt_crimson": Palette(
+        name="grant_cobalt_crimson",
+        primary="#163A70",       # Crisp Scientific Cobalt (contrast ~11.1:1 AAA on white)
+        accent="#C23B2B",        # Scholarly Vermilion-Crimson Focal Highlight (~5.3:1 AA+ on white)
+        paper="#FFFFFF",         # Pure White Default Canvas
+        ink="#1C222B",           # Deep Slate Ink
+        muted="#576375",         # Cool Technical Slate (~6.1:1 AA on white)
+        hairline="#D5DFEC",      # Crisp Ice-Slate Hairline
+        table_tint="#EEF3F9",    # Subtle Research-Report Grouping / Focal Row Tint
+        dark_canvas="#122E59",   # Deep Cobalt Cover Canvas
+        dark_ink="#F7FAFE",      # Crisp White-Blue Ink on dark canvas
+        dark_accent="#F28A7E",   # Soft Coral Accent on dark canvas
+        chart_ramp=("#163A70", "#2B5B9E", "#5A83BD", "#8FAFD8", "#C5D7EC", "#EEF3F9"),
+    ),
     # --- Curated Nature & Architectural Color Cards (Require Matched Paper / Dark Cover Backdrops) ---
     "orchard_spring": Palette(
         name="orchard_spring",

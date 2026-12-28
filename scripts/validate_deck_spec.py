@@ -63,6 +63,8 @@ VALID_LAYOUTS: Set[str] = {
     "executive_matrix_summary",
     "strategy_evidence_split",
     "swimlane_strategy_matrix",
+    "research_report_synthesis",
+    "team_platform_grid",
 }
 
 VALID_CHART_TYPES: Set[str] = {
@@ -89,6 +91,8 @@ VALID_CHART_TYPES: Set[str] = {
     "venn_three_way",
     "causal_loop_diagram",
     "harvey_ball_matrix",
+    "research_roadmap_flow",
+    "mechanism_architecture_flow",
 }
 
 ALLOWED_TOP_KEYS: Set[str] = {
@@ -137,9 +141,14 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "side_blocks",
     "figure_path",
     "side_figure_path",
+    "figure_style",
     "image_placeholder",
     "figure_caption",
     "alt_text",
+    "lead_bullets",
+    "bottom_takeaway",
+    "members",
+    "platforms",
     "progressive_reveal",
     "dim_after_reveal",
     "chart_spec",
@@ -212,7 +221,7 @@ LAYOUT_REQUIRED_ANY: Dict[str, List[Tuple[str, ...]]] = {
     "cover_editorial": [("title",)],
     "section_monolith": [("title",)],
     "thesis_asymmetric_split": [("title",), ("bullets",)],
-    "empirical_figure_dominant": [("title",), ("chart_spec", "figure_path")],
+    "empirical_figure_dominant": [("title",), ("chart_spec", "figure_path", "image_placeholder")],
     "booktabs_table_spread": [("title",), ("table",)],
     "equation_derivation": [("title",), ("equation_latex", "equation_text")],
     "two_column_contrast": [("title",), ("left_bullets",), ("right_bullets",)],
@@ -228,6 +237,8 @@ LAYOUT_REQUIRED_ANY: Dict[str, List[Tuple[str, ...]]] = {
     "stage_gate": [("title",), ("stages",)],
     "multi_panel_charts": [("title",), ("panels",)],
     "kpi_architecture_split": [("title",), ("layers",)],
+    "research_report_synthesis": [("title",), ("chart_spec", "figure_path", "panels", "image_placeholder")],
+    "team_platform_grid": [("title",), ("members",)],
     "small_multiples_grid": [("title",), ("panels",)],
     "executive_matrix_summary": [("title",), ("top_columns",), ("pillars",)],
     "strategy_evidence_split": [("title",), ("left_top_table", "left_bottom_table", "right_top_table")],

@@ -858,6 +858,7 @@ def audit_deck_spec(deck: Dict[str, Any], mode_override: str | None = None) -> T
         # Beamer bullet slots
         for bkey in (
             "bullets",
+            "lead_bullets",
             "left_bullets",
             "right_bullets",
             "left_bottom_bullets",
@@ -868,6 +869,37 @@ def audit_deck_spec(deck: Dict[str, Any], mode_override: str | None = None) -> T
             "scope_bullets",
         ):
             check_bullets_field(slide.get(bkey), f"{sloc}.{bkey}")
+
+        # Hairline-anchored conclusion takeaway sentence (research_report_synthesis / team_platform_grid)
+        if isinstance(slide.get("bottom_takeaway"), str) and slide["bottom_takeaway"].strip():
+            bt = slide["bottom_takeaway"].strip()
+            report.findings.extend(scan_humanizer_tells(bt, f"{sloc}.bottom_takeaway", mode=mode, is_bullet=True))
+            if not re.search(r"[.。?？!]$", bt):
+                report.findings.append(
+                    TextFinding(
+                        severity="ERROR",
+                        code="R06-BEAMER-PUNCT",
+                        location=f"{sloc}.bottom_takeaway",
+                        message="Conclusion takeaway sentence must end with terminal punctuation ('.' or '。').",
+                        excerpt=bt[:120],
+                    )
+                )
+
+        # Open team & research platform grid fields (team_platform_grid)
+        for m_idx, mem in enumerate(slide.get("members") or [], start=1):
+            mloc = f"{sloc}.members[{m_idx}]"
+            check_phrase_field(mem.get("name"), f"{mloc}.name")
+            check_phrase_field(mem.get("role"), f"{mloc}.role")
+            check_phrase_field(mem.get("affiliation"), f"{mloc}.affiliation")
+            if mem.get("bullets"):
+                check_bullets_field(mem["bullets"], f"{mloc}.bullets")
+        for p_idx, plat in enumerate(slide.get("platforms") or [], start=1):
+            ploc = f"{sloc}.platforms[{p_idx}]"
+            check_phrase_field(plat.get("title"), f"{ploc}.title")
+            if plat.get("detail"):
+                report.findings.extend(
+                    scan_humanizer_tells(str(plat["detail"]), f"{ploc}.detail", mode=mode, is_bullet=False)
+                )
 
         # Horizontal ledger rows
         for r_idx, row in enumerate(slide.get("rows") or [], start=1):

@@ -1,9 +1,9 @@
 # `swiss-slide-grid`（瑞士 12×8 网格学术与咨询 PPT 开源技能包）
 
-**Swiss 12×8 二维编辑网格 · 23 版式 + 23 出版级图表 · 六层学术去 AI 化 · 五道硬约束闸门（中英双语）**
+**Swiss 12×8 二维编辑网格 · 25 版式 + 25 出版级图表与研报流程图 · 插画描边去 AI 味 · 六层学术去 AI 化 · 五道硬约束闸门（中英双语）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.16.0-B83A2D.svg)](./SKILL_ZH.md)
+[![Version](https://img.shields.io/badge/Version-3.0.0-B83A2D.svg)](./SKILL_ZH.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **English README**: [README.md](./README.md) ｜ **中文执行手册**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **English Entry**: [SKILL.md](./SKILL.md) ｜ **AI 贡献与问题解决记录**: [AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **完整双语法律免责声明**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -40,7 +40,7 @@ Swiss Slide Grid 更适合把现成的大纲、文稿或旧 PPT 排成可投影�
 
 ## 16:9 Swiss 12×8 网格可视化页面定位蓝图
 
-全套 23 种版式均直接锁定在 16:9 纯白画布（`#FFFFFF`）的 `12 列 × 8 行` 坐标网格上，精确规定 `R1` 居中大标题（`28.0–32.0 pt`）、**`R2.5`（`R2` 50% 中线，`1.91"`）内容起排线**、**`C8`–`C9` 之间 `2g = 0.40"` 双间隔通道**、侧栏主副标题（`18.0 pt` / `12.5 pt`）、左下加粗 **`Source:`**/**`Note.`** 与右下页码位置。
+全套 25 种版式均直接锁定在 16:9 纯白画布（`#FFFFFF`）的 `12 列 × 8 行` 坐标网格上，精确规定 `R1` 居中大标题（`28.0–32.0 pt`，起排 `0.50"`）、**`R2.5`（`R2` 50% 中线，`1.63"`）内容起排线**、**`C8`–`C9` 之间 `2g = 0.40"` 双间隔通道**、侧栏主副标题（`18.0 pt` / `12.5 pt`）、左下加粗 **`Source:`**/**`Note.`** 与右下页码位置。
 
 ### 指南 01 — 16:9 幻灯片 12×8 网格定位、黄金分割与侧边副标题字号规范
 ![16:9 Slide Grid Layout And Side-Rail Typography Specification](./assets/grid_blueprints/blueprint_slide_grid_spec.png)
@@ -51,13 +51,13 @@ Swiss Slide Grid 更适合把现成的大纲、文稿或旧 PPT 排成可投影�
 ### 指南 03 — 图表与流程图几何作图规范（先画辅助圆与正交轴，再找交点与端口）
 ![Chart And Diagram Geometric Drafting Guide](./assets/grid_blueprints/blueprint_chart_geometry.png)
 
-- **全套 23 种版式 16:9 网格图谱与主力页蓝图（另附 6 张高清图）**：
+- **全套 25 种版式 16:9 网格图谱与主力页蓝图（另附 6 张高清图）**：
   - [主力分栏详图（`empirical_figure_dominant`）](./assets/grid_blueprints/blueprint_hero_figure_split.png) · [三线表＋右侧双指标详图（`booktabs_table_spread`）](./assets/grid_blueprints/blueprint_hero_table_metrics.png)
   - [Sheet 1 / 4 — 学术核心叙事版式（01–06）](./assets/grid_blueprints/blueprint_sheet_01_academic_core.png)
   - [Sheet 2 / 4 — 学术对比、台账、指标、象限、时间轴与收尾（07–12）](./assets/grid_blueprints/blueprint_sheet_02_academic_analytical.png)
   - [Sheet 3 / 4 — 项目管理原生矢量（13–17）＋ 12×8 网格常量速查卡](./assets/grid_blueprints/blueprint_sheet_03_pm_vectors.png)
-  - [Sheet 4 / 4 — 多图联动、分层架构与咨询战略矩阵（18–23）](./assets/grid_blueprints/blueprint_sheet_04_multipanel_consulting.png)
-- **全部 23 版式 + 23 图表坐标与制图法总规范**：[references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) ｜ **机器可读 JSON 注册表**：[templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json)
+  - [Sheet 4 / 4 — 多图联动、战略矩阵与研报答辩版式（18–25）](./assets/grid_blueprints/blueprint_sheet_04_multipanel_consulting.png)
+- **全部 25 版式 + 25 图表坐标与制图法总规范**：[references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) ｜ **机器可读 JSON 注册表**：[templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json)
 
 ---
 
@@ -68,8 +68,8 @@ Swiss Slide Grid 更适合把现成的大纲、文稿或旧 PPT 排成可投影�
 | **01｜开放式排版与纯净页脚** | 默认纯白 `#FFFFFF` 底色；全面禁用圆角矩形、侧边色条卡片、重复网格卡片、顶部页眉/运行页脚（**仅保留左下加粗前缀 `Source:`/`Note.` 与右下页码**，`R01-HEADER-CHROME`）以及任何形状、连线、图片或 Office 主题层阴影（自动清空 `ppt/theme/theme*.xml`，`R01-SHADOW` + `R01-THEME-SHADOW`）。 | `build_academic_deck.py` + `audit_pptx_design.py` |
 | **02｜零 AI Slop、零标题横线、零指标堆砌** | 禁用渐变、发光、玻璃拟态、装饰几何、胶囊标签、Emoji、线性图标泛滥、**标题下方横线（`R02-TITLE-UNDERLINE`）**、**3 个以上大字 KPI 堆砌（`R02-AI-KPI-STACK`）**及非图表页 `> 6` 条细线牢笼（`R02-LINE-CLUTTER`）。 | `validate_deck_spec.py` + `audit_pptx_design.py` |
 | **03｜横纵二维栅格、高清防拉糊与孤词防溢出** | 严格锁定 `C1..C12` × `R1..R8` 二维坐标；`R1` 垂直居中单行大标题（`28.0–32.0 pt`）、`R2.5` 起排、`C8`–`C9` 间留出 `2g = 0.40"` 呼吸通道，侧栏支持 `18.0 pt` 主标题＋`12.5 pt` 强调色副标题＋`15.0 pt` 正文；遵循投影舒适字号（`R03-MIN-FONT`）、左右包络齐平（`R03-ENVELOPE-DRIFT`）、**图片防放大失真核检（`R03-IMAGE-UPSCALE >= 110 DPI`）**、**尾行单孤词并合检出（`R03-ORPHAN-LINE`）**与数学文本溢出检测（`R03-TEXT-OVERFLOW`）。 | `grid_engine.py` + `audit_pptx_design.py` |
-| **04｜克制 WCAG 色板、数字无障碍与认知节奏** | 严格遵循单一主色 + 单一强调色 + 中性色且字体家族 `<= 2` 种（**17 套 WCAG 色板 + 6 套中英字配**）；吸收 UCSD / Mayer (2009) / Kosslyn (2007) 认知多媒体原则，全图自动写入 OOXML 读屏 **Alt Text（`R04-ALT-TEXT`）**，并支持可选 **`progressive_reveal`（点击逐条显现）** + **`dim_after_reveal`（已讲自动变灰）** 原生 `<p:timing>` 节奏控制。 | `design_tokens.py` + `build_academic_deck.py` |
-| **05｜23 种独立版式与 23 种出版级图表** | 禁止正文与章节页添加副标题（`R05-CONTENT-SUBTITLE`，仅封面允许），禁止连续两页版式重复（`R05-CONSECUTIVE-DUP`）。覆盖 12 种学术版式、5 种原生矢量项目管理版式（甘特图/WBS/CPM/RACI/阶段门控）、6 种多图与咨询矩阵版式，以及 **23 种内置 Matplotlib 图表**（ABS 4* 实证计量、think-cell 桥图/柱图、三圆 Venn、正交栅格因果回路图 `causal_loop_diagram`、哈维球评估矩阵 `harvey_ball_matrix`）。 | `build_academic_deck.py` + `chart_factory.py` |
+| **04｜克制 WCAG 色板、数字无障碍与认知节奏** | 严格遵循单一主色 + 单一强调色 + 中性色且字体家族 `<= 2` 种（**18 套 WCAG 色板（含科研深钴蓝 `grant_cobalt_crimson`）+ 6 套 SIL OFL 1.1 免费中英字配**）；吸收认知多媒体原则，全图自动写入 OOXML 读屏 **Alt Text（`R04-ALT-TEXT`）**，并支持可选 **`progressive_reveal`（点击逐条显现）** + **`dim_after_reveal`（已讲自动变灰）** 原生 `<p:timing>` 节奏控制。 | `design_tokens.py` + `build_academic_deck.py` |
+| **05｜25 种独立版式、25 种图表与五级方框语义语法** | 禁止正文与章节页添加副标题（`R05-CONTENT-SUBTITLE`，仅封面允许），禁止连续两页版式重复（`R05-CONSECUTIVE-DUP`）。覆盖 12 种学术版式、5 种原生矢量项目管理版式、6 种多图与咨询矩阵版式、**2 种研报与基金答辩综合版式（`research_report_synthesis` 三段式论点先行页、`team_platform_grid` 开放团队平台页）**、**25 种内置出版级图表与研报正交流程图（`research_roadmap_flow`、`mechanism_architecture_flow`，严格遵循五级方框语义语法：一级实心主色抬头、二级实心强调中枢 `<=5%`、三级微底虚线区、四级白底实/虚描线节点、五级无框开放文字）**，以及 **`figure_style: "line_art"` 插画自动描边重绘引擎**。 | `build_academic_deck.py` + `chart_factory.py` + `redraw_illustration_lineart.py` |
 | **06｜去 AI 化中性学术语体与洁净标点** | 内置中英双语六层学术去 AI 化审查（支持 `paper_seminar` 与 `grant_proposal` 模式）；提倡直白中性的学术标题并硬拦截商业/工程隐喻（`R06-METAPHOR`）；强制二元文本格式（英文词组每个首字母大写＋原生 OOXML LaTeX Beamer 悬挂缩进长句）、小数前导 `0`（`0.04`）及零符号 `ST-06` 规范（禁用箭头、正文斜线、破折号、正文分号与句中冒号）。 | `audit_slide_text.py` + `run_strict_pipeline.py` |
 
 ---
@@ -110,10 +110,14 @@ python3 scripts/run_strict_pipeline.py path/to/deck.json \
 python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
   --out-dir /tmp/redesign_audit --mode paper_seminar
 
+# 可选：将高光渐变 AI 插画自动描边重绘为色板一致的瑞士扁平线稿
+python3 scripts/redraw_illustration_lineart.py glossy_input.png \
+  -o redrawn_lineart.png --palette grant_cobalt_crimson
+
 # 重新渲染全部 9 张 16:9 幻灯片网格与几何排版指南图
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
-# 静态完整性校验与 24 项端到端自动化测试
+# 静态完整性校验与 26 项端到端自动化测试
 python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ```
 
@@ -133,13 +137,13 @@ swiss-slide-grid/
 ├── assets/grid_blueprints/                # 9 张预渲染 16:9 幻灯片网格与几何排版指南图
 ├── templates/
 │   ├── deck_spec_schema.json              # deck.json 声明式字段白名单 Schema
-│   └── grid_blueprint_registry.json       # 全部 23 版式 + 23 图表机器可读坐标注册表
-├── references/                            # 9 份按需加载设计规范、去 AI 化与重排协议
+│   └── grid_blueprint_registry.json       # 全部 25 版式 + 25 图表机器可读坐标注册表
+├── references/                            # 9 份按需加载设计规范、五级方框语法、去 AI 化与重排协议
 ├── examples/
 │   └── humanizer_slide_before_after.md    # 学术幻灯片去 AI 腔前后改写对照参考
-├── scripts/                               # 13 个本地 Python 构建、制图、审计与预览脚本
+├── scripts/                               # 14 个本地 Python 构建、制图、线稿重绘、审计与预览脚本
 └── tests/
-    └── test_skill_suite.py                # 24 项端到端与对抗性反 AI Slop 自动化测试
+    └── test_skill_suite.py                # 26 项端到端与对抗性反 AI Slop 自动化测试
 ```
 
 ---

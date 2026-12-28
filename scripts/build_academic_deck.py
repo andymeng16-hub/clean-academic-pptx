@@ -35,6 +35,7 @@ from backdrop_factory import generate_archival_paper_backdrop, prepare_asymmetri
 from chart_factory import render_chart_from_spec, render_equation_png
 from design_tokens import TYPE_SCALE, VisualSystem, get_visual_system, hex_to_rgb
 from grid_engine import EditorialGrid, Rect, inches_to_emu
+from redraw_illustration_lineart import redraw_illustration_as_lineart
 
 
 def _rgb(hex_color: str) -> RGBColor:
@@ -464,6 +465,10 @@ class EditorialDeckBuilder:
             if not p.is_absolute():
                 p = (self.base_dir / p).resolve()
             if p.exists():
+                if str(data.get("figure_style") or "").lower() == "line_art":
+                    self._asset_counter += 1
+                    la_png = self._tmp_dir / f"lineart_side_{self._asset_counter:02d}.png"
+                    p = redraw_illustration_as_lineart(p, la_png, self.vs)
                 pic = slide.shapes.add_picture(
                     str(p),
                     Inches(rect.left),
@@ -1228,6 +1233,10 @@ class EditorialDeckBuilder:
             if not p.is_absolute():
                 p = (self.base_dir / p).resolve()
             if p.exists():
+                if str(slide_data.get("figure_style") or "").lower() == "line_art":
+                    self._asset_counter += 1
+                    la_png = self._tmp_dir / f"lineart_{self._asset_counter:02d}.png"
+                    return redraw_illustration_as_lineart(p, la_png, self.vs)
                 return p
         if slide_data.get("chart_spec"):
             self._asset_counter += 1
@@ -1659,7 +1668,7 @@ class EditorialDeckBuilder:
                         "font_size": TYPE_SCALE["side_heading"],
                         "bold": True,
                         "color_hex": self.vs.palette.primary,
-                        "space_after": 2.0 if data.get("right_subtitle") else 0.0,
+                        "space_after": 5.0 if data.get("right_subtitle") else 0.0,
                         "line_spacing": 1.06,
                     }
                 )
@@ -3718,6 +3727,257 @@ class EditorialDeckBuilder:
                 top_pad_in=0.06,
             )
 
+    # =========================================================================
+    # RESEARCH-REPORT & GRANT DEFENSE SYNTHESIS ARCHETYPES (24-25)
+    # =========================================================================
+
+    def _render_research_report_synthesis(self, slide, data: Dict[str, Any]) -> None:
+        """
+        Archetype 24: Argument-First Research-Report / Grant Defense Synthesis Slide:
+        - R1 (0.50 in): Commanding neutral display title (centered)
+        - R2: Optional 1-2 concise synthesis lead bullets establishing the core argument BEFORE the visual
+        - R3..R7 (or R2.5..R7 / R3..R8): Full-width research-report flowchart (`research_roadmap_flow`,
+          `mechanism_architecture_flow`), line-art redrawn illustration (`figure_style='line_art'`),
+          or paired dual visual panels (`panels`)
+        - R8: Optional hairline-anchored bottom conclusion sentence (ZERO heavy solid dark bottom banner!)
+        """
+        t_rows, content_top_y = self._place_content_title(slide, data["title"], col_span=12, max_pt=29.0)
+        lead_bullets = list(data.get("lead_bullets") or data.get("bullets") or [])[:2]
+        bottom_take = str(data.get("bottom_takeaway") or "").strip()
+
+        if lead_bullets and t_rows == 1:
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(1, 12, 2, 1),
+                lead_bullets,
+                font_size=13.8,
+                sub_font_size=12.5,
+                space_after_pt=3.5,
+                line_spacing=1.16,
+                min_font_size=11.5,
+            )
+            fig_top = self.grid.row_top(3)
+        else:
+            fig_top = content_top_y
+
+        fig_bot = self.grid.row_bottom(7) if bottom_take else self.grid.row_bottom(8)
+        fig_h = max(1.8, fig_bot - fig_top)
+
+        panels = list(data.get("panels") or [])[:2]
+        if panels:
+            spans = [(1, 6), (7, 6)] if len(panels) == 2 else [(1, 12)]
+            for idx_p, (panel, (cs, sp)) in enumerate(zip(panels, spans)):
+                p_rect = Rect(self.grid.col_left(cs), fig_top, self.grid.span_width(sp), fig_h, label=f"rr_panel_{idx_p}")
+                p_path = self._resolve_figure(panel, p_rect)
+                if p_path is not None:
+                    pic = slide.shapes.add_picture(str(p_path), Inches(p_rect.left), Inches(p_rect.top), width=Inches(p_rect.width), height=Inches(p_rect.height))
+                    _disable_shadow(pic)
+                    _set_picture_alt_text(pic, _infer_figure_alt_text(panel, data.get("title", "")))
+                elif panel.get("image_placeholder"):
+                    self._add_image_placeholder(slide, p_rect, panel["image_placeholder"], f"C{cs} To C{cs + sp - 1}")
+        else:
+            hero_rect = Rect(self.grid.col_left(1), fig_top, self.grid.span_width(12), fig_h, label="rr_hero")
+            fig_path = self._resolve_figure(data, hero_rect)
+            if fig_path is not None:
+                pic = slide.shapes.add_picture(str(fig_path), Inches(hero_rect.left), Inches(hero_rect.top), width=Inches(hero_rect.width), height=Inches(hero_rect.height))
+                _disable_shadow(pic)
+                _set_picture_alt_text(pic, _infer_figure_alt_text(data))
+            elif data.get("image_placeholder"):
+                self._add_image_placeholder(slide, hero_rect, data["image_placeholder"], "C1 To C12, R3 To R7")
+
+        if bottom_take:
+            b_rect = self.grid.cell(1, 12, 8, 1)
+            self._add_hairline(slide, b_rect.left, b_rect.top, b_rect.right, b_rect.top, 1.25, self.vs.palette.primary)
+            self._add_textbox(
+                slide,
+                b_rect,
+                bottom_take,
+                font_family=self.vs.fonts.body,
+                font_size=13.5,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                valign=MSO_ANCHOR.MIDDLE,
+                margin_top_in=0.06,
+            )
+
+    def _render_team_platform_grid(self, slide, data: Dict[str, Any]) -> None:
+        """
+        Archetype 25: Open Swiss Team & Research Platform Slide (Grant / Project Defense):
+        - R1: Commanding neutral title
+        - R2: Optional 1-2 concise synthesis lead bullets
+        - R3..R6: 3 or 4 equal-column open member profiles (top hairline + optional portrait/placeholder
+          + Primary Name + Accent Role + concise track record; ZERO rounded cards or dark pill badges!)
+        - R7..R8: Optional hairline-anchored research platform/facility strip OR bottom conclusion line
+        """
+        t_rows, _ = self._place_content_title(slide, data["title"], col_span=12, max_pt=29.0)
+        lead_bullets = list(data.get("lead_bullets") or data.get("bullets") or [])[:2]
+        members: List[Dict[str, Any]] = list(data.get("members") or [])[:4]
+        platforms: List[Dict[str, Any]] = list(data.get("platforms") or [])[:4]
+        bottom_take = str(data.get("bottom_takeaway") or "").strip()
+
+        if lead_bullets and t_rows == 1:
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(1, 12, 2, 1),
+                lead_bullets,
+                font_size=13.6,
+                space_after_pt=3.0,
+                line_spacing=1.15,
+                min_font_size=11.5,
+            )
+            mem_r_start = 3
+        else:
+            mem_r_start = 2 if t_rows == 1 else 3
+
+        has_plat = bool(platforms)
+        mem_r_end = 6 if has_plat else (7 if bottom_take else 8)
+        mem_r_span = max(2, mem_r_end - mem_r_start + 1)
+
+        n_m = max(1, len(members))
+        col_spans = {1: [(1, 12)], 2: [(1, 6), (7, 6)], 3: [(1, 4), (5, 4), (9, 4)], 4: [(1, 3), (4, 3), (7, 3), (10, 3)]}[n_m]
+
+        for idx, (m, (cs, sp)) in enumerate(zip(members, col_spans)):
+            m_rect = self.grid.cell(cs, sp, mem_r_start, mem_r_span)
+            is_f = bool(m.get("focal", idx == 0))
+            top_col = self.vs.palette.accent if is_f else self.vs.palette.primary
+            self._add_hairline(slide, m_rect.left, m_rect.top, m_rect.right, m_rect.top, 1.5 if is_f else 0.9, top_col)
+
+            text_r_start = mem_r_start
+            if m.get("photo_path"):
+                pp = Path(m["photo_path"])
+                if not pp.is_absolute():
+                    pp = (self.base_dir / pp).resolve()
+                if pp.exists():
+                    p_box = self.grid.cell(cs, sp, mem_r_start, 2)
+                    pic = slide.shapes.add_picture(str(pp), Inches(p_box.left), Inches(p_box.top + 0.08), width=Inches(min(p_box.width, 1.25)), height=Inches(1.25))
+                    _disable_shadow(pic)
+                    _set_picture_alt_text(pic, f"Portrait of {m.get('name', 'Team Member')}")
+                    text_r_start = mem_r_start + 2
+
+            hdr_paras: List[Dict[str, Any]] = [
+                {
+                    "text": str(m.get("name", "")),
+                    "font_family": self.vs.fonts.display,
+                    "font_size": 16.0 if n_m <= 3 else 14.5,
+                    "bold": True,
+                    "color_hex": self.vs.palette.primary,
+                    "space_after": 2.0,
+                    "line_spacing": 1.08,
+                }
+            ]
+            if m.get("role"):
+                hdr_paras.append(
+                    {
+                        "text": str(m["role"]),
+                        "font_family": self.vs.fonts.body,
+                        "font_size": 11.5,
+                        "bold": True,
+                        "color_hex": self.vs.palette.accent,
+                        "space_after": 4.0,
+                        "line_spacing": 1.12,
+                    }
+                )
+            if m.get("affiliation"):
+                hdr_paras.append(
+                    {
+                        "text": str(m["affiliation"]),
+                        "font_family": self.vs.fonts.body,
+                        "font_size": 10.5,
+                        "color_hex": self.vs.palette.muted,
+                        "line_spacing": 1.14,
+                    }
+                )
+            m_bullets = list(m.get("bullets") or [])
+            if m_bullets and (mem_r_end - text_r_start >= 2):
+                # Snap header cleanly from text_r_start to half-row rail (text_r_start + 1).5 (~1.10 in tall)
+                split_row = text_r_start + 1
+                split_y = self.grid.row_mid(split_row) if split_row <= 6 else self.grid.row_top(split_row)
+                hdr_rect = Rect(
+                    self.grid.col_left(cs),
+                    self.grid.row_top(text_r_start),
+                    self.grid.span_width(sp),
+                    max(0.95, split_y - self.grid.row_top(text_r_start) - 0.05),
+                )
+                bu_rect = Rect(
+                    self.grid.col_left(cs),
+                    split_y,
+                    self.grid.span_width(sp),
+                    max(0.85, self.grid.row_bottom(mem_r_end) - split_y),
+                )
+                self._add_rich_cell_textbox(
+                    slide,
+                    hdr_rect,
+                    hdr_paras,
+                    valign=MSO_ANCHOR.TOP,
+                    margin_top_in=0.10 if text_r_start == mem_r_start else 0.04,
+                )
+                self._add_beamer_bullets(
+                    slide,
+                    bu_rect,
+                    m_bullets,
+                    font_size=12.5 if n_m <= 3 else 11.5,
+                    space_after_pt=5.0,
+                    min_font_size=10.5,
+                    top_pad_in=0.04,
+                )
+            else:
+                self._add_rich_cell_textbox(
+                    slide,
+                    self.grid.cell(cs, sp, text_r_start, max(1, mem_r_end - text_r_start + 1)),
+                    hdr_paras,
+                    valign=MSO_ANCHOR.TOP,
+                    margin_top_in=0.10 if text_r_start == mem_r_start else 0.04,
+                )
+
+        if has_plat:
+            n_p = len(platforms)
+            p_spans = {1: [(1, 12)], 2: [(1, 6), (7, 6)], 3: [(1, 4), (5, 4), (9, 4)], 4: [(1, 3), (4, 3), (7, 3), (10, 3)]}[n_p]
+            p_top_y = self.grid.row_top(7)
+            self._add_hairline(slide, self.grid.col_left(1), p_top_y, self.grid.col_right(12), p_top_y, 1.1, self.vs.palette.primary)
+            for plat, (cs, sp) in zip(platforms, p_spans):
+                p_paras = [
+                    {
+                        "text": str(plat.get("title", "")),
+                        "font_family": self.vs.fonts.body,
+                        "font_size": 12.2,
+                        "bold": True,
+                        "color_hex": self.vs.palette.primary,
+                        "space_after": 3.0,
+                        "line_spacing": 1.10,
+                    }
+                ]
+                if plat.get("detail"):
+                    p_paras.append(
+                        {
+                            "text": str(plat["detail"]),
+                            "font_family": self.vs.fonts.body,
+                            "font_size": 10.8,
+                            "color_hex": self.vs.palette.muted,
+                            "line_spacing": 1.16,
+                        }
+                    )
+                self._add_rich_cell_textbox(
+                    slide,
+                    self.grid.cell(cs, sp, 7, 2),
+                    p_paras,
+                    valign=MSO_ANCHOR.TOP,
+                    margin_top_in=0.12,
+                )
+        elif bottom_take:
+            b_rect = self.grid.cell(1, 12, 8, 1)
+            self._add_hairline(slide, b_rect.left, b_rect.top, b_rect.right, b_rect.top, 1.25, self.vs.palette.primary)
+            self._add_textbox(
+                slide,
+                b_rect,
+                bottom_take,
+                font_family=self.vs.fonts.body,
+                font_size=13.5,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                valign=MSO_ANCHOR.MIDDLE,
+                margin_top_in=0.06,
+            )
+
     def _apply_progressive_reveal(self, slide, *, dim_after: bool = False) -> None:
         """
         Opt-in ECMA-376 OOXML `<p:timing>` builder grounded in UCSD Multimedia /
@@ -3891,6 +4151,8 @@ class EditorialDeckBuilder:
             "executive_matrix_summary": self._render_executive_matrix_summary,
             "strategy_evidence_split": self._render_strategy_evidence_split,
             "swimlane_strategy_matrix": self._render_swimlane_strategy_matrix,
+            "research_report_synthesis": self._render_research_report_synthesis,
+            "team_platform_grid": self._render_team_platform_grid,
         }
 
         deck_reveal = bool(self.spec.get("progressive_reveal", False))

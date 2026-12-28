@@ -2269,6 +2269,479 @@ def render_harvey_ball_matrix(
     return out_path
 
 
+# =============================================================================
+# 4B. RESEARCH-REPORT & GRANT-DEFENSE ORTHOGONAL FLOWCHARTS (5-TIER BOX GRAMMAR)
+#   Tier 1: Solid Primary Header/Anchor (<=15% area, sharp 90deg corners, 0 shadow)
+#   Tier 2: Solid Accent Focal Hub/Bottleneck (<=5% area, 1-2 max per figure)
+#   Tier 3: Soft Tinted Grouping Zone (table_tint, optional 0.7pt dashed outline)
+#   Tier 4: Crisp Hairline Outlined White Node (0.9-1.1pt Primary/Muted, or dashed)
+#   Tier 5: Open Typography Notes & Orthogonal Connectors (0deg / 90deg ONLY)
+# =============================================================================
+
+def _wrap_diagram_text(text: str, max_units: float) -> str:
+    """Wrap EN/CJK diagram box labels cleanly by proportional visual width."""
+    s = " ".join(str(text or "").split()).strip()
+    if not s:
+        return ""
+    has_cjk = any("\u4e00" <= ch <= "\u9fff" for ch in s)
+    if not has_cjk:
+        words = s.split(" ")
+        lines, cur, cur_u = [], [], 0.0
+        for w in words:
+            wu = len(w) * 0.56
+            if cur and cur_u + 0.30 + wu > max_units:
+                lines.append(" ".join(cur))
+                cur, cur_u = [w], wu
+            else:
+                cur.append(w)
+                cur_u = (cur_u + 0.30 + wu) if cur[:-1] else wu
+        if cur:
+            lines.append(" ".join(cur))
+        return "\n".join(lines)
+    total_u = sum(1.0 if "\u4e00" <= ch <= "\u9fff" else 0.54 for ch in s)
+    if total_u <= max_units:
+        return s
+    no_start = set("。，、；：！？）》】」』.,;:!?)")
+    # Balanced 2-line split prevents 1-2 character CJK widows inside diagram boxes
+    if total_u <= max_units * 1.92:
+        target = total_u * 0.52
+        best_i, best_diff, acc = None, 1e9, 0.0
+        for i, ch in enumerate(s[:-1], start=1):
+            acc += 1.0 if "\u4e00" <= ch <= "\u9fff" else 0.54
+            if s[i] in no_start or acc > max_units:
+                continue
+            # Never split inside an ASCII word or number (e.g., '14', '0.04', 'eV')
+            if ch.isascii() and (ch.isalnum() or ch == ".") and s[i].isascii() and (s[i].isalnum() or s[i] == "."):
+                continue
+            rem = total_u - acc
+            if rem <= max_units:
+                diff = abs(acc - target)
+                if diff < best_diff:
+                    best_diff, best_i = diff, i
+        if best_i is not None:
+            return s[:best_i].strip() + "\n" + s[best_i:].strip()
+    lines_c, cur_s, cur_u = [], "", 0.0
+    for ch in s:
+        cu = 1.0 if "\u4e00" <= ch <= "\u9fff" else 0.54
+        if cur_s and cur_u + cu > max_units and ch not in no_start:
+            lines_c.append(cur_s)
+            cur_s, cur_u = ch, cu
+        else:
+            cur_s += ch
+            cur_u += cu
+    if cur_s:
+        lines_c.append(cur_s)
+    return "\n".join(lines_c)
+
+
+def _draw_ortho_arrow(ax, x1: float, y1: float, x2: float, y2: float, color: str, lw: float = 1.15, dashed: bool = False) -> None:
+    ax.annotate(
+        "",
+        xy=(x2, y2),
+        xytext=(x1, y1),
+        arrowprops={
+            "arrowstyle": "-|>,head_width=0.22,head_length=0.34",
+            "color": color,
+            "lw": lw,
+            "linestyle": "--" if dashed else "-",
+            "shrinkA": 0,
+            "shrinkB": 0,
+        },
+        zorder=6,
+    )
+
+
+def render_research_roadmap_flow(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    Research-Report Coupled Task-Decomposition / Technical-Roadmap Flowchart:
+    - Top Upstream Tracks (Solid Primary Header + Hairline Outlined Steps)
+    - Optional Central Converging Hub (Solid Accent Focal Node)
+    - Optional Bottom Downstream Synthesis Band (Soft Tinted Zone + Outlined Step Chain)
+    - Optional Right Verification Ladder (Stacked Outlined Modules + Dashed Feedback Loop)
+    100% sharp 90-degree corners, zero shadows, zero gradients, 11.5-13pt projection fonts.
+    """
+    _apply_editorial_rc(vs)
+    fig = plt.figure(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
+    ax = fig.add_axes([0.0, 0.01, 1.0, 0.98])
+    ax.set_xlim(0.0, 12.0)
+    ax.set_ylim(0.0, 6.4)
+    ax.axis("off")
+
+    upstream: List[Dict[str, Any]] = (spec.get("upstream_tracks") or [])[:3]
+    hub: Optional[Dict[str, Any]] = spec.get("central_hub")
+    downstream: Optional[Dict[str, Any]] = spec.get("downstream")
+    right_ladder: Optional[Dict[str, Any]] = spec.get("right_ladder")
+
+    has_right = bool(right_ladder and right_ladder.get("steps"))
+    has_down = bool(downstream)
+    main_r = 8.18 if has_right else 11.97
+    main_l = 0.03
+    up_top = 6.24
+    up_bot = 2.86 if has_down else 0.30
+
+    # --- 1. UPSTREAM PARALLEL TRACKS + OPTIONAL CENTRAL HUB ---
+    n_up = max(1, len(upstream))
+    has_hub = bool(hub and n_up == 2)
+    hub_w = 1.65 if has_hub else 0.0
+    gap_x = 0.34 if has_hub else 0.36
+    avail_up_w = (main_r - main_l) - (hub_w + 2 * gap_x if has_hub else (n_up - 1) * gap_x)
+    track_w = avail_up_w / n_up
+
+    track_boxes: List[Tuple[float, float, float, float]] = []
+    for idx, tr in enumerate(upstream):
+        if has_hub and idx == 1:
+            tx = main_l + track_w + gap_x + hub_w + gap_x
+        else:
+            tx = main_l + idx * (track_w + gap_x)
+        is_f = bool(tr.get("focal", False))
+        hdr_col = vs.palette.accent if is_f else vs.palette.primary
+
+        # Subtle outer hairline grouping frame (dashed if auxiliary, solid hairline if core)
+        ax.add_patch(
+            Rectangle(
+                (tx, up_bot), track_w, up_top - up_bot,
+                facecolor=vs.palette.paper, edgecolor=vs.palette.hairline,
+                linewidth=0.85, linestyle="--" if tr.get("dashed") else "-", zorder=1,
+            )
+        )
+        # Tier 1: Solid Primary/Accent Header Bar
+        hdr_h = 0.56
+        ax.add_patch(
+            Rectangle((tx, up_top - hdr_h), track_w, hdr_h, facecolor=hdr_col, edgecolor="none", zorder=3)
+        )
+        ax.text(
+            tx + track_w / 2.0, up_top - hdr_h / 2.0,
+            str(tr.get("header", f"Track {idx + 1}")),
+            ha="center", va="center", fontsize=11.8, fontweight="bold", color=vs.palette.paper, zorder=4,
+        )
+
+        # Tier 4: Crisp Hairline Outlined White Step Boxes inside the track
+        steps = list(tr.get("steps") or [])[:3]
+        if steps:
+            inner_pad_x = 0.18
+            inner_top = up_top - hdr_h - 0.22
+            inner_bot = up_bot + 0.18
+            step_gap = 0.28
+            step_h = (inner_top - inner_bot - (len(steps) - 1) * step_gap) / len(steps)
+            sw_box = track_w - 2 * inner_pad_x
+            max_u = max(8.0, sw_box * (width_in / 12.0) * 4.4)
+            for s_i, st in enumerate(steps):
+                sy_top = inner_top - s_i * (step_h + step_gap)
+                sy_bot = sy_top - step_h
+                st_txt = st.get("text", "") if isinstance(st, dict) else str(st)
+                st_dashed = bool(st.get("dashed", False)) if isinstance(st, dict) else False
+                ax.add_patch(
+                    Rectangle(
+                        (tx + inner_pad_x, sy_bot), sw_box, step_h,
+                        facecolor=vs.palette.table_tint if s_i == 0 else vs.palette.paper,
+                        edgecolor=vs.palette.primary if not st_dashed else vs.palette.muted,
+                        linewidth=0.95, linestyle="--" if st_dashed else "-", zorder=3,
+                    )
+                )
+                ax.text(
+                    tx + track_w / 2.0, (sy_top + sy_bot) / 2.0,
+                    _wrap_diagram_text(st_txt, max_u),
+                    ha="center", va="center", fontsize=11.0,
+                    fontweight="bold" if s_i == 0 else "normal",
+                    color=vs.palette.primary if s_i == 0 else vs.palette.ink,
+                    linespacing=1.24, zorder=4,
+                )
+                if s_i < len(steps) - 1:
+                    _draw_ortho_arrow(
+                        ax, tx + track_w / 2.0, sy_bot - 0.02, tx + track_w / 2.0, sy_bot - step_gap + 0.02,
+                        vs.palette.primary, lw=1.05,
+                    )
+        track_boxes.append((tx, tx + track_w, up_bot, up_top))
+
+    # Tier 2: Central Converging Hub (Solid Accent or Primary)
+    hub_cx = (main_l + main_r) / 2.0
+    hub_cy = (up_bot + up_top) / 2.0 - 0.15
+    if has_hub and hub is not None:
+        hx = main_l + track_w + gap_x
+        hh = 1.48
+        hy = hub_cy - hh / 2.0
+        h_col = vs.palette.accent if hub.get("focal", True) else vs.palette.primary
+        ax.add_patch(Rectangle((hx, hy), hub_w, hh, facecolor=h_col, edgecolor="none", zorder=4))
+        hub_lbl = _wrap_diagram_text(hub.get("label", ""), max(6.0, hub_w * (width_in / 12.0) * 4.2))
+        hub_sub = str(hub.get("sublabel") or "").strip()
+        if hub_sub:
+            ax.text(hx + hub_w / 2.0, hy + hh * 0.62, hub_lbl, ha="center", va="center", fontsize=11.5, fontweight="bold", color=vs.palette.paper, linespacing=1.20, zorder=5)
+            ax.text(hx + hub_w / 2.0, hy + hh * 0.24, hub_sub, ha="center", va="center", fontsize=9.8, color=vs.palette.paper, alpha=0.92, zorder=5)
+        else:
+            ax.text(hx + hub_w / 2.0, hy + hh / 2.0, hub_lbl, ha="center", va="center", fontsize=11.6, fontweight="bold", color=vs.palette.paper, linespacing=1.22, zorder=5)
+        # Converging horizontal arrows from left & right tracks into Hub
+        _draw_ortho_arrow(ax, track_boxes[0][1] + 0.02, hub_cy, hx - 0.03, hub_cy, h_col, lw=1.35)
+        _draw_ortho_arrow(ax, track_boxes[1][0] - 0.02, hub_cy, hx + hub_w + 0.03, hub_cy, h_col, lw=1.35)
+        if has_down:
+            _draw_ortho_arrow(ax, hx + hub_w / 2.0, hy - 0.02, hx + hub_w / 2.0, 2.38, h_col, lw=1.35)
+    elif has_down:
+        # Clean converging vertical arrows from each upstream track down into downstream band
+        for tx0, tx1, _, _ in track_boxes:
+            _draw_ortho_arrow(ax, (tx0 + tx1) / 2.0, up_bot - 0.02, (tx0 + tx1) / 2.0, 2.38, vs.palette.primary, lw=1.2)
+
+    # --- 2. DOWNSTREAM SYNTHESIS BAND (Tier 3 Soft Tinted Zone + Tier 4 Step Chain) ---
+    if has_down and downstream is not None:
+        dn_top, dn_bot = 2.32, 0.22
+        ax.add_patch(
+            Rectangle(
+                (main_l, dn_bot), main_r - main_l, dn_top - dn_bot,
+                facecolor=vs.palette.table_tint, edgecolor=vs.palette.primary,
+                linewidth=0.95, linestyle="--", zorder=1,
+            )
+        )
+        dn_hdr_h = 0.50
+        ax.add_patch(Rectangle((main_l, dn_top - dn_hdr_h), main_r - main_l, dn_hdr_h, facecolor=vs.palette.primary, edgecolor="none", zorder=3))
+        ax.text(
+            (main_l + main_r) / 2.0, dn_top - dn_hdr_h / 2.0,
+            str(downstream.get("header", "Downstream Integration")),
+            ha="center", va="center", fontsize=11.6, fontweight="bold", color=vs.palette.paper, zorder=4,
+        )
+        d_steps = list(downstream.get("steps") or [])[:4]
+        if d_steps:
+            pad_d = 0.20
+            d_gap = 0.34
+            n_d = len(d_steps)
+            dw = ((main_r - main_l) - 2 * pad_d - (n_d - 1) * d_gap) / n_d
+            dy_bot = dn_bot + 0.20
+            dy_top = dn_top - dn_hdr_h - 0.20
+            max_du = max(7.0, dw * (width_in / 12.0) * 4.5)
+            for di, ds in enumerate(d_steps):
+                dx = main_l + pad_d + di * (dw + d_gap)
+                is_df = isinstance(ds, dict) and bool(ds.get("focal", False))
+                d_txt = ds.get("text", "") if isinstance(ds, dict) else str(ds)
+                ax.add_patch(
+                    Rectangle(
+                        (dx, dy_bot), dw, dy_top - dy_bot,
+                        facecolor=vs.palette.accent if is_df else vs.palette.paper,
+                        edgecolor=vs.palette.accent if is_df else vs.palette.primary,
+                        linewidth=1.05, zorder=3,
+                    )
+                )
+                ax.text(
+                    dx + dw / 2.0, (dy_bot + dy_top) / 2.0,
+                    _wrap_diagram_text(d_txt, max_du),
+                    ha="center", va="center", fontsize=10.8,
+                    fontweight="bold" if is_df else "normal",
+                    color=vs.palette.paper if is_df else vs.palette.ink,
+                    linespacing=1.22, zorder=4,
+                )
+                if di < n_d - 1:
+                    _draw_ortho_arrow(ax, dx + dw + 0.02, (dy_bot + dy_top) / 2.0, dx + dw + d_gap - 0.02, (dy_bot + dy_top) / 2.0, vs.palette.primary, lw=1.15)
+
+    # --- 3. RIGHT VERTICAL VERIFICATION / APPLICATION LADDER ---
+    if has_right and right_ladder is not None:
+        rl_l, rl_r = 8.68, 11.97
+        rl_w = rl_r - rl_l
+        rl_top, rl_bot = 6.24, 0.22
+        # Horizontal bridge arrow from main block into right ladder
+        bridge_y = 3.25
+        _draw_ortho_arrow(ax, main_r + 0.04, bridge_y, rl_l - 0.04, bridge_y, vs.palette.accent, lw=1.45)
+
+        ax.add_patch(Rectangle((rl_l, rl_bot), rl_w, rl_top - rl_bot, facecolor=vs.palette.paper, edgecolor=vs.palette.hairline, linewidth=0.9, zorder=1))
+        rl_hdr_h = 0.56
+        ax.add_patch(Rectangle((rl_l, rl_top - rl_hdr_h), rl_w, rl_hdr_h, facecolor=vs.palette.primary, edgecolor="none", zorder=3))
+        ax.text(
+            rl_l + rl_w / 2.0, rl_top - rl_hdr_h / 2.0,
+            str(right_ladder.get("header", "Verification & Delivery")),
+            ha="center", va="center", fontsize=11.6, fontweight="bold", color=vs.palette.paper, zorder=4,
+        )
+        r_steps = list(right_ladder.get("steps") or [])[:4]
+        n_r = len(r_steps)
+        r_pad_x = 0.18
+        r_in_top = rl_top - rl_hdr_h - 0.24
+        r_in_bot = rl_bot + (0.62 if right_ladder.get("dashed_feedback") else 0.20)
+        r_gap = 0.34
+        rh = (r_in_top - r_in_bot - (n_r - 1) * r_gap) / max(1, n_r)
+        rw_in = rl_w - 2 * r_pad_x
+        max_ru = max(8.0, rw_in * (width_in / 12.0) * 4.5)
+        for ri, rs in enumerate(r_steps):
+            ry_top = r_in_top - ri * (rh + r_gap)
+            ry_bot = ry_top - rh
+            is_rf = isinstance(rs, dict) and bool(rs.get("focal", False))
+            r_title = rs.get("title", "") if isinstance(rs, dict) else str(rs)
+            r_det = rs.get("detail", "") if isinstance(rs, dict) else ""
+            ax.add_patch(
+                Rectangle(
+                    (rl_l + r_pad_x, ry_bot), rw_in, rh,
+                    facecolor=vs.palette.table_tint if is_rf else vs.palette.paper,
+                    edgecolor=vs.palette.accent if is_rf else vs.palette.primary,
+                    linewidth=1.1 if is_rf else 0.95, zorder=3,
+                )
+            )
+            if r_det:
+                ax.text(rl_l + rl_w / 2.0, ry_bot + rh * 0.68, _wrap_diagram_text(r_title, max_ru), ha="center", va="center", fontsize=11.2, fontweight="bold", color=vs.palette.accent if is_rf else vs.palette.primary, linespacing=1.18, zorder=4)
+                ax.text(rl_l + rl_w / 2.0, ry_bot + rh * 0.28, _wrap_diagram_text(r_det, max_ru), ha="center", va="center", fontsize=10.2, color=vs.palette.ink, linespacing=1.20, zorder=4)
+            else:
+                ax.text(rl_l + rl_w / 2.0, (ry_top + ry_bot) / 2.0, _wrap_diagram_text(r_title, max_ru), ha="center", va="center", fontsize=11.0, fontweight="bold", color=vs.palette.primary, linespacing=1.22, zorder=4)
+            if ri < n_r - 1:
+                _draw_ortho_arrow(ax, rl_l + rl_w / 2.0, ry_bot - 0.02, rl_l + rl_w / 2.0, ry_bot - r_gap + 0.02, vs.palette.primary, lw=1.1)
+
+        if right_ladder.get("dashed_feedback"):
+            fb_y = rl_bot + 0.30
+            ax.plot([rl_l + r_pad_x, rl_r - r_pad_x], [fb_y + 0.16, fb_y + 0.16], color=vs.palette.accent, lw=0.85, ls="--", zorder=3)
+            ax.text(rl_l + rl_w / 2.0, fb_y - 0.04, str(right_ladder["dashed_feedback"]), ha="center", va="center", fontsize=9.8, fontweight="bold", color=vs.palette.accent, zorder=4)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_mechanism_architecture_flow(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    Dual-Zone Brokerage Research-Report Mechanism / System Architecture Flowchart:
+    - Two parallel structured zones (Left & Right) separated by a clean channel & optional orthogonal bridge arrow
+    - Each zone combines:
+        * Tier 1 Solid Primary Header Bar (+ optional inline Soft Tinted Subhead)
+        * Tier 4 Crisp Hairline Outlined step chains (`kind='chain'`) & parallel module boxes (`kind='parallel'`)
+        * Tier 2 Single Solid Accent focal highlight bar (`kind='banner'`, <= 1 per zone)
+        * Tier 5 Open typography explanatory note (`kind='note'`)
+    """
+    _apply_editorial_rc(vs)
+    fig = plt.figure(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
+    ax = fig.add_axes([0.0, 0.01, 1.0, 0.98])
+    ax.set_xlim(0.0, 12.0)
+    ax.set_ylim(0.0, 6.4)
+    ax.axis("off")
+
+    zones: List[Dict[str, Any]] = (spec.get("zones") or [])[:2]
+    n_z = max(1, len(zones))
+    bridge_lbl = str(spec.get("bridge_label") or "").strip()
+    gap_w = 1.08 if (n_z == 2 and bridge_lbl) else 0.44
+    zw = (11.94 - (n_z - 1) * gap_w) / n_z
+
+    for z_idx, z in enumerate(zones):
+        zx = 0.03 + z_idx * (zw + gap_w)
+        z_top, z_bot = 6.24, 0.16
+        # Outer light hairline boundary (zero heavy card fill!)
+        ax.add_patch(Rectangle((zx, z_bot), zw, z_top - z_bot, facecolor=vs.palette.paper, edgecolor=vs.palette.hairline, linewidth=0.9, zorder=1))
+
+        # Tier 1 Solid Primary Header Bar (+ optional Tinted Subhead bar beside it)
+        hdr_h = 0.56
+        sub_txt = str(z.get("subhead") or "").strip()
+        if sub_txt:
+            tag_w = min(zw * 0.34, 2.05)
+            ax.add_patch(Rectangle((zx, z_top - hdr_h), tag_w, hdr_h, facecolor=vs.palette.primary, edgecolor="none", zorder=3))
+            ax.text(zx + tag_w / 2.0, z_top - hdr_h / 2.0, str(z.get("header", "")), ha="center", va="center", fontsize=11.6, fontweight="bold", color=vs.palette.paper, zorder=4)
+            ax.add_patch(Rectangle((zx + tag_w, z_top - hdr_h), zw - tag_w, hdr_h, facecolor=vs.palette.table_tint, edgecolor="none", zorder=2))
+            ax.plot([zx, zx + zw], [z_top - hdr_h, z_top - hdr_h], color=vs.palette.primary, lw=0.85, zorder=4)
+            ax.text(zx + tag_w + 0.16, z_top - hdr_h / 2.0, sub_txt, ha="left", va="center", fontsize=11.0, fontweight="bold", color=vs.palette.primary, zorder=4)
+        else:
+            ax.add_patch(Rectangle((zx, z_top - hdr_h), zw, hdr_h, facecolor=vs.palette.primary, edgecolor="none", zorder=3))
+            ax.text(zx + zw / 2.0, z_top - hdr_h / 2.0, str(z.get("header", "")), ha="center", va="center", fontsize=11.8, fontweight="bold", color=vs.palette.paper, zorder=4)
+
+        stages: List[Dict[str, Any]] = list(z.get("stages") or [])[:4]
+        if not stages:
+            continue
+        pad_x = 0.22
+        in_w = zw - 2 * pad_x
+        cur_top = z_top - hdr_h - 0.22
+        avail_h = cur_top - (z_bot + 0.18)
+        weights = [0.68 if st.get("kind") in ("banner", "note") else 1.25 for st in stages]
+        gap_y = 0.28
+        usable_h = max(0.8, avail_h - (len(stages) - 1) * gap_y)
+        w_sum = sum(weights)
+
+        y_cursor = cur_top
+        for s_idx, st in enumerate(stages):
+            sh = usable_h * (weights[s_idx] / w_sum)
+            sy_bot = y_cursor - sh
+            kind = st.get("kind", "chain")
+            max_u_full = max(12.0, in_w * (width_in / 12.0) * 4.6)
+
+            if kind == "banner":
+                is_acc = bool(st.get("focal", True))
+                b_fc = vs.palette.accent if is_acc else vs.palette.table_tint
+                b_tc = vs.palette.paper if is_acc else vs.palette.primary
+                ax.add_patch(Rectangle((zx + pad_x, sy_bot), in_w, sh, facecolor=b_fc, edgecolor="none" if is_acc else vs.palette.primary, lw=0.8, zorder=3))
+                ax.text(zx + zw / 2.0, (y_cursor + sy_bot) / 2.0, _wrap_diagram_text(st.get("text", ""), max_u_full), ha="center", va="center", fontsize=11.0, fontweight="bold", color=b_tc, linespacing=1.18, zorder=4)
+            elif kind == "note":
+                note_u = max(16.0, in_w * (width_in / 12.0) * 5.6)
+                ax.text(zx + pad_x, (y_cursor + sy_bot) / 2.0, _wrap_diagram_text(st.get("text", ""), note_u), ha="left", va="center", fontsize=10.5, color=vs.palette.ink, linespacing=1.28, zorder=4)
+            elif kind == "chain":
+                items = list(st.get("items") or [])[:4]
+                n_it = max(1, len(items))
+                cg = 0.30
+                cw = (in_w - (n_it - 1) * cg) / n_it
+                f_idx = st.get("focal_index")
+                max_cu = max(5.5, cw * (width_in / 12.0) * 4.4)
+                for ci, it in enumerate(items):
+                    cx0 = zx + pad_x + ci * (cw + cg)
+                    is_cf = (f_idx is not None and ci == int(f_idx))
+                    ax.add_patch(
+                        Rectangle(
+                            (cx0, sy_bot), cw, sh,
+                            facecolor=vs.palette.accent if is_cf else vs.palette.paper,
+                            edgecolor=vs.palette.accent if is_cf else vs.palette.primary,
+                            linewidth=1.05, zorder=3,
+                        )
+                    )
+                    ax.text(cx0 + cw / 2.0, (y_cursor + sy_bot) / 2.0, _wrap_diagram_text(str(it), max_cu), ha="center", va="center", fontsize=10.6, fontweight="bold" if is_cf else "normal", color=vs.palette.paper if is_cf else vs.palette.ink, linespacing=1.20, zorder=4)
+                    if ci < n_it - 1:
+                        _draw_ortho_arrow(ax, cx0 + cw + 0.02, (y_cursor + sy_bot) / 2.0, cx0 + cw + cg - 0.02, (y_cursor + sy_bot) / 2.0, vs.palette.primary, lw=1.1)
+            else:
+                # kind == "parallel": 2-3 outlined or dashed side-by-side boxes
+                items = list(st.get("items") or [])[:3]
+                n_it = max(1, len(items))
+                pg = 0.22
+                pw = (in_w - (n_it - 1) * pg) / n_it
+                max_pu = max(6.5, pw * (width_in / 12.0) * 4.4)
+                for pi, it in enumerate(items):
+                    px0 = zx + pad_x + pi * (pw + pg)
+                    p_title = it.get("title", "") if isinstance(it, dict) else str(it)
+                    p_det = it.get("detail", "") if isinstance(it, dict) else ""
+                    p_dashed = isinstance(it, dict) and bool(it.get("dashed", False))
+                    p_focal = isinstance(it, dict) and bool(it.get("focal", False))
+                    ax.add_patch(
+                        Rectangle(
+                            (px0, sy_bot), pw, sh,
+                            facecolor=vs.palette.table_tint if p_focal else vs.palette.paper,
+                            edgecolor=vs.palette.accent if p_focal else (vs.palette.muted if p_dashed else vs.palette.primary),
+                            linewidth=1.05 if p_focal else 0.90,
+                            linestyle="--" if p_dashed else "-", zorder=3,
+                        )
+                    )
+                    if p_det:
+                        ax.text(px0 + pw / 2.0, sy_bot + sh * 0.69, _wrap_diagram_text(p_title, max_pu), ha="center", va="center", fontsize=10.8, fontweight="bold", color=vs.palette.accent if p_focal else vs.palette.primary, linespacing=1.16, zorder=4)
+                        ax.text(px0 + pw / 2.0, sy_bot + sh * 0.28, _wrap_diagram_text(p_det, max_pu), ha="center", va="center", fontsize=9.8, color=vs.palette.ink, linespacing=1.18, zorder=4)
+                    else:
+                        ax.text(px0 + pw / 2.0, (y_cursor + sy_bot) / 2.0, _wrap_diagram_text(p_title, max_pu), ha="center", va="center", fontsize=10.6, fontweight="bold" if p_focal else "normal", color=vs.palette.primary, linespacing=1.20, zorder=4)
+
+            if s_idx < len(stages) - 1 and st.get("connect_next", True) and stages[s_idx + 1].get("kind") != "note":
+                _draw_ortho_arrow(ax, zx + zw / 2.0, sy_bot - 0.02, zx + zw / 2.0, sy_bot - gap_y + 0.02, vs.palette.primary, lw=1.05)
+            y_cursor = sy_bot - gap_y
+
+    # Optional horizontal bridge arrow between Zone 1 and Zone 2
+    if n_z == 2 and bridge_lbl:
+        bx1 = 0.03 + zw + 0.08
+        bx2 = 0.03 + zw + gap_w - 0.08
+        by = 3.20
+        _draw_ortho_arrow(ax, bx1, by, bx2, by, vs.palette.accent, lw=1.45)
+        ax.text(
+            (bx1 + bx2) / 2.0, by + 0.24, _wrap_diagram_text(bridge_lbl, 4.5),
+            ha="center", va="bottom", fontsize=9.8, fontweight="bold", color=vs.palette.accent,
+            linespacing=1.18,
+            bbox={"facecolor": vs.palette.paper, "edgecolor": "none", "pad": 1.2}, zorder=7,
+        )
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
 def render_chart_from_spec(
     chart_spec: Dict[str, Any],
     vs: VisualSystem,
@@ -2300,6 +2773,8 @@ def render_chart_from_spec(
         "venn_three_way": render_venn_three_way,
         "causal_loop_diagram": render_causal_loop_diagram,
         "harvey_ball_matrix": render_harvey_ball_matrix,
+        "research_roadmap_flow": render_research_roadmap_flow,
+        "mechanism_architecture_flow": render_mechanism_architecture_flow,
     }
     kind = chart_spec.get("type", "event_study")
     if kind not in dispatch:

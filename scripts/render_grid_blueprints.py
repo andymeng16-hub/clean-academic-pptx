@@ -635,6 +635,31 @@ def _build_all_23_specs(g: EditorialGrid) -> List[Dict[str, Any]]:
                 {"rect": g.cell(9, 4, 5, 4), "role": "text", "label": "Right Bottom Block", "details": ["C9 To C12, R5 To R8"]},
             ],
         },
+        {
+            "id": "research_report_synthesis",
+            "sheet": 4,
+            "subtitle_cn": "24 研报与答辩三段式综合页（论点先行，中图，细线结论）",
+            "zones": [
+                {"rect": g.cell(1, 12, 1, 1), "role": "title", "label": "Single-Line Slide Title (R1 Vertically Centered, 26 To 29 pt, C1 To C12)"},
+                {"rect": g.cell(1, 12, 2, 1), "role": "text", "label": "Argument-First Synthesis Lead Bullets (C1 To C12, R2, 13.8 pt, Max Two)"},
+                {"rect": g.cell(1, 12, 3, 5), "role": "figure", "label": "Research-Report Flowchart Or Line-Art Redrawn Exhibit", "details": ["C1 To C12, R3 To R7 (12.00 By 3.88 in)", "Five-Tier Box Grammar: Solid Header, Accent Hub, Soft Tint, Hairline Steps"]},
+                {"rect": g.cell(1, 12, 8, 1), "role": "kpi", "label": "Hairline-Anchored Conclusion Takeaway (C1 To C12, R8, 13.5 pt, Zero Dark Bar)"},
+            ],
+        },
+        {
+            "id": "team_platform_grid",
+            "sheet": 4,
+            "subtitle_cn": "25 团队与科研平台开放栅格页（无卡片无胶囊标签）",
+            "zones": [
+                {"rect": g.cell(1, 12, 1, 1), "role": "title", "label": "Team And Research Platform Title (C1 To C12, R1, 26 To 29 pt)"},
+                {"rect": g.cell(1, 12, 2, 1), "role": "text", "label": "Lead Synthesis Bullets (C1 To C12, R2, 13.6 pt)"},
+                {"rect": g.cell(1, 3, 3, 4), "role": "kpi", "label": "Lead PI", "details": ["C1 To C3, R3 To R6", "Accent Top Rule"]},
+                {"rect": g.cell(4, 3, 3, 4), "role": "text", "label": "Co-PI 02", "details": ["C4 To C6, R3 To R6", "Primary Top Rule"]},
+                {"rect": g.cell(7, 3, 3, 4), "role": "text", "label": "Co-PI 03", "details": ["C7 To C9, R3 To R6", "Primary Top Rule"]},
+                {"rect": g.cell(10, 3, 3, 4), "role": "text", "label": "Co-PI 04", "details": ["C10 To C12, R3 To R6", "Primary Top Rule"]},
+                {"rect": g.cell(1, 12, 7, 2), "role": "table", "label": "Hairline-Anchored Facility And Platform Strip (C1 To C12, R7 To R8)"},
+            ],
+        },
     ]
 
 
@@ -701,7 +726,7 @@ def _draw_grid_spec_card(g: EditorialGrid, width_px: int = 1120) -> Image.Image:
 
     by = height_px - int(round(56 * s))
     draw.line([(pad, by - int(round(10 * s))), (width_px - pad, by - int(round(10 * s)))], fill=HAIR_RGB, width=1)
-    draw.text((pad, by), "Source: Machine-Readable Coordinates Stored In templates/grid_blueprint_registry.json (v2.16.0).", fill=MUTED_RGB, font=f_body)
+    draw.text((pad, by), "Source: Machine-Readable Coordinates Stored In templates/grid_blueprint_registry.json (v3.0.0).", fill=MUTED_RGB, font=f_body)
     draw.line([(pad, height_px - int(round(16 * s))), (width_px - pad, height_px - int(round(16 * s)))], fill=PRIMARY_RGB, width=2)
     return img
 
@@ -1589,7 +1614,7 @@ def render_all_blueprints(out_dir: Path) -> List[Path]:
         1: ("blueprint_sheet_01_academic_core.png", "16:9 Swiss 12x8 Blueprints: Sheet 1 Of 4, Academic Core Layouts (01 To 06)"),
         2: ("blueprint_sheet_02_academic_analytical.png", "16:9 Swiss 12x8 Blueprints: Sheet 2 Of 4, Academic Analytical Layouts (07 To 12)"),
         3: ("blueprint_sheet_03_pm_vectors.png", "16:9 Swiss 12x8 Blueprints: Sheet 3 Of 4, Project Management Layouts (13 To 17)"),
-        4: ("blueprint_sheet_04_multipanel_consulting.png", "16:9 Swiss 12x8 Blueprints: Sheet 4 Of 4, Multi-Panel And Strategy Layouts (18 To 23)"),
+        4: ("blueprint_sheet_04_multipanel_consulting.png", "16:9 Swiss 12x8 Blueprints: Sheet 4 Of 4, Multi-Panel And Research-Report Layouts (18 To 25)"),
     }
     f_hdr = _load_font(True, 46, serif=True)
     f_leg = _load_font(False, 18)
@@ -1654,7 +1679,7 @@ def render_all_blueprints(out_dir: Path) -> List[Path]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate 16:9 Swiss 12x8 Grid Blueprint PNGs for all 23 layouts.")
+    parser = argparse.ArgumentParser(description="Generate 16:9 Swiss 12x8 Grid Blueprint PNGs for all 25 layouts.")
     parser.add_argument(
         "--out-dir",
         type=Path,

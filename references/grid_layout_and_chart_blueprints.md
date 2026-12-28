@@ -1,8 +1,8 @@
 # Master Swiss Grid Blueprint & Standard Chart Drafting Bible (`grid_layout_and_chart_blueprints.md`)
 
-> **Single Source of Truth (`v2.12.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ 16:9 Slide Grid & Geometric Layout Guides: [assets/grid_blueprints/](../assets/grid_blueprints/) (`scripts/render_grid_blueprints.py`)
+> **Single Source of Truth (`v3.0.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ 16:9 Slide Grid & Geometric Layout Guides: [assets/grid_blueprints/](../assets/grid_blueprints/) (`scripts/render_grid_blueprints.py`)
 >
-> 本规范用**严格 12×8 Swiss 栅格坐标法**永久固化了本 Skill 全部 **23 种页面版式** 与 **23 种图表/流程图** 的**标准定位坐标、字号层级、间距留白与标准制图方法**。任何模型（Antigravity / WorkBuddy / Codex / Claude）或人工排版均必须按此蓝图执行，严禁自由估算坐标或魔改图内结构。
+> 本规范用**严格 12×8 Swiss 栅格坐标法**永久固化了本 Skill 全部 **25 种页面版式** 与 **25 种图表/流程图** 的**标准定位坐标、五级方框语义语法、字号层级、间距留白与标准制图方法**。任何模型（Antigravity / WorkBuddy / Codex / Claude）或人工排版均必须按此蓝图执行，严禁自由估算坐标或魔改图内结构。
 
 ---
 
@@ -11,8 +11,8 @@
 - **Canvas**: `13.3333 in × 7.5000 in` (`960 pt × 540 pt`, `16:9`) ｜ **Default Paper**: Pure White **`#FFFFFF`**
 - **Horizontal Margins**: `margin_x = 0.6667 in` (`48 pt`) ｜ **Printable Width**: `12.0000 in`
 - **Columns (`12`)**: `col_width = 0.8167 in` ｜ `col_gutter = 0.2000 in` ｜ **Split Two-Gutter Gap (`C8`–`C9`)**: **`2 × col_gutter = 0.4000 in`**
-- **Rows (`8`)**: `content_top = 0.8333 in`, `content_bottom = 6.8333 in`, `row_height = 0.6188 in`, `row_gutter = 0.1500 in`
-- **Half-Row Editorial Rails**: **`R2.5 = 1.9115 in`** (True content start — 50% midpoint of `R2`), **`R4.5 = 3.4490 in`**, **`R6.5 = 4.9865 in`**
+- **Rows (`8`)**: `content_top = 0.5000 in`, `content_bottom = 6.8000 in`, `row_height = 0.6563 in`, `row_gutter = 0.1500 in`
+- **Half-Row Editorial Rails**: **`R2.5 = 1.6344 in`** (True content start — 50% midpoint of `R2`), **`R4.5 = 3.2469 in`**, **`R6.5 = 4.8594 in`**
 - **Chrome Rules (Rule 0)**:
   - **Top Header**: **ZERO** (`R01-HEADER-CHROME` — no top kicker text, no top rule, no university banner/logo).
   - **Content Subtitle**: **ZERO** (`R05-CONTENT-SUBTITLE` — allowed ONLY on `cover_editorial`).
@@ -23,14 +23,14 @@
 
 | Column | Left | Right | Row | Top | 50% Mid (`row_mid`) | Bottom |
 |---|---:|---:|---|---:|---:|---:|
-| `C1` | `0.6667` | `1.4833` | `R1` (Title centered) | `0.8333` | `1.1427` | `1.4521` |
-| `C2` | `1.6833` | `2.5000` | **`R2` (`R2.5` start)** | `1.6021` | **`1.9115`** | `2.2208` |
-| `C3` | `2.7000` | `3.5167` | `R3` | `2.3708` | `2.6802` | `2.9896` |
-| `C4` | `3.7167` | `4.5333` | **`R4` (`R4.5` rail)** | `3.1396` | **`3.4490`** | `3.7583` |
-| `C5` | `4.7333` | `5.5500` | `R5` | `3.9083` | `4.2177` | `4.5271` |
-| `C6` | `5.7500` | `6.5667` | **`R6` (`R6.5` rail)** | `4.6771` | **`4.9865`** | `5.2958` |
-| `C7` | `6.7667` | `7.5833` | `R7` | `5.4458` | `5.7552` | `6.0646` |
-| `C8` | `7.7833` | `8.6000` | `R8` | `6.2146` | `6.5240` | `6.8333` |
+| `C1` | `0.6667` | `1.4833` | `R1` (Title centered) | `0.5000` | `0.8281` | `1.1563` |
+| `C2` | `1.6833` | `2.5000` | **`R2` (`R2.5` start)** | `1.3063` | **`1.6344`** | `1.9625` |
+| `C3` | `2.7000` | `3.5167` | `R3` | `2.1125` | `2.4406` | `2.7688` |
+| `C4` | `3.7167` | `4.5333` | **`R4` (`R4.5` rail)** | `2.9188` | **`3.2469`** | `3.5750` |
+| `C5` | `4.7333` | `5.5500` | `R5` | `3.7250` | `4.0531` | `4.3813` |
+| `C6` | `5.7500` | `6.5667` | **`R6` (`R6.5` rail)** | `4.5313` | **`4.8594`** | `5.1875` |
+| `C7` | `6.7667` | `7.5833` | `R7` | `5.3375` | `5.6656` | `5.9938` |
+| `C8` | `7.7833` | `8.6000` | `R8` | `6.1438` | `6.4719` | `6.8000` |
 | `C9` | `8.8000` | `9.6167` | — | — | — | — |
 | `C10` | `9.8167` | `10.6333` | — | — | — | — |
 | `C11` | `10.8333` | `11.6500` | — | — | — | — |
@@ -65,12 +65,12 @@
   ![Sheet 2 Academic Analytical Blueprints](../assets/grid_blueprints/blueprint_sheet_02_academic_analytical.png)
 - **Sheet 3 / 4 — Project Management Native Vector Layouts (13–17) + Spec Card**:
   ![Sheet 3 PM Vector Blueprints](../assets/grid_blueprints/blueprint_sheet_03_pm_vectors.png)
-- **Sheet 4 / 4 — Multi-Panel & Consulting Matrix Layouts (18–23)**:
+- **Sheet 4 / 4 — Multi-Panel, Consulting Matrix & Research-Report Layouts (18–25)**:
   ![Sheet 4 Multi-Panel & Consulting Blueprints](../assets/grid_blueprints/blueprint_sheet_04_multipanel_consulting.png)
 
 ---
 
-## 2. Standard Grid Blueprints for ALL 23 Slide Layouts (23 种页面版式标准定位表)
+## 2. Standard Grid Blueprints for ALL 25 Slide Layouts (25 种页面版式标准定位表)
 
 ### A. Academic Narrative Archetypes (1–12)
 
@@ -99,7 +99,7 @@
 | 16 | `raci_matrix` | `C1..C8 × R1` (`24 pt`) | Booktabs Table `C1..C12 × R2..R6` + Legend `C9..C12 × R1` + Takeaways `C1..C10 × R7..R8` (`12 pt`) | `R` Bold Accent, `A` Bold Primary, `C/I` Muted; zero vertical borders or colored pills. |
 | 17 | `stage_gate` | `C1..C10 × R1` (`24 pt`) | 3–4 Equal Stages across `C1..C12`: Gate Tag `R2` (`9.5 pt`), Title `R3` (`13–15 pt`), Criteria `R4..R8` (`11.2–12 pt`) | `1.4 pt` tall vertical accent Gate Hairlines in inter-stage gutters (`R2..R8`). |
 
-### C. Multi-Panel, Architecture & Consulting Strategy Matrices (18–23)
+### C. Multi-Panel, Architecture, Consulting Strategy & Research-Report Archetypes (18–25)
 
 | # | Layout ID | Title Slot | Primary Grid Composition | Constraints |
 |---|---|---|---|---|
@@ -109,12 +109,14 @@
 | 21 | `executive_matrix_summary` | `C1..C10 × R1` (`21–24 pt`) | Top 3 Diagnostics `C1..C4 | C5..C8 | C9..C12` (`R2..R4`) -> `R5` Thesis Band (`1.5 pt` accent rule) -> Bottom 3 Pillars on **exact same columns** (`R6..R7`) -> `R8` Spanning Foundation | Vertical column rails align 100% from top diagnostic through bottom pillar. |
 | 22 | `strategy_evidence_split` | `C1..C10 × R1` (`21–24 pt`) | Left `C1..C5` (Top Table `R2..R4` + Bottom Table/Bullets `R5..R8`); **`C6` void**; Right `C7..C12` (Top Table `R2..R4` + Bottom `C7..C9` Bullets & `C10..C12` `venn_three_way`) | Compact booktabs tables (`11.2/10.8 pt`); zero vertical walls. |
 | 23 | `swimlane_strategy_matrix` | `C1..C10 × R1` (`21–24 pt`) | Left `C1..C7` (`R2` header + 3 equal swimlanes `R3..R4`, `R5..R6`, `R7..R8`: `C1..C2` track label + `C3..C7` bullets); **`C8` void**; Right `C9..C12` (`R2..R4` + `R5..R8` dual strategy blocks) | Zero horizontal underline under right-rail title. |
+| 24 | `research_report_synthesis` | `C1..C12 × R1` (`26–29 pt`) | **3-Part Argument-First Flow**: `R2` 1–2 concise synthesis lead bullets (`13.8 pt`) -> `R3..R7` full-width `research_roadmap_flow`, `mechanism_architecture_flow`, dual `panels`, or `figure_style: "line_art"` redrawn illustration -> `R8` hairline-anchored conclusion sentence (`13.5 pt` Primary Bold) | Strictly **ZERO heavy solid dark bottom banner**; bottom conclusion uses crisp `1.25 pt` top hairline only. |
+| 25 | `team_platform_grid` | `C1..C12 × R1` (`26–29 pt`) | `R2` optional synthesis lead bullets (`13.6 pt`) -> `R3..R6` 3 or 4 equal open columns (`1.5 pt` accent focal / `0.9 pt` primary top rule, optional portrait, Name `14.5–16 pt`, Role `11.5 pt` Accent, Bullets `11.5–12.5 pt`) -> `R7..R8` hairline-anchored facility/platform strip (`12.2/10.8 pt`) | Strictly **ZERO rounded cards, ZERO pill badges, ZERO solid dark bottom bar**. |
 
 ---
 
-## 3. Standard Grid Drafting Methods for ALL 23 Charts & Diagrams (23 种图表标准制图法与落位表)
+## 3. Standard Grid Drafting Methods for ALL 25 Charts & Diagrams (25 种图表与研报流程图标准制图法与落位表)
 
-All 23 charts are generated at **300 DPI** on flat `#FFFFFF` (or matched `paper`) canvas by [scripts/chart_factory.py](../scripts/chart_factory.py) with **zero top/right spines**, **zero drop shadows**, **zero boxed legends** (direct end/bar labels only), **locked palette / `chart_ramp`**, and **strict leading-zero decimals (`0.04`, `-0.04`, `0.96`)**.
+All 25 charts are generated at **300 DPI** on flat `#FFFFFF` (or matched `paper`) canvas by [scripts/chart_factory.py](../scripts/chart_factory.py) with **zero top/right spines**, **zero drop shadows**, **zero boxed legends** (direct end/bar labels only), **locked palette / `chart_ramp`**, and **strict leading-zero decimals (`0.04`, `-0.04`, `0.96`)**.
 
 ### A. ABS 4* / UTD24 Econometric & Core Quantitative Charts (1–6)
 
@@ -152,15 +154,17 @@ All 23 charts are generated at **300 DPI** on flat `#FFFFFF` (or matched `paper`
 | 20 | `evm_burndown` | `empirical_figure_dominant` (`7.73 × 4.92 in`) | Earned Value curves `PV` (dashed muted), `EV` (solid accent), `AC` (solid primary), direct end labels + leading-zero `SPI` / `CPI` readout (`SPI = 0.96`). Keys: `periods`, `pv`, `ev`, `ac`. |
 | 21 | `risk_matrix` | `empirical_figure_dominant` (`7.73 × 4.92 in`) | Quantitative `0.00–1.00` Probability × Impact 4×4 hairline grid, subtle accent wash ONLY in `[0.50..1.00]²` high-risk quadrant, plotted Risk IDs. Keys: `risks`. |
 
-### D. Orthogonal Grid-Locked Systems & Conceptual Diagrams (22–23)
+### D. Orthogonal Grid-Locked Systems, Conceptual & Research-Report Flowcharts (22–25)
 
 | # | `chart_spec.type` | Recommended Host Layout & Target Grid Box | Standard Grid-Locked Drafting Method & Required Keys |
 |---|---|---|---|
 | 22 | `venn_three_way` | `strategy_evidence_split` (`C10..C12 × R6..R8`, `2.85 × 2.15 in`) or `empirical_figure_dominant` | Full-bleed aspect-equal axes (`[0,0,1,1]`), 3 translucent tonal circles from locked `palette`/`chart_ramp`, crisp centered zone letters (`A/B/C`) + bold titles, zero shadows. Keys: `circles`. |
 | 23 | `causal_loop_diagram` | `empirical_figure_dominant` (`C1..C8 - 1g × R2.5..R8`, `7.73 × 4.92 in`, paired w/ 3-band `side_blocks` on `C9..C12`) | **MANDATORY Orthogonal Grid Snap (`grid_cols`, `grid_rows`, integer `col`/`row`/`end_at_col_center`)** in full-bleed `[0,0,1,1]` axes (`10.0 × 6.2` space):<br>1. **Uniform Node Geometry**: identical width per column, identical height per row, left col flush at `x = 0.02` (`C1`), top row flush at `y = 6.14` (`R2.5`).<br>2. **Zero-Tilt Straight Arrows (`rad: 0.0`)**: uniform `primary` arrows (`edge_color_mode: "uniform"`), **`+` primary / `−` accent**, perpendicular `||` delay hash.<br>3. **Flat 0-Radius Wireframe (`node_style: "wireframe"`)**: sharp 90° `1.15 pt` frame, `#FFFFFF` interior — ZERO rounded corners, ZERO colored accent bars, ZERO card fill, ZERO shadows.<br>4. **Exact Geometric Centroid Badges (`loop_style: "solid"`)**: aspect-compensated exact solid circles (`R1` crimson, `B1`/`B2` primary, bold white text) placed via `between_cols`/`between_rows`/`align_col`/`align_row`. Keys: `nodes`, `edges`, `loops`. |
+| 24 | `research_roadmap_flow` | `research_report_synthesis` (`C1..C12 × R3..R7`, `12.00 × 3.88 in`) | **Brokerage / Grant Coupled Technical Roadmap** using the **5-Tier Semantic Box Grammar** (`12.0 × 6.4` axes): Tier 1 solid primary upstream track headers (`<=15%` area) -> Tier 4 crisp hairline-outlined white step chains -> Tier 2 solid accent central converging hub (`<=5%` area) -> Tier 3 soft-tinted dashed downstream synthesis band -> optional right-hand verification ladder with dashed feedback loop. Zero rounded corners, zero gradients, zero shadows. Keys: `upstream_tracks`, optional `central_hub`, `downstream`, `right_ladder`. |
+| 25 | `mechanism_architecture_flow` | `research_report_synthesis` (`C1..C12 × R3..R7`, `12.00 × 3.88 in`) | **Dual-Zone System / Mechanism Architecture Flowchart** (`12.0 × 6.4` axes): two structured side-by-side zones separated by an optional accent bridge arrow. Each zone mixes Tier 1 solid primary header (+ optional tinted inline subhead), Tier 4 horizontal step chains (`kind: "chain"`), parallel outlined/dashed module rows (`kind: "parallel"`), `<=1` Tier 2 accent highlight banner (`kind: "banner"`), and Tier 5 open typography notes (`kind: "note"`). Zero rounded corners, zero gradients, zero shadows. Keys: `zones`, optional `bridge_label`. |
 
 ---
 
 ## 4. Machine-Checkable Synchronization Guarantee
 
-Every layout ID and chart ID in [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) is **automatically asserted for 1-to-1 parity** against `validate_deck_spec.VALID_LAYOUTS` (23) and `VALID_CHART_TYPES` (23) inside [tests/test_skill_suite.py](../tests/test_skill_suite.py). Adding or modifying any layout or chart requires updating both the Python renderer and this canonical grid blueprint registry so specs, code, and audits never drift.
+Every layout ID and chart ID in [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) is **automatically asserted for 1-to-1 parity** against `validate_deck_spec.VALID_LAYOUTS` (25) and `VALID_CHART_TYPES` (25) inside [tests/test_skill_suite.py](../tests/test_skill_suite.py). Adding or modifying any layout or chart requires updating both the Python renderer and this canonical grid blueprint registry so specs, code, and audits never drift.

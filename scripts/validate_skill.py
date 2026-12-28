@@ -43,6 +43,7 @@ REQUIRED_FILES = [
     "scripts/design_tokens.py",
     "scripts/backdrop_factory.py",
     "scripts/chart_factory.py",
+    "scripts/redraw_illustration_lineart.py",
     "scripts/audit_slide_text.py",
     "scripts/build_academic_deck.py",
     "scripts/audit_pptx_design.py",
