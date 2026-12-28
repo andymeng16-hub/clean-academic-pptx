@@ -1122,15 +1122,30 @@ class EditorialDeckBuilder:
         # Open Col 5 negative-space channel separates Left (C1-4) from Right (C6-12) without a vertical wall line!
         # Right wide analytical canvas (Cols 6-12 — leaving Col 5 as breathing space)
         if data.get("right_title"):
-            self._add_textbox(
-                slide,
-                self.grid.cell(6, 7, 1, 1),
-                data["right_title"],
-                font_family=self.vs.fonts.body,
-                font_size=TYPE_SCALE["column_header"],
-                bold=True,
-                color_hex=self.vs.palette.primary,
-            )
+            hdr_paras = [
+                {
+                    "text": str(data["right_title"]),
+                    "font_family": self.vs.fonts.body,
+                    "font_size": TYPE_SCALE["side_heading"],
+                    "bold": True,
+                    "color_hex": self.vs.palette.primary,
+                    "space_after": 2.0 if data.get("right_subtitle") else 0.0,
+                    "line_spacing": 1.06,
+                }
+            ]
+            if data.get("right_subtitle"):
+                hdr_paras.append(
+                    {
+                        "text": str(data["right_subtitle"]).upper(),
+                        "font_family": self.vs.fonts.body,
+                        "font_size": TYPE_SCALE["side_subheading"],
+                        "bold": True,
+                        "color_hex": self.vs.palette.accent,
+                        "tracking": 60,
+                        "line_spacing": 1.06,
+                    }
+                )
+            self._add_rich_cell_textbox(slide, self.grid.cell(6, 7, 1, 1), hdr_paras, valign=MSO_ANCHOR.TOP)
             bullet_rect = self.grid.cell(6, 7, 2, 7)
         else:
             bullet_rect = self.grid.cell(6, 7, 1, 8)
@@ -1257,11 +1272,11 @@ class EditorialDeckBuilder:
                     {
                         "text": str(blk.get("title", "")),
                         "font_family": self.vs.fonts.display,
-                        "font_size": 17.5,
+                        "font_size": TYPE_SCALE["side_heading"],
                         "bold": True,
                         "color_hex": self.vs.palette.primary,
                         "space_after": 2.0,
-                        "line_spacing": 1.05,
+                        "line_spacing": 1.06,
                     }
                 ]
                 if blk.get("subhead"):
@@ -1269,12 +1284,12 @@ class EditorialDeckBuilder:
                         {
                             "text": str(blk["subhead"]).upper(),
                             "font_family": self.vs.fonts.body,
-                            "font_size": 10.5,
+                            "font_size": TYPE_SCALE["side_subheading"],
                             "bold": True,
                             "color_hex": self.vs.palette.accent,
-                            "tracking": 70,
+                            "tracking": 60,
                             "space_after": 4.0,
-                            "line_spacing": 1.04,
+                            "line_spacing": 1.06,
                         }
                     )
                 if blk.get("text"):
@@ -1282,7 +1297,7 @@ class EditorialDeckBuilder:
                         {
                             "text": str(blk["text"]),
                             "font_family": self.vs.fonts.body,
-                            "font_size": 14.5,
+                            "font_size": TYPE_SCALE["side_body"],
                             "bold": False,
                             "color_hex": self.vs.palette.ink,
                             "line_spacing": 1.16,
@@ -1329,6 +1344,41 @@ class EditorialDeckBuilder:
                 valign=MSO_ANCHOR.TOP,
             )
             bu_top = self.grid.row_mid(4) if t_rows == 1 else self.grid.row_top(b_row + 2)
+            side_bullet_rect = Rect(self.grid.col_left(side_col), bu_top, side_w, content_bot_y - bu_top)
+        elif data.get("right_title") or data.get("right_subtitle"):
+            hdr_paras = []
+            if data.get("right_title"):
+                hdr_paras.append(
+                    {
+                        "text": str(data["right_title"]),
+                        "font_family": self.vs.fonts.display,
+                        "font_size": TYPE_SCALE["side_heading"],
+                        "bold": True,
+                        "color_hex": self.vs.palette.primary,
+                        "space_after": 2.0 if data.get("right_subtitle") else 0.0,
+                        "line_spacing": 1.06,
+                    }
+                )
+            if data.get("right_subtitle"):
+                hdr_paras.append(
+                    {
+                        "text": str(data["right_subtitle"]).upper(),
+                        "font_family": self.vs.fonts.body,
+                        "font_size": TYPE_SCALE["side_subheading"],
+                        "bold": True,
+                        "color_hex": self.vs.palette.accent,
+                        "tracking": 60,
+                        "line_spacing": 1.06,
+                    }
+                )
+            bu_top = self.grid.row_top(4) if t_rows == 1 else self.grid.row_top(b_row + 1)
+            hdr_h = max(0.44, bu_top - content_top_y - self.grid.spec.row_gutter)
+            self._add_rich_cell_textbox(
+                slide,
+                Rect(self.grid.col_left(side_col), content_top_y, side_w, hdr_h),
+                hdr_paras,
+                valign=MSO_ANCHOR.TOP,
+            )
             side_bullet_rect = Rect(self.grid.col_left(side_col), bu_top, side_w, content_bot_y - bu_top)
         else:
             side_bullet_rect = Rect(self.grid.col_left(side_col), content_top_y, side_w, content_h)
@@ -1607,17 +1657,31 @@ class EditorialDeckBuilder:
         top_y = self.grid.row_top(b_row)
         # Asymmetric 5 : 6 open split (Cols 1-5 vs Cols 7-12; Col 6 is open breath — zero vertical wall line)
 
-        # Left column header strictly on R[b_row], bullets strictly on R[b_row+1..8] (zero horizontal lines below title)
-        self._add_textbox(
-            slide,
-            self.grid.cell(1, 5, b_row, 1),
-            data.get("left_title", "Prior Literature"),
-            font_family=self.vs.fonts.body,
-            font_size=TYPE_SCALE["column_header"],
-            bold=True,
-            color_hex=self.vs.palette.muted,
-            valign=MSO_ANCHOR.MIDDLE,
-        )
+        # Left column header (+ optional 12.5pt side subheading) strictly on R[b_row], bullets strictly on R[b_row+1..8]
+        l_paras = [
+            {
+                "text": data.get("left_title", "Prior Literature"),
+                "font_family": self.vs.fonts.body,
+                "font_size": TYPE_SCALE["side_heading"],
+                "bold": True,
+                "color_hex": self.vs.palette.muted,
+                "space_after": 2.0 if data.get("left_subtitle") else 0.0,
+                "line_spacing": 1.06,
+            }
+        ]
+        if data.get("left_subtitle"):
+            l_paras.append(
+                {
+                    "text": str(data["left_subtitle"]).upper(),
+                    "font_family": self.vs.fonts.body,
+                    "font_size": TYPE_SCALE["side_subheading"],
+                    "bold": True,
+                    "color_hex": self.vs.palette.primary,
+                    "tracking": 60,
+                    "line_spacing": 1.06,
+                }
+            )
+        self._add_rich_cell_textbox(slide, self.grid.cell(1, 5, b_row, 1), l_paras, valign=MSO_ANCHOR.MIDDLE)
         self._add_beamer_bullets(
             slide,
             self.grid.cell(1, 5, b_row + 1, 9 - (b_row + 1)),
@@ -1626,17 +1690,31 @@ class EditorialDeckBuilder:
             space_after_pt=10.0,
         )
 
-        # Right focal column header strictly on R[b_row], bullets strictly on R[b_row+1..8]
-        self._add_textbox(
-            slide,
-            self.grid.cell(7, 6, b_row, 1),
-            data.get("right_title", "This Study"),
-            font_family=self.vs.fonts.body,
-            font_size=TYPE_SCALE["column_header"],
-            bold=True,
-            color_hex=self.vs.palette.accent,
-            valign=MSO_ANCHOR.MIDDLE,
-        )
+        # Right focal column header (+ optional 12.5pt side subheading) strictly on R[b_row], bullets strictly on R[b_row+1..8]
+        r_paras = [
+            {
+                "text": data.get("right_title", "This Study"),
+                "font_family": self.vs.fonts.body,
+                "font_size": TYPE_SCALE["side_heading"],
+                "bold": True,
+                "color_hex": self.vs.palette.accent,
+                "space_after": 2.0 if data.get("right_subtitle") else 0.0,
+                "line_spacing": 1.06,
+            }
+        ]
+        if data.get("right_subtitle"):
+            r_paras.append(
+                {
+                    "text": str(data["right_subtitle"]).upper(),
+                    "font_family": self.vs.fonts.body,
+                    "font_size": TYPE_SCALE["side_subheading"],
+                    "bold": True,
+                    "color_hex": self.vs.palette.primary,
+                    "tracking": 60,
+                    "line_spacing": 1.06,
+                }
+            )
+        self._add_rich_cell_textbox(slide, self.grid.cell(7, 6, b_row, 1), r_paras, valign=MSO_ANCHOR.MIDDLE)
         self._add_beamer_bullets(
             slide,
             self.grid.cell(7, 6, b_row + 1, 9 - (b_row + 1)),

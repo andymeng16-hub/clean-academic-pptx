@@ -110,6 +110,8 @@ class TestEditorialGrid(unittest.TestCase):
         specs = render_grid_blueprints._build_all_23_specs(self.grid)
         self.assertEqual({s["id"] for s in specs}, validate_deck_spec.VALID_LAYOUTS)
         expected_files = [
+            "blueprint_engineering_page_cad.png",
+            "blueprint_engineering_chart_constructions.png",
             "blueprint_hero_figure_split.png",
             "blueprint_hero_table_metrics.png",
             "blueprint_sheet_01_academic_core.png",
@@ -1021,6 +1023,8 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                 {
                     "layout": "empirical_figure_dominant",
                     "title": "Main Results: Clean Patent Response Across Cohorts",
+                    "right_title": "Key Empirical Findings",
+                    "right_subtitle": "Post-Adoption Response",
                     "alt_text": "Line chart comparing treated and control clean patent applications from 2013 to 2023.",
                     "chart_spec": {
                         "type": "line_series",
@@ -1054,6 +1058,20 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             self.assertEqual(len(pics), 1)
             descr = pics[0]._element.xpath(".//p:nvPicPr/p:cNvPr")[0].get("descr")
             self.assertEqual(descr, spec["slides"][0]["alt_text"])
+
+            # Verify side-rail heading (18.0 pt) + side subheading (12.5 pt) rendered cleanly
+            side_pts = sorted(
+                {
+                    round(r.font.size.pt, 1)
+                    for sh in sl.shapes
+                    if sh.has_text_frame
+                    for p in sh.text_frame.paragraphs
+                    for r in p.runs
+                    if r.font.size is not None
+                }
+            )
+            self.assertIn(18.0, side_pts)
+            self.assertIn(12.5, side_pts)
 
             # Verify valid OOXML <p:timing> click-to-appear + dim-after-reveal XML
             timing = sl._element.find(qn("p:timing"))

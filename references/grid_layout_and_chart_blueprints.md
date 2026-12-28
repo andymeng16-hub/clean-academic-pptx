@@ -1,6 +1,6 @@
 # Master Swiss Grid Blueprint & Standard Chart Drafting Bible (`grid_layout_and_chart_blueprints.md`)
 
-> **Single Source of Truth (`v2.9.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ Visual 16:9 Grid Blueprints: [assets/grid_blueprints/](../assets/grid_blueprints/) (`scripts/render_grid_blueprints.py`)
+> **Single Source of Truth (`v2.11.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ ISO CAD + 16:9 Grid Blueprints: [assets/grid_blueprints/](../assets/grid_blueprints/) (`scripts/render_grid_blueprints.py`)
 >
 > 本规范用**严格 12×8 Swiss 栅格坐标法**永久固化了本 Skill 全部 **23 种页面版式** 与 **23 种图表/流程图** 的**标准定位坐标、字号层级、间距留白与标准制图方法**。任何模型（Antigravity / WorkBuddy / Codex / Claude）或人工排版均必须按此蓝图执行，严禁自由估算坐标或魔改图内结构。
 
@@ -36,10 +36,23 @@
 | `C11` | `10.8333` | `11.6500` | — | — | — | — |
 | `C12` | `11.8500` | `12.6667` | — | — | — | — |
 
-### Visual 16:9 Swiss 12×8 Grid Blueprints (全套 23 种页面 16:9 网格定位图)
+### ISO 128 Engineering CAD Blueprints & Geometric Chart Constructions (工程制图级网格规范 + 先画圆再找点作图法)
 
-Every slide zone (Title, Figure/Chart/CLD, Booktabs Table, Beamer Text/Side Blocks, KPI/Section Headers, Whitespace Voids, `2g = 0.40 in` split channel, `R2.5` half-row rail, bold `Source:` prefix, and page number) is explicitly drawn directly onto the exact 16:9 `12×8` Swiss grid via [`scripts/render_grid_blueprints.py`](../scripts/render_grid_blueprints.py):
+1. **Side-Rail Typography Hierarchy (侧栏副标题与正文精确字号规范)**:
+   - Top slide subtitle is strictly forbidden (`R05-CONTENT-SUBTITLE`, allowed on `cover_editorial` only).
+   - Inside **side rails (`C9..C12`) or split columns**, structured side-rail subheadings are explicitly supported via `side_blocks[*].subhead`, `right_subtitle`, or `left_subtitle`:
+     - **Side Heading**: **`18.0 pt`** Display/Serif Bold (`Primary`, line-height `1.06`, `2 pt` after)
+     - **Side Subheading**: **`12.5 pt`** Sans Bold (`Accent`, uppercase `+60` tracking EN / regular tracking ZH, `4 pt` after — meets the `>= 12.5 pt` Duarte/WCAG projection floor!)
+     - **Side Body**: **`15.0 pt`** Sans Regular (`Ink`, line-height `1.16`; Beamer `bullets` **`15.5 pt` L1 / `14.5 pt` L2**)
+     - **Inter-Block Divider**: **`0.5 pt`** whisper hairline at `R4.5 - 0.5·rg` (`3.37 in`) and `R6.5 - 0.5·rg` (`4.91 in`)
+2. **Chart & Diagram Projection Typography (`chart_factory.py` at 1:1 physical inches, 300 DPI)**:
+   - **Chart Panel Title**: **`14.5 pt`** Bold Primary ｜ **Axis Labels & Diagram Nodes**: **`12.5 pt`** ｜ **Ticks, Direct Values & Legends**: **`11.5 pt`** ｜ **Sub-Node Units / Dense Notes**: **`10.6–11.0 pt`** (zero tiny `7.5–9.5 pt` print labels!).
+3. **Engineering CAD Drawings (`assets/grid_blueprints/`, generated via [`scripts/render_grid_blueprints.py`](../scripts/render_grid_blueprints.py))**:
 
+- **Engineering Blueprint A (`AEPPT-CAD-01`) — 16:9 CAD Dimensions + `⊕` Coordinate Anchors + `DETAIL A (2:1)` Side Subheading Anatomy + `DETAIL B` Chart Font Scale**:
+  ![Engineering CAD Blueprint A — Page Dimensions & Detail A 2:1](../assets/grid_blueprints/blueprint_engineering_page_cad.png)
+- **Engineering Blueprint B (`AEPPT-CAD-02`) — 6-Panel Compass-and-Straightedge Geometric Chart Constructions ("先画圆/定轴网 → 找交点/切点 → 描轮廓")**:
+  ![Engineering CAD Blueprint B — Geometric Chart Constructions](../assets/grid_blueprints/blueprint_engineering_chart_constructions.png)
 - **Hero Split-Exhibit Blueprint (`empirical_figure_dominant`, 1600×900)**:
   ![Hero Figure Split 16:9 Blueprint](../assets/grid_blueprints/blueprint_hero_figure_split.png)
 - **Hero Booktabs Table + Side Metrics Blueprint (`booktabs_table_spread`, 1600×900)**:

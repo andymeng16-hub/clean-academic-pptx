@@ -1,6 +1,8 @@
 {
-  "$schema_version": "2.9.0",
+  "$schema_version": "2.11.0",
   "visual_blueprint_assets": [
+    "assets/grid_blueprints/blueprint_engineering_page_cad.png",
+    "assets/grid_blueprints/blueprint_engineering_chart_constructions.png",
     "assets/grid_blueprints/blueprint_hero_figure_split.png",
     "assets/grid_blueprints/blueprint_hero_table_metrics.png",
     "assets/grid_blueprints/blueprint_sheet_01_academic_core.png",
@@ -8,6 +10,24 @@
     "assets/grid_blueprints/blueprint_sheet_03_pm_vectors.png",
     "assets/grid_blueprints/blueprint_sheet_04_multipanel_consulting.png"
   ],
+  "side_rail_typography_pt": {
+    "slide_main_title": [26.5, 29.0],
+    "slide_top_subtitle": "FORBIDDEN (R05-CONTENT-SUBTITLE; cover_editorial only)",
+    "side_heading": 18.0,
+    "side_subheading": 12.5,
+    "side_body": 15.0,
+    "side_beamer_l1": 15.5,
+    "side_beamer_l2": 14.5,
+    "whisper_divider_pt": 0.5
+  },
+  "chart_projection_typography_pt": {
+    "panel_title": 14.5,
+    "axis_label_and_diagram_node": 12.5,
+    "tick_value_and_legend": 11.5,
+    "subnode_and_dense_note": 10.8,
+    "export_dpi": 300,
+    "min_audited_dpi": 110
+  },
   "description": "Canonical machine-readable 12x8 Swiss Grid Blueprint Registry specifying exact slide coordinates, typography, spacing, and standard chart drafting methods for ALL 23 layout archetypes and ALL 23 chart/diagram types in academic-editorial-ppt.",
   "canvas_and_grid": {
     "aspect_ratio": "16:9",

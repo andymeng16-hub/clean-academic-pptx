@@ -3,7 +3,7 @@
 **Swiss 12×8 二维编辑网格 · 23 版式 + 23 出版级图表 · 六层学术去 AI 化 · 五道硬约束闸门（中英双语）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.10.0-B83A2D.svg)](./SKILL_ZH.md)
+[![Version](https://img.shields.io/badge/Version-2.11.0-B83A2D.svg)](./SKILL_ZH.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **English README**: [README.md](./README.md) ｜ **中文执行手册**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **English Entry**: [SKILL.md](./SKILL.md) ｜ **开源免责完整声明**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -18,13 +18,14 @@
 
 全套 23 种版式均直接锁定在 16:9 纯白画布（`#FFFFFF`）的 `12 列 × 8 行` 坐标网格上，精确规定 `R1` 居中大标题（`26.5–29 pt`）、**`R2.5`（`R2` 50% 中线，`1.91"`）内容起排线**、**`C8`–`C9` 之间 `2g = 0.40"` 双间隔通道**、左下加粗 **`Source:`**/**`Note.`** 与右下页码位置。
 
-### 主力图/流程图/哈维球分栏页（`empirical_figure_dominant`, 1600×900）
-![16:9 Hero Blueprint — empirical_figure_dominant](./assets/grid_blueprints/blueprint_hero_figure_split.png)
+### 工程制图蓝图 A（`AEPPT-CAD-01`）— 16:9 尺寸链、原点坐标与侧边副标题 2:1 详图（`DETAIL A`）
+![Engineering CAD Blueprint A — 16:9 Dimensions & Detail A 2:1](./assets/grid_blueprints/blueprint_engineering_page_cad.png)
 
-### 学术三线表 ＋ 可选右侧双指标锁平页（`booktabs_table_spread`, 1600×900）
-![16:9 Hero Blueprint — booktabs_table_spread](./assets/grid_blueprints/blueprint_hero_table_metrics.png)
+### 工程制图蓝图 B（`AEPPT-CAD-02`）— 几何作图法（先画圆/定轴网 → 找交点/切点 → 描轮廓）
+![Engineering CAD Blueprint B — Geometric Chart Constructions](./assets/grid_blueprints/blueprint_engineering_chart_constructions.png)
 
-- **全套 23 种版式 16:9 网格图谱（4 张高清总览表 ＋ 网格精确常量速查卡）**：
+- **全套 23 种版式 16:9 网格图谱与主力页蓝图（另附 6 张高清图）**：
+  - [主力分栏详图（`empirical_figure_dominant`）](./assets/grid_blueprints/blueprint_hero_figure_split.png) · [三线表＋右侧双指标详图（`booktabs_table_spread`）](./assets/grid_blueprints/blueprint_hero_table_metrics.png)
   - [Sheet 1 / 4 — 学术核心叙事版式（01–06）](./assets/grid_blueprints/blueprint_sheet_01_academic_core.png)
   - [Sheet 2 / 4 — 学术对比、台账、指标、象限、时间轴与收尾（07–12）](./assets/grid_blueprints/blueprint_sheet_02_academic_analytical.png)
   - [Sheet 3 / 4 — 项目管理原生矢量（13–17）＋ 12×8 网格常量速查卡](./assets/grid_blueprints/blueprint_sheet_03_pm_vectors.png)
@@ -82,7 +83,7 @@ python3 scripts/run_strict_pipeline.py path/to/deck.json \
 python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
   --out-dir /tmp/redesign_audit --mode paper_seminar
 
-# 重新渲染全部 6 张 16:9 12×8 网格定位蓝图
+# 重新渲染全部 8 张 ISO 工程制图 + 16:9 12×8 网格定位蓝图
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
 # 静态完整性校验与 20 项端到端自动化测试
@@ -101,7 +102,7 @@ academic-editorial-ppt/
 ├── README.md / README_ZH.md               # 英文 / 中文项目总览说明
 ├── DISCLAIMER.md                          # 详细中英双语开源免责与学术合规声明
 ├── LICENSE                                # MIT 开源许可协议与致谢声明
-├── assets/grid_blueprints/                # 6 张预渲染 16:9 Swiss 12×8 网格定位蓝图
+├── assets/grid_blueprints/                # 8 张预渲染 ISO 工程制图 + 16:9 Swiss 12×8 网格蓝图
 ├── templates/
 │   ├── deck_spec_schema.json              # deck.json 声明式字段白名单 Schema
 │   └── grid_blueprint_registry.json       # 全部 23 版式 + 23 图表机器可读坐标注册表

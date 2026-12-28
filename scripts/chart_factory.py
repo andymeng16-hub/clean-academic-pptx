@@ -109,13 +109,14 @@ def _apply_editorial_rc(vs: VisualSystem) -> None:
             "axes.edgecolor": vs.palette.muted,
             "axes.linewidth": 0.7,
             "axes.labelcolor": vs.palette.ink,
-            "axes.titlesize": 12.5,
+            "axes.titlesize": 14.5,
             "axes.titleweight": "bold",
-            "axes.labelsize": 10.8,
+            "axes.labelsize": 12.5,
             "xtick.color": vs.palette.muted,
             "ytick.color": vs.palette.muted,
-            "xtick.labelsize": 9.8,
-            "ytick.labelsize": 9.8,
+            "xtick.labelsize": 11.5,
+            "ytick.labelsize": 11.5,
+            "legend.fontsize": 11.2,
             "figure.facecolor": vs.palette.paper,
             "axes.facecolor": vs.palette.paper,
             "savefig.facecolor": vs.palette.paper,
@@ -172,7 +173,7 @@ def _draw_thinkcell_level_arrow(
         y_bridge,
         f"  {label}  ",
         color=col,
-        fontsize=8.8,
+        fontsize=11.5,
         fontweight="bold",
         ha="center",
         va="center",
@@ -227,7 +228,7 @@ def render_event_study(
     y_top = ax.get_ylim()[1]
     ax.text(
         cutoff + 0.14, y_top * 0.92, spec.get("cutoff_label", "Policy Adoption (t = 0)"),
-        color=vs.palette.accent, fontsize=9.0, fontweight="bold", va="top", ha="left",
+        color=vs.palette.accent, fontsize=11.5, fontweight="bold", va="top", ha="left",
     )
 
     # ABS 4* Event-Study Non-Negotiable: explicitly annotate joint pre-trend p-value & omitted reference period
@@ -235,7 +236,7 @@ def render_event_study(
         p_txt = f"Joint Pre-Trend Wald p = {format_decimal(float(spec['pretrend_p']), 2)}"
         ax.text(
             0.02, 0.96, p_txt, transform=ax.transAxes,
-            fontsize=8.6, fontweight="bold", color=vs.palette.primary, va="top", ha="left",
+            fontsize=11.5, fontweight="bold", color=vs.palette.primary, va="top", ha="left",
         )
     if spec.get("ref_period") is not None:
         ref_t = float(spec["ref_period"])
@@ -243,7 +244,7 @@ def render_event_study(
             spec.get("ref_label", f"Ref. (t = {int(ref_t)})"),
             xy=(ref_t, 0.0),
             xytext=(ref_t - 0.15, ax.get_ylim()[0] * 0.65),
-            fontsize=8.0, color=vs.palette.muted, ha="center",
+            fontsize=11.0, color=vs.palette.muted, ha="center",
             arrowprops={"arrowstyle": "->", "color": vs.palette.muted, "lw": 0.7},
         )
 
@@ -253,7 +254,7 @@ def render_event_study(
             ha["text"],
             xy=(ha["x"], ha["y"]),
             xytext=(ha.get("tx", ha["x"] - 1.2), ha.get("ty", ha["y"] + 0.04)),
-            fontsize=8.8,
+            fontsize=11.5,
             color=vs.palette.primary,
             fontweight="bold",
             arrowprops={"arrowstyle": "->", "color": vs.palette.muted, "lw": 0.8},
@@ -300,7 +301,7 @@ def render_bar_comparison(
     if horizontal:
         bars = ax.barh(pos, values, height=0.52, color=colors, edgecolor="none")
         ax.set_yticks(pos)
-        ax.set_yticklabels(labels, color=vs.palette.ink, fontsize=9.5)
+        ax.set_yticklabels(labels, color=vs.palette.ink, fontsize=12.0)
         ax.invert_yaxis()
         max_v = float(np.max(np.abs(values))) if len(values) else 1.0
         ax.set_xlim(0, max_v * 1.22)
@@ -309,7 +310,7 @@ def render_bar_comparison(
             lbl = val_fmt.format(v) if val_fmt else format_decimal(v, decimals=decimals, signed=signed, suffix=suffix)
             ax.text(
                 v + max_v * 0.025, bar.get_y() + bar.get_height() / 2.0, lbl,
-                va="center", ha="left", fontsize=9.2,
+                va="center", ha="left", fontsize=11.5,
                 fontweight="bold" if i in focal_idx else "normal",
                 color=vs.palette.accent if i in focal_idx else vs.palette.ink,
             )
@@ -317,7 +318,7 @@ def render_bar_comparison(
     else:
         bars = ax.bar(pos, values, width=0.52, color=colors, edgecolor="none")
         ax.set_xticks(pos)
-        ax.set_xticklabels(labels, color=vs.palette.ink, fontsize=9.2)
+        ax.set_xticklabels(labels, color=vs.palette.ink, fontsize=11.5)
         max_v = float(np.max(values)) if len(values) else 1.0
         ax.set_ylim(0, max_v * 1.22)
         ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals=decimals, suffix=suffix))
@@ -325,7 +326,7 @@ def render_bar_comparison(
             lbl = val_fmt.format(v) if val_fmt else format_decimal(v, decimals=decimals, signed=signed, suffix=suffix)
             ax.text(
                 bar.get_x() + bar.get_width() / 2.0, v + max_v * 0.025, lbl,
-                va="bottom", ha="center", fontsize=9.2,
+                va="bottom", ha="center", fontsize=11.5,
                 fontweight="bold" if i in focal_idx else "normal",
                 color=vs.palette.accent if i in focal_idx else vs.palette.ink,
             )
@@ -367,7 +368,7 @@ def render_line_series(
         ax.plot(x, y, color=color, linewidth=lw, linestyle=ls, marker="o", markersize=4.0 if is_focal else 3.2)
         ax.text(
             x[-1] + x_span * 0.03, y[-1], s["label"],
-            color=color, fontsize=8.8, fontweight="bold" if is_focal else "normal", va="center", ha="left",
+            color=color, fontsize=11.5, fontweight="bold" if is_focal else "normal", va="center", ha="left",
         )
 
     ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals=decimals, suffix=suffix))
@@ -474,7 +475,7 @@ def render_waterfall_bridge(
             va = "bottom"
             tcol = vs.palette.accent if (kind == "delta" and val > 0) else vs.palette.primary
 
-        ax.text(xs[i], ty, lbl, ha="center", va=va, fontsize=9.2, fontweight="bold", color=tcol, zorder=5)
+        ax.text(xs[i], ty, lbl, ha="center", va=va, fontsize=11.5, fontweight="bold", color=tcol, zorder=5)
 
         # Hairline step connector linking end of bar i to start of bar i+1
         if i < n - 1:
@@ -501,7 +502,7 @@ def render_waterfall_bridge(
     y_bottom_lim = (y_min - y_span * 0.14) if y_min < 0.0 else 0.0
     ax.set_ylim(y_bottom_lim, y_max + y_span * top_margin)
     ax.set_xticks(xs)
-    ax.set_xticklabels([s["label"] for s in steps], color=vs.palette.ink, fontsize=9.0)
+    ax.set_xticklabels([s["label"] for s in steps], color=vs.palette.ink, fontsize=11.5)
     if spec.get("title"):
         ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
 
@@ -557,7 +558,7 @@ def render_stacked_bar_cagr(
             if v >= max_total * 0.11:
                 ax.text(
                     xs[i], bottoms[i] + v / 2.0, format_decimal(v, decimals=decimals, suffix=suffix),
-                    ha="center", va="center", fontsize=8.4, fontweight="bold" if s_idx == focal_idx else "normal",
+                    ha="center", va="center", fontsize=11.0, fontweight="bold" if s_idx == focal_idx else "normal",
                     color=text_col, zorder=4,
                 )
         # Direct right-hand series label aligned to final bar segment center
@@ -565,7 +566,7 @@ def render_stacked_bar_cagr(
             xs[-1] + bar_w / 2.0 + 0.14,
             bottoms[-1] + vals[-1] / 2.0,
             s["label"],
-            ha="left", va="center", fontsize=8.8,
+            ha="left", va="center", fontsize=11.5,
             fontweight="bold" if s_idx == focal_idx else "normal",
             color=vs.palette.accent if s_idx == focal_idx else vs.palette.primary,
         )
@@ -575,7 +576,7 @@ def render_stacked_bar_cagr(
     for i, tot in enumerate(totals):
         ax.text(
             xs[i], tot + max_total * 0.028, format_decimal(tot, decimals=decimals, suffix=suffix),
-            ha="center", va="bottom", fontsize=9.4, fontweight="bold", color=vs.palette.primary, zorder=5,
+            ha="center", va="bottom", fontsize=12.0, fontweight="bold", color=vs.palette.primary, zorder=5,
         )
 
     # Signature think-cell CAGR or delta arrows
@@ -599,7 +600,7 @@ def render_stacked_bar_cagr(
     ax.set_xlim(-0.55, xs[-1] + 1.45)
     ax.set_ylim(0.0, max_total * (1.0 + top_pad))
     ax.set_xticks(xs)
-    ax.set_xticklabels(categories, color=vs.palette.ink, fontsize=9.2)
+    ax.set_xticklabels(categories, color=vs.palette.ink, fontsize=11.5)
     if spec.get("title"):
         ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
 
@@ -645,11 +646,11 @@ def render_clustered_diff_bar(
     for i in range(n):
         ax.text(
             xs[i] - w / 2.0, baseline[i] + max_v * 0.02, format_decimal(baseline[i], decimals=decimals, suffix=suffix),
-            ha="center", va="bottom", fontsize=8.4, color=vs.palette.primary,
+            ha="center", va="bottom", fontsize=11.0, color=vs.palette.primary,
         )
         ax.text(
             xs[i] + w / 2.0, focal[i] + max_v * 0.02, format_decimal(focal[i], decimals=decimals, suffix=suffix),
-            ha="center", va="bottom", fontsize=8.6, fontweight="bold", color=vs.palette.accent,
+            ha="center", va="bottom", fontsize=11.5, fontweight="bold", color=vs.palette.accent,
         )
         dlbl = diff_labels[i] if (diff_labels and i < len(diff_labels)) else format_decimal(focal[i] - baseline[i], decimals=decimals, signed=True, suffix=suffix)
         y_hi = max(baseline[i], focal[i])
@@ -665,9 +666,9 @@ def render_clustered_diff_bar(
     ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals=decimals, suffix=suffix))
     ax.set_ylim(0.0, max_v * 1.38)
     ax.set_xticks(xs)
-    ax.set_xticklabels(categories, color=vs.palette.ink, fontsize=9.2)
+    ax.set_xticklabels(categories, color=vs.palette.ink, fontsize=11.5)
     # Clean borderless inline series key at top-right (zero box!)
-    ax.legend(frameon=False, loc="upper right", ncol=2, fontsize=8.8)
+    ax.legend(frameon=False, loc="upper right", ncol=2, fontsize=11.5)
     if spec.get("ylabel"):
         ax.set_ylabel(spec["ylabel"], labelpad=6)
     if spec.get("title"):
@@ -725,7 +726,7 @@ def render_marimekko(
                 ax.text(
                     x_cursor + w / 2.0, y_cursor + h / 2.0,
                     f"{format_decimal(h, 0)}%",
-                    ha="center", va="center", fontsize=8.6,
+                    ha="center", va="center", fontsize=11.5,
                     fontweight="bold" if s_idx == focal_seg else "normal",
                     color=tcol,
                 )
@@ -736,7 +737,7 @@ def render_marimekko(
         ax.text(
             x_cursor + w / 2.0, 102.5,
             c.get("top_label") or f"{format_decimal(share_pct, 1)}%",
-            ha="center", va="bottom", fontsize=9.0, fontweight="bold", color=vs.palette.primary,
+            ha="center", va="bottom", fontsize=11.5, fontweight="bold", color=vs.palette.primary,
         )
         x_centers.append(x_cursor + w / 2.0)
         x_tick_labels.append(c["label"])
@@ -750,7 +751,7 @@ def render_marimekko(
         h = (sval / last_sum) * 100.0
         ax.text(
             x_cursor + total_w * 0.02, y_c + h / 2.0, seg_labels[s_idx],
-            ha="left", va="center", fontsize=8.8,
+            ha="left", va="center", fontsize=11.5,
             fontweight="bold" if s_idx == focal_seg else "normal",
             color=vs.palette.accent if s_idx == focal_seg else vs.palette.primary,
         )
@@ -759,7 +760,7 @@ def render_marimekko(
     ax.set_xlim(-total_w * 0.02, x_cursor + total_w * 0.24)
     ax.set_ylim(-4.0, 114.0)
     ax.set_xticks(x_centers)
-    ax.set_xticklabels(x_tick_labels, color=vs.palette.ink, fontsize=9.2)
+    ax.set_xticklabels(x_tick_labels, color=vs.palette.ink, fontsize=11.5)
     ax.tick_params(axis="x", length=0)
     if spec.get("title"):
         ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
@@ -802,19 +803,19 @@ def render_butterfly_tornado(
     for i in range(len(labels)):
         ax.text(
             low_vals[i] - span * 0.025, pos[i], format_decimal(low_vals[i], decimals=decimals, signed=(base == 0.0), suffix=suffix),
-            ha="right", va="center", fontsize=8.6, color=vs.palette.primary,
+            ha="right", va="center", fontsize=11.5, color=vs.palette.primary,
         )
         ax.text(
             high_vals[i] + span * 0.025, pos[i], format_decimal(high_vals[i], decimals=decimals, signed=(base == 0.0), suffix=suffix),
-            ha="left", va="center", fontsize=8.8, fontweight="bold", color=vs.palette.accent,
+            ha="left", va="center", fontsize=11.5, fontweight="bold", color=vs.palette.accent,
         )
 
     ax.set_yticks(pos)
-    ax.set_yticklabels(labels, color=vs.palette.ink, fontsize=9.2)
+    ax.set_yticklabels(labels, color=vs.palette.ink, fontsize=11.5)
     ax.invert_yaxis()
     ax.set_xlim(float(np.min(low_vals)) - span * 0.20, float(np.max(high_vals)) + span * 0.20)
     ax.xaxis.set_major_formatter(_leading_zero_formatter(decimals=decimals, suffix=suffix))
-    ax.legend(frameon=False, loc="upper right", bbox_to_anchor=(1.0, 1.09), ncol=2, fontsize=8.6)
+    ax.legend(frameon=False, loc="upper right", bbox_to_anchor=(1.0, 1.09), ncol=2, fontsize=11.5)
     if spec.get("xlabel"):
         ax.set_xlabel(spec["xlabel"], labelpad=6)
     if spec.get("title"):
@@ -869,9 +870,9 @@ def render_evm_burndown(
         else:
             ev_y, ac_y = mid - half, mid + half
 
-    ax.text(xs[-1] + 0.14, pv[-1], "Planned Value (PV)", color=vs.palette.muted, fontsize=8.6, va="center")
-    ax.text(xs[status_idx] + 0.14, ev_y, f"Earned Value (EV = {format_decimal(ev[-1], decimals, suffix=suffix)})", color=vs.palette.accent, fontsize=8.6, fontweight="bold", va="center")
-    ax.text(xs[len(ac) - 1] + 0.14, ac_y, f"Actual Cost (AC = {format_decimal(ac[-1], decimals, suffix=suffix)})", color=vs.palette.primary, fontsize=8.6, va="center")
+    ax.text(xs[-1] + 0.14, pv[-1], "Planned Value (PV)", color=vs.palette.muted, fontsize=11.5, va="center")
+    ax.text(xs[status_idx] + 0.14, ev_y, f"Earned Value (EV = {format_decimal(ev[-1], decimals, suffix=suffix)})", color=vs.palette.accent, fontsize=11.5, fontweight="bold", va="center")
+    ax.text(xs[len(ac) - 1] + 0.14, ac_y, f"Actual Cost (AC = {format_decimal(ac[-1], decimals, suffix=suffix)})", color=vs.palette.primary, fontsize=11.5, va="center")
 
     spi = ev[-1] / pv[status_idx] if pv[status_idx] else 1.0
     cpi = ev[-1] / ac[-1] if ac[-1] else 1.0
@@ -879,11 +880,11 @@ def render_evm_burndown(
         0.02, 0.94,
         f"SPI = {format_decimal(spi, 2)}   |   CPI = {format_decimal(cpi, 2)}",
         transform=ax.transAxes,
-        fontsize=9.2, fontweight="bold", color=vs.palette.primary, va="top",
+        fontsize=11.5, fontweight="bold", color=vs.palette.primary, va="top",
     )
 
     ax.set_xticks(xs)
-    ax.set_xticklabels(periods, fontsize=8.8)
+    ax.set_xticklabels(periods, fontsize=11.5)
     ax.set_xlim(-0.3, xs[-1] + 2.3)
     ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals=decimals, suffix=suffix))
     if spec.get("ylabel"):
@@ -917,7 +918,7 @@ def render_risk_matrix(
     ax.add_patch(
         Rectangle((0.50, 0.50), 0.50, 0.50, facecolor=_blend_hex(vs.palette.accent, vs.palette.paper, 0.11), edgecolor="none", zorder=0)
     )
-    ax.text(0.98, 0.97, "High Exposure Zone", ha="right", va="top", fontsize=8.4, fontweight="bold", color=vs.palette.accent)
+    ax.text(0.98, 0.97, "High Exposure Zone", ha="right", va="top", fontsize=11.0, fontweight="bold", color=vs.palette.accent)
 
     for r in spec["risks"]:
         px = float(r["impact"])
@@ -929,7 +930,7 @@ def render_risk_matrix(
         ax.text(
             px + (-0.022 if align_r else 0.022), py + 0.015,
             f"{r['id']}: {r['label']}",
-            fontsize=8.5, fontweight="bold" if is_hi else "normal", color=col,
+            fontsize=11.0, fontweight="bold" if is_hi else "normal", color=col,
             va="bottom", ha="right" if align_r else "left", zorder=5,
         )
 
@@ -1002,7 +1003,7 @@ def render_area_line_combo(
             ann["text"],
             xy=(float(ann["x"]), float(ann["y"])),
             xytext=(float(ann.get("tx", ann["x"] - 1.2)), float(ann.get("ty", float(ann["y"]) * 1.15))),
-            fontsize=8.6,
+            fontsize=11.5,
             fontweight="bold",
             color=vs.palette.accent,
             arrowprops={"arrowstyle": "->", "color": vs.palette.accent, "lw": 0.9},
@@ -1010,11 +1011,11 @@ def render_area_line_combo(
         )
 
     # Direct clean top-right inline key (no box)
-    ax1.text(0.01, 1.03, f"■ {spec.get('area_label', 'Driver')}", transform=ax1.transAxes, fontsize=8.4, color=vs.palette.primary, fontweight="bold")
-    ax1.text(0.32, 1.03, f"— {spec.get('line_label', 'Response')}", transform=ax1.transAxes, fontsize=8.4, color=vs.palette.accent, fontweight="bold")
+    ax1.text(0.01, 1.03, f"■ {spec.get('area_label', 'Driver')}", transform=ax1.transAxes, fontsize=11.0, color=vs.palette.primary, fontweight="bold")
+    ax1.text(0.32, 1.03, f"— {spec.get('line_label', 'Response')}", transform=ax1.transAxes, fontsize=11.0, color=vs.palette.accent, fontweight="bold")
 
     ax1.set_xticks(xs)
-    ax1.set_xticklabels(x_labels, fontsize=8.8)
+    ax1.set_xticklabels(x_labels, fontsize=11.5)
     if spec.get("xlabel"):
         ax1.set_xlabel(spec["xlabel"], labelpad=6)
     if spec.get("title"):
@@ -1063,13 +1064,13 @@ def render_combo_bar_line(
             ax1.text(
                 b.get_x() + b.get_width() / 2.0, v - b_max * 0.08,
                 format_decimal(v, bar_dec, suffix=bar_sfx),
-                ha="center", va="top", fontsize=8.2, fontweight="bold", color=vs.palette.paper, zorder=3,
+                ha="center", va="top", fontsize=11.0, fontweight="bold", color=vs.palette.paper, zorder=3,
             )
         else:
             ax1.text(
                 b.get_x() + b.get_width() / 2.0, v + b_max * 0.025,
                 format_decimal(v, bar_dec, suffix=bar_sfx),
-                ha="center", va="bottom", fontsize=8.2, color=vs.palette.primary, zorder=3,
+                ha="center", va="bottom", fontsize=11.0, color=vs.palette.primary, zorder=3,
             )
 
     ax2 = ax1.twinx()
@@ -1088,11 +1089,11 @@ def render_combo_bar_line(
     for x_i, lv in zip(xs, line_vals):
         ax2.text(
             x_i, lv + (l_max - l_min) * 0.04, format_decimal(lv, line_dec, suffix=line_sfx),
-            ha="center", va="bottom", fontsize=8.4, fontweight="bold", color=vs.palette.accent,
+            ha="center", va="bottom", fontsize=11.0, fontweight="bold", color=vs.palette.accent,
         )
 
     ax1.set_xticks(xs)
-    ax1.set_xticklabels(categories, fontsize=8.8)
+    ax1.set_xticklabels(categories, fontsize=11.5)
     if spec.get("title"):
         ax1.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
 
@@ -1135,7 +1136,7 @@ def render_line_target_band(
         ax.axhline(tb_lo, color=vs.palette.hairline, linewidth=0.6, linestyle="--", zorder=1)
         ax.axhline(tb_hi, color=vs.palette.hairline, linewidth=0.6, linestyle="--", zorder=1)
         band_lbl = spec.get("target_label") or f"Target {format_decimal(tb_lo, decimals, suffix=suffix)}-{format_decimal(tb_hi, decimals, suffix=suffix)}"
-        ax.text(xs[-1] + 0.12, (tb_lo + tb_hi) / 2.0, band_lbl, fontsize=8.2, color=vs.palette.muted, va="center", ha="left")
+        ax.text(xs[-1] + 0.12, (tb_lo + tb_hi) / 2.0, band_lbl, fontsize=11.0, color=vs.palette.muted, va="center", ha="left")
 
     span = max(0.05, y_max_val - y_min_val)
     ax.plot(xs, vals, color=vs.palette.accent, linewidth=2.0, marker="o", markersize=4.4, zorder=3)
@@ -1147,7 +1148,7 @@ def render_line_target_band(
         ax.text(
             xs[i], v + dy, format_decimal(v, decimals, suffix=suffix),
             ha="center", va="bottom",
-            fontsize=9.2 if is_f else 8.2,
+            fontsize=11.8 if is_f else 10.8,
             fontweight="bold" if is_f else "normal",
             color=vs.palette.accent if is_f else vs.palette.ink,
             zorder=5,
@@ -1171,7 +1172,7 @@ def render_line_target_band(
     ax.set_xlim(-0.4, xs[-1] + (1.55 if spec.get("target_band") else 0.6))
     ax.set_ylim(max(0.0, y_min_val - span * 0.20) if y_min_val >= 0 else y_min_val - span * 0.20, y_max_val + span * 0.34)
     ax.set_xticks(xs)
-    ax.set_xticklabels(x_labels, fontsize=8.6)
+    ax.set_xticklabels(x_labels, fontsize=11.5)
     ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals, suffix=suffix))
     if spec.get("ylabel"):
         ax.set_ylabel(spec["ylabel"], labelpad=6)
@@ -1207,11 +1208,11 @@ def render_radar_multi_dim(
     ax.set_theta_offset(np.pi / 2)
     ax.set_theta_direction(-1)
     ax.set_xticks(angles)
-    ax.set_xticklabels(dims, fontsize=8.8, color=vs.palette.ink, fontweight="bold")
+    ax.set_xticklabels(dims, fontsize=11.5, color=vs.palette.ink, fontweight="bold")
     ax.set_ylim(0.0, max_r)
     grid_vals = [max_r * f for f in (0.25, 0.50, 0.75, 1.00)]
     ax.set_yticks(grid_vals)
-    ax.set_yticklabels([format_decimal(v, 2) for v in grid_vals], fontsize=7.5, color=vs.palette.muted)
+    ax.set_yticklabels([format_decimal(v, 2) for v in grid_vals], fontsize=10.4, color=vs.palette.muted)
     ax.spines["polar"].set_color(vs.palette.hairline)
     ax.spines["polar"].set_linewidth(0.7)
     ax.grid(color=vs.palette.hairline, linewidth=0.55)
@@ -1226,9 +1227,9 @@ def render_radar_multi_dim(
         ax.plot(angles_closed, vals, color=col, linewidth=lw, linestyle=ls, label=s["label"], zorder=4 if is_focal else 2)
         ax.fill(angles_closed, vals, color=col, alpha=alpha_fill, zorder=3 if is_focal else 1)
 
-    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=min(3, len(series)), fontsize=8.4)
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=min(3, len(series)), fontsize=11.0)
     if spec.get("title"):
-        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=18, fontsize=11.0, fontweight="bold")
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=18, fontsize=13.8, fontweight="bold")
 
     fig.tight_layout(pad=0.65)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1283,7 +1284,7 @@ def render_bubble_matrix(
         ax.text(
             xs[i], ys[i] + y_span * 0.065, p["label"],
             ha="center", va="bottom",
-            fontsize=8.4, fontweight="bold" if is_f else "normal",
+            fontsize=11.0, fontweight="bold" if is_f else "normal",
             color=vs.palette.accent if is_f else vs.palette.ink,
             zorder=5,
         )
@@ -1293,7 +1294,7 @@ def render_bubble_matrix(
     ax.xaxis.set_major_formatter(_leading_zero_formatter(x_dec, suffix=x_sfx))
     ax.yaxis.set_major_formatter(_leading_zero_formatter(y_dec, suffix=y_sfx))
     if spec.get("size_note"):
-        ax.text(0.99, 0.02, spec["size_note"], transform=ax.transAxes, ha="right", va="bottom", fontsize=8.0, color=vs.palette.muted)
+        ax.text(0.99, 0.02, spec["size_note"], transform=ax.transAxes, ha="right", va="bottom", fontsize=11.0, color=vs.palette.muted)
     ax.set_xlabel(spec.get("xlabel", ""), labelpad=6)
     ax.set_ylabel(spec.get("ylabel", ""), labelpad=6)
     if spec.get("title"):
@@ -1379,22 +1380,22 @@ def render_treemap_drivers(
         if area >= 220.0:
             ax.text(
                 r["x"] + r["w"] / 2.0, r["y"] + r["h"] / 2.0 + 2.2, r["label"],
-                ha="center", va="center", fontsize=8.8 if area >= 600 else 7.8, fontweight="bold", color=tcol,
+                ha="center", va="center", fontsize=11.5 if area >= 600 else 10.5, fontweight="bold", color=tcol,
             )
             ax.text(
                 r["x"] + r["w"] / 2.0, r["y"] + r["h"] / 2.0 - 4.0, val_txt,
-                ha="center", va="center", fontsize=8.4, color=tcol, alpha=0.92,
+                ha="center", va="center", fontsize=11.0, color=tcol, alpha=0.92,
             )
         elif area >= 80.0:
             ax.text(
                 r["x"] + r["w"] / 2.0, r["y"] + r["h"] / 2.0, f"{r['label']}\n{val_txt}",
-                ha="center", va="center", fontsize=7.2, fontweight="bold", color=tcol,
+                ha="center", va="center", fontsize=10.4, fontweight="bold", color=tcol,
             )
 
     # Two-tone inline key at top-right (zero box, accurate color per role)
-    ax.text(0.0, 103.0, spec.get("title", ""), ha="left", va="bottom", fontsize=11.0, fontweight="bold", color=vs.palette.primary)
-    ax.text(78.0, 103.0, f"■ {spec.get('lever_label', 'Actionable Lever')}", ha="right", va="bottom", fontsize=8.2, color=vs.palette.accent, fontweight="bold")
-    ax.text(100.0, 103.0, f"■ {spec.get('anchor_label', 'Structural Anchor')}", ha="right", va="bottom", fontsize=8.2, color=vs.palette.muted, fontweight="bold")
+    ax.text(0.0, 103.0, spec.get("title", ""), ha="left", va="bottom", fontsize=13.8, fontweight="bold", color=vs.palette.primary)
+    ax.text(78.0, 103.0, f"■ {spec.get('lever_label', 'Actionable Lever')}", ha="right", va="bottom", fontsize=11.0, color=vs.palette.accent, fontweight="bold")
+    ax.text(100.0, 103.0, f"■ {spec.get('anchor_label', 'Structural Anchor')}", ha="right", va="bottom", fontsize=11.0, color=vs.palette.muted, fontweight="bold")
     ax.set_xlim(0.0, 100.0)
     ax.set_ylim(0.0, 109.0)
 
@@ -1443,11 +1444,11 @@ def render_donut_small_multiples(
                 t.set_color(vs.palette.accent)
                 t.set_fontweight("bold")
         if d.get("center"):
-            ax.text(0.0, 0.0, d["center"], ha="center", va="center", fontsize=8.8, fontweight="bold", color=vs.palette.primary)
-        ax.set_title(d.get("title", ""), fontsize=9.8, fontweight="bold", color=vs.palette.primary, pad=10)
+            ax.text(0.0, 0.0, d["center"], ha="center", va="center", fontsize=11.5, fontweight="bold", color=vs.palette.primary)
+        ax.set_title(d.get("title", ""), fontsize=12.0, fontweight="bold", color=vs.palette.primary, pad=10)
 
     if spec.get("title"):
-        fig.suptitle(spec["title"], x=0.02, ha="left", fontsize=11.0, fontweight="bold", color=vs.palette.primary, y=0.98)
+        fig.suptitle(spec["title"], x=0.02, ha="left", fontsize=13.8, fontweight="bold", color=vs.palette.primary, y=0.98)
 
     fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.92 if spec.get("title") else 1.0), pad=0.6)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1510,7 +1511,7 @@ def render_marginal_effects_jn(
         jn_lbl = spec.get("jn_label") or f"J-N Cutoff Z* = {format_decimal(zc, decimals)}"
         ax.text(
             zc + (z[-1] - z[0]) * 0.02, ax.get_ylim()[1] * 0.92, jn_lbl,
-            fontsize=8.6, fontweight="bold", color=vs.palette.primary, va="top", ha="left",
+            fontsize=11.5, fontweight="bold", color=vs.palette.primary, va="top", ha="left",
         )
 
     ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals))
@@ -1578,7 +1579,7 @@ def render_inverted_u(
             tp_lbl += f"\nLind-Mehlum p = {format_decimal(float(spec['lind_mehlum_p']), 3)}"
         ax.text(
             0.03, 0.95, tp_lbl, transform=ax.transAxes,
-            fontsize=8.5, fontweight="bold", color=vs.palette.accent, va="top", ha="left",
+            fontsize=11.0, fontweight="bold", color=vs.palette.accent, va="top", ha="left",
         )
 
     ax.yaxis.set_major_formatter(_leading_zero_formatter(decimals))
@@ -1636,12 +1637,12 @@ def render_forest_robustness(
         ax.text(
             hi + span * 0.03, ys[i],
             f"{format_decimal(est, decimals)} [{format_decimal(lo, decimals)}, {format_decimal(hi, decimals)}]",
-            va="center", ha="left", fontsize=8.2,
+            va="center", ha="left", fontsize=11.0,
             fontweight="bold" if is_f else "normal", color=col,
         )
 
     ax.set_yticks(ys)
-    ax.set_yticklabels([m["label"] for m in models], fontsize=9.0, color=vs.palette.ink)
+    ax.set_yticklabels([m["label"] for m in models], fontsize=11.5, color=vs.palette.ink)
     ax.invert_yaxis()
     ax.set_xlim(min_x - span * 0.06, max_x + span * 0.42)
     ax.xaxis.set_major_formatter(_leading_zero_formatter(2))
@@ -1741,7 +1742,7 @@ def render_venn_three_way(
         ax.text(
             lx, ly, str(s.get("label", "")),
             ha="center", va="center",
-            fontsize=8.2, fontweight="bold",
+            fontsize=11.0, fontweight="bold",
             color=vs.palette.primary if idx > 0 else vs.palette.accent,
             zorder=5,
         )
@@ -1757,21 +1758,21 @@ def render_venn_three_way(
             ax.text(
                 px, py, str(overlaps[key]),
                 ha="center", va="center",
-                fontsize=7.8, fontweight="bold",
+                fontsize=10.4, fontweight="bold",
                 color=vs.palette.ink, zorder=6,
             )
     if overlaps.get("abc"):
         ax.text(
             0.0, -0.06, str(overlaps["abc"]),
             ha="center", va="center",
-            fontsize=8.6, fontweight="bold",
+            fontsize=11.5, fontweight="bold",
             color=vs.palette.primary, zorder=7,
         )
 
     ax.set_xlim(-1.55, 1.55)
     ax.set_ylim(-1.32, 1.48)
     if spec.get("title"):
-        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, fontsize=9.8, fontweight="bold", pad=6)
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, fontsize=12.0, fontweight="bold", pad=6)
 
     fig.tight_layout(pad=0.35)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1856,7 +1857,7 @@ def render_causal_loop_diagram(
         if zn.get("label"):
             ax.text(
                 zx + 0.14, zy + zh - 0.12, str(zn["label"]),
-                ha="left", va="top", fontsize=9.2, fontweight="bold",
+                ha="left", va="top", fontsize=11.5, fontweight="bold",
                 color=vs.palette.primary, zorder=2,
             )
 
@@ -1980,7 +1981,8 @@ def render_causal_loop_diagram(
         cm_x = mx + nx * curve_shift
         cm_y = my + ny * curve_shift
 
-        soff = ed.get("sign_offset") or [0.0, 0.24]
+        default_soff = [0.28, 0.0] if abs(dy) > abs(dx) * 1.4 else [0.0, 0.24]
+        soff = ed.get("sign_offset") or default_soff
         sign_pos = ed.get("sign_pos")
         if sign_pos:
             sx, sy = float(sign_pos[0]), float(sign_pos[1])
@@ -2023,7 +2025,7 @@ def render_causal_loop_diagram(
                     dlx, dly,
                     str(ed["delay_label"]),
                     ha="center", va="center",
-                    fontsize=10.2, style="italic",
+                    fontsize=12.4, style="italic",
                     color=vs.palette.muted, zorder=6,
                 )
 
@@ -2064,14 +2066,14 @@ def render_causal_loop_diagram(
         ax.text(
             lx, ly, str(lp.get("id", "R1")),
             ha="center", va="center",
-            fontsize=11.2, fontweight="bold",
+            fontsize=13.8, fontweight="bold",
             color=txt_col, zorder=6,
         )
         if lp.get("side_label"):
             ax.text(
                 lx - w_u * 0.65, ly, str(lp["side_label"]),
                 ha="right", va="center",
-                fontsize=10.2, style="italic",
+                fontsize=12.4, style="italic",
                 color=vs.palette.muted, zorder=6,
             )
 
@@ -2082,7 +2084,7 @@ def render_causal_loop_diagram(
         ax.text(
             0.02, 0.02, cap_txt,
             ha="left", va="bottom",
-            fontsize=8.8, color=vs.palette.muted, linespacing=1.18, zorder=6,
+            fontsize=11.5, color=vs.palette.muted, linespacing=1.18, zorder=6,
         )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -2138,7 +2140,7 @@ def render_harvey_ball_matrix(
     # Criterion header label
     ax.text(
         tab_w + 0.12, body_top + 0.10, str(spec.get("criterion_header", "Criterion")),
-        ha="left", va="bottom", fontsize=10.5, fontweight="bold", color=vs.palette.primary,
+        ha="left", va="bottom", fontsize=12.4, fontweight="bold", color=vs.palette.primary,
     )
 
     # Uniform top column header blocks (0, A, B, C)
@@ -2152,11 +2154,11 @@ def render_harvey_ball_matrix(
         if col.get("code") is not None:
             ax.text(
                 x0 + 0.08, body_top + hdr_h - 0.06, str(col["code"]),
-                ha="left", va="top", fontsize=8.5, fontweight="bold", color="#FFFFFF", zorder=3,
+                ha="left", va="top", fontsize=11.0, fontweight="bold", color="#FFFFFF", zorder=3,
             )
         ax.text(
             x0 + col_w / 2.0, body_top + hdr_h * 0.44, str(col.get("label", "")),
-            ha="center", va="center", fontsize=10.0, fontweight="bold", color="#FFFFFF", linespacing=1.12, zorder=3,
+            ha="center", va="center", fontsize=12.4, fontweight="bold", color="#FFFFFF", linespacing=1.12, zorder=3,
         )
 
     # Header baseline rule
@@ -2175,7 +2177,7 @@ def render_harvey_ball_matrix(
         ax.add_patch(Rectangle((0.0, y_bot_g), tab_w, y_top_g - y_bot_g, facecolor=tab_col, edgecolor="none", zorder=2))
         ax.text(
             tab_w / 2.0, (y_top_g + y_bot_g) / 2.0, str(g.get("label", "")),
-            ha="center", va="center", rotation=90, fontsize=9.6, fontweight="bold",
+            ha="center", va="center", rotation=90, fontsize=12.0, fontweight="bold",
             color="#FFFFFF", zorder=3,
         )
         # Subtle tint strictly on criterion stub column (matching PwC Strategy& Slide 1)
@@ -2199,7 +2201,7 @@ def render_harvey_ball_matrix(
 
         ax.text(
             tab_w + 0.12, cy, str(r.get("criterion", "")),
-            ha="left", va="center", fontsize=9.4, fontweight="bold" if is_focal_row else "normal",
+            ha="left", va="center", fontsize=12.0, fontweight="bold" if is_focal_row else "normal",
             color=vs.palette.ink, linespacing=1.15, zorder=3,
         )
 
@@ -2219,7 +2221,7 @@ def render_harvey_ball_matrix(
                 ax.text(
                     cx, cy, val,
                     ha="center", va="center",
-                    fontsize=8.6 if not is_na else 9.5,
+                    fontsize=10.6 if not is_na else 11.2,
                     style="italic" if is_na else "normal",
                     color=vs.palette.ink, linespacing=1.12, zorder=3,
                 )

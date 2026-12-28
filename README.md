@@ -3,7 +3,7 @@
 **Swiss 12×8 Editorial Grid, Publication-Grade Chart Engine, Academic Humanizer & 5-Gate Strict PPTX Skill (EN / ZH)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.10.0-B83A2D.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-2.11.0-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **中文完整说明**: [README_ZH.md](./README_ZH.md) ｜ **English Skill Entry**: [SKILL.md](./SKILL.md) ｜ **中文执行指南**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **Open-Source Disclaimer**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -18,13 +18,14 @@ Instead of letting an LLM improvise raw `python-pptx` coordinates—producing ro
 
 Every slide zone (`Title`, `Figure/Chart/CLD`, `Booktabs Table`, `Beamer Text / Side Blocks`, `KPI / Section Headers`, `Open Whitespace Voids`, **`2g = 0.40 in` split channel**, **`R2.5` half-row content start**, bold **`Source:`** prefix, and bottom-right page number) is explicitly locked onto a 16:9 `12×8` raster grid on pure **`#FFFFFF`** default paper.
 
-### Hero Split-Exhibit Blueprint (`empirical_figure_dominant`, 1600×900)
-![Hero Figure Split 16:9 Swiss 12x8 Blueprint](./assets/grid_blueprints/blueprint_hero_figure_split.png)
+### Engineering CAD Blueprint A — 16:9 Dimensions, Anchor Coordinates & Side-Rail Subheading (`DETAIL A 2:1`)
+![Engineering CAD Blueprint A — 16:9 Dimensions & Detail A 2:1](./assets/grid_blueprints/blueprint_engineering_page_cad.png)
 
-### Hero Booktabs Table + Side Metrics Blueprint (`booktabs_table_spread`, 1600×900)
-![Hero Booktabs Table 16:9 Swiss 12x8 Blueprint](./assets/grid_blueprints/blueprint_hero_table_metrics.png)
+### Engineering CAD Blueprint B — Compass-and-Straightedge Geometric Chart Constructions
+![Engineering CAD Blueprint B — Geometric Chart Constructions](./assets/grid_blueprints/blueprint_engineering_chart_constructions.png)
 
-- **Full 23-Layout Visual Atlas (4 Sheets + Exact Grid Spec Card)**:
+- **Hero Slide Blueprints & Full 23-Layout Visual Atlas (6 More Sheets)**:
+  - [Hero Figure Split (`empirical_figure_dominant`)](./assets/grid_blueprints/blueprint_hero_figure_split.png) · [Hero Booktabs Table + Side Metrics (`booktabs_table_spread`)](./assets/grid_blueprints/blueprint_hero_table_metrics.png)
   - [Sheet 1 / 4 — Academic Core Layouts (01–06)](./assets/grid_blueprints/blueprint_sheet_01_academic_core.png)
   - [Sheet 2 / 4 — Academic Analytical Layouts (07–12)](./assets/grid_blueprints/blueprint_sheet_02_academic_analytical.png)
   - [Sheet 3 / 4 — Project Management Native Vectors (13–17) + Spec Card](./assets/grid_blueprints/blueprint_sheet_03_pm_vectors.png)
@@ -83,7 +84,7 @@ python3 scripts/run_strict_pipeline.py path/to/deck.json \
 python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
   --out-dir /tmp/redesign_audit --mode paper_seminar
 
-# Regenerate all 6 visual 16:9 Swiss 12x8 grid blueprint PNGs
+# Regenerate all 8 visual 16:9 Swiss 12x8 + ISO CAD grid blueprint PNGs
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
 # Validate repository integrity and run the full automated test suite (20 tests)
@@ -103,7 +104,7 @@ academic-editorial-ppt/
 ├── README.md / README_ZH.md               # Bilingual documentation
 ├── DISCLAIMER.md                          # Detailed bilingual open-source & academic disclaimer
 ├── LICENSE                                # MIT License + third-party attribution
-├── assets/grid_blueprints/                # 6 pre-rendered 16:9 Swiss 12x8 visual layout blueprints
+├── assets/grid_blueprints/                # 8 pre-rendered ISO CAD + 16:9 Swiss 12x8 blueprints
 ├── templates/
 │   ├── deck_spec_schema.json              # Strict declarative JSON schema for deck.json
 │   └── grid_blueprint_registry.json       # Machine-readable coordinates for 23 layouts + 23 charts

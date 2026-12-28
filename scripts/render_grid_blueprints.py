@@ -327,7 +327,7 @@ def _build_all_23_specs(g: EditorialGrid) -> List[Dict[str, Any]]:
             "zones": [
                 {"rect": g.cell(1, 12, 1, 1), "role": "title", "label": "1-LINE SLIDE TITLE (R1 Vertically Centered, 26.5-29pt, C1..C12)"},
                 {"rect": Rect(c1, g.row_mid(2), g.span_width(8) - cg, g.row_bottom(8) - g.row_mid(2)), "role": "figure", "label": "MAIN FIGURE / CHART / GRID-CLD", "details": ["C1..C8 (-1 col_gutter = 7.73 in) x R2.5..R8 (4.92 in)", "Starts at R2 50% (y=1.91 in) | Full C1..C12 if no rail"]},
-                {"rect": Rect(c9, g.row_mid(2), g.span_width(4), g.row_mid(4) - g.row_mid(2) - rg), "role": "text", "label": "Side Block 1 / KPI", "details": ["C9..C12 x R2.5..R4.3", "17.5/14.5pt (2 lines)"]},
+                {"rect": Rect(c9, g.row_mid(2), g.span_width(4), g.row_mid(4) - g.row_mid(2) - rg), "role": "text", "label": "Side Block 1 / Heading + Sub", "details": ["C9..C12 x R2.5..R4.3", "18pt Hdr / 12.5pt Sub / 15pt Body"]},
                 {"rect": Rect(c9, g.row_mid(4), g.span_width(4), g.row_mid(6) - g.row_mid(4) - rg), "role": "text", "label": "Side Block 2 / Bullets", "details": ["C9..C12 x R4.5..R6.3", "0.5pt whisper divider"]},
                 {"rect": Rect(c9, g.row_mid(6), g.span_width(4), g.row_mid(8) - g.row_mid(6) - rg), "role": "text", "label": "Side Block 3 / Bullets", "details": ["C9..C12 x R6.5..R8.3", "Zero orphan words"]},
             ],
@@ -652,12 +652,13 @@ def _draw_grid_spec_card(g: EditorialGrid, width_px: int = 1120) -> Image.Image:
         ("Slide Title:", "26.5–29 pt Serif Bold, 1-line R1 vertically centered"),
         ("Beamer Body:", "16.5 pt L1 / 15.5 pt compact / 14.5 pt L2 (<= 4 bullets)"),
         ("Booktabs Table:", "15/14.5 pt (<=4 rows) | 13/12 pt (>=5 rows), 0 vert rules"),
-        ("Side Blocks:", "17.5 pt head / 10.5 pt tag / 14.5 pt body (R2.5/4.5/6.5)"),
+        ("Side Blocks:", "18 pt head / 12.5 pt subhead / 15 pt body (R2.5/4.5/6.5)"),
+        ("Chart Fonts:", "14.5 pt title / 12.5 pt axis&node / 11.5 pt tick&label"),
         ("Source / Folio:", "10.5 pt Bold Source: prefix + regular note | 11 pt page #"),
         ("BAN 01:", "NO top header / running footer / title underline / shadow"),
-        ("BAN 02:", "NO content-slide subtitles (cover_editorial only)"),
-        ("BAN 03:", "NO cards, pill tags, drop shadows, or 3+ KPI grids"),
-        ("BAN 04:", "NO orphan 1-word line tails (R03-ORPHAN-LINE enforced)"),
+        ("BAN 02:", "NO slide-top subtitles (cover_editorial only; side sub=12.5pt)"),
+        ("BAN 03:", "NO cards, pill tags, upscaled <110 DPI imgs, or 3+ KPIs"),
+        ("BAN 04:", "NO orphan 1-word tails (R03-ORPHAN-LINE + Auto Alt Text)"),
     ]
     for k, v in rule_rows:
         col_k = (184, 58, 45) if k.startswith("BAN") else (22, 43, 73)
@@ -683,12 +684,664 @@ def _draw_grid_spec_card(g: EditorialGrid, width_px: int = 1120) -> Image.Image:
     return img
 
 
+def _setup_cad_matplotlib() -> Any:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    plt.rcParams.update(
+        {
+            "font.family": "sans-serif",
+            "font.sans-serif": [
+                "Hiragino Sans GB",
+                "PingFang SC",
+                "STHeiti",
+                "Helvetica Neue",
+                "Arial",
+                "DejaVu Sans",
+            ],
+            "axes.unicode_minus": False,
+            "figure.facecolor": "#FFFFFF",
+            "savefig.facecolor": "#FFFFFF",
+        }
+    )
+    return plt
+
+
+def _cad_dim_h(ax, x1: float, x2: float, y_dim: float, y_ref: float, label: str, color: str = "#8C580A", fs: float = 8.8) -> None:
+    """Draw ISO 128 horizontal dimension line with extension witness lines and arrowheads."""
+    # Witness lines from object edge y_ref to slightly past y_dim
+    sgn = 1.0 if y_dim >= y_ref else -1.0
+    ax.plot([x1, x1], [y_ref, y_dim + sgn * 0.14], color=color, lw=0.7, alpha=0.8)
+    ax.plot([x2, x2], [y_ref, y_dim + sgn * 0.14], color=color, lw=0.7, alpha=0.8)
+    ax.annotate(
+        "", xy=(x2, y_dim), xytext=(x1, y_dim),
+        arrowprops={"arrowstyle": "<->,head_width=0.18,head_length=0.28", "color": color, "lw": 0.9},
+        zorder=8,
+    )
+    ax.text(
+        (x1 + x2) / 2.0, y_dim, f" {label} ",
+        ha="center", va="center", fontsize=fs, fontweight="bold", color=color,
+        bbox={"boxstyle": "square,pad=0.12", "facecolor": "#FFFFFF", "edgecolor": "none"},
+        zorder=9,
+    )
+
+
+def _cad_dim_v(ax, y1: float, y2: float, x_dim: float, x_ref: float, label: str, color: str = "#8C580A", fs: float = 8.6) -> None:
+    """Draw ISO 128 vertical dimension line with witness lines and arrowheads."""
+    sgn = 1.0 if x_dim >= x_ref else -1.0
+    ax.plot([x_ref, x_dim + sgn * 0.14], [y1, y1], color=color, lw=0.7, alpha=0.8)
+    ax.plot([x_ref, x_dim + sgn * 0.14], [y2, y2], color=color, lw=0.7, alpha=0.8)
+    ax.annotate(
+        "", xy=(x_dim, y2), xytext=(x_dim, y1),
+        arrowprops={"arrowstyle": "<->,head_width=0.18,head_length=0.28", "color": color, "lw": 0.9},
+        zorder=8,
+    )
+    ax.text(
+        x_dim, (y1 + y2) / 2.0, f" {label} ",
+        ha="center", va="center", rotation=90, fontsize=fs, fontweight="bold", color=color,
+        bbox={"boxstyle": "square,pad=0.10", "facecolor": "#FFFFFF", "edgecolor": "none"},
+        zorder=9,
+    )
+
+
+def _cad_anchor(ax, x: float, y: float, tag: str, dx: float = 0.14, dy: float = -0.14, color: str = "#B83A2D", fs: float = 8.0) -> None:
+    """Draw engineering crosshair datum node `⊕` with coordinate label."""
+    from matplotlib.patches import Circle
+    r = 0.085
+    ax.add_patch(Circle((x, y), r, facecolor="#FFFFFF", edgecolor=color, lw=1.1, zorder=10))
+    ax.plot([x - r * 1.45, x + r * 1.45], [y, y], color=color, lw=0.9, zorder=11)
+    ax.plot([x, x], [y - r * 1.45, y + r * 1.45], color=color, lw=0.9, zorder=11)
+    ha = "left" if dx >= 0 else "right"
+    va = "bottom" if dy >= 0 else "top"
+    ax.text(
+        x + dx, y + dy, tag, ha=ha, va=va, fontsize=fs, fontweight="bold", color=color,
+        bbox={"boxstyle": "square,pad=0.10", "facecolor": "#FFFFFF", "edgecolor": color, "lw": 0.5, "alpha": 0.94},
+        zorder=12,
+    )
+
+
+def _render_engineering_page_cad(g: EditorialGrid, out_path: Path) -> Path:
+    """
+    Sheet A: True ISO 128 Engineering Drafting Blueprint of the 16:9 Master Page
+    with exterior dimension chains, `⊕ P0..P7` coordinate anchors, DETAIL A (2:1)
+    zoomed Side-Rail Heading/Subheading/Body anatomy, DETAIL B Chart Font Scale,
+    and ISO Engineering Title Block.
+    """
+    plt = _setup_cad_matplotlib()
+    from matplotlib.patches import Rectangle, FancyBboxPatch
+
+    fig = plt.figure(figsize=(15.5, 10.6), dpi=180)
+    # Outer drawing border frame
+    bg_ax = fig.add_axes([0.0, 0.0, 1.0, 1.0])
+    bg_ax.set_xlim(0, 100)
+    bg_ax.set_ylim(0, 100)
+    bg_ax.axis("off")
+    bg_ax.add_patch(Rectangle((1.0, 1.0), 98.0, 98.0, facecolor="#FFFFFF", edgecolor="#162B49", lw=1.8))
+    bg_ax.add_patch(Rectangle((1.4, 1.4), 97.2, 97.2, facecolor="none", edgecolor="#162B49", lw=0.6))
+    bg_ax.text(
+        2.4, 96.4,
+        "ENGINEERING BLUEPRINT A  |  16:9 SWISS 12×8 CAD DIMENSIONS + SIDE SUBHEADING (DETAIL A 2:1)",
+        fontsize=10.5, fontweight="bold", color="#162B49", va="center",
+    )
+    bg_ax.text(
+        97.6, 96.4,
+        "DWG AEPPT-CAD-01  |  INCHES / PT  |  TOL ±0.02\"",
+        fontsize=8.6, fontweight="bold", color="#B83A2D", ha="right", va="center",
+    )
+
+    # --- TOP MAIN VIEW: 16:9 Slide (0..13.333 in x 0..7.5 in, y inverted so top=0) ---
+    ax = fig.add_axes([0.04, 0.365, 0.92, 0.565])
+    ax.set_xlim(-1.45, 14.75)
+    ax.set_ylim(8.45, -1.30)  # Inverted Y: 0.0 at top, 7.5 at bottom!
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+    sw, sh = g.spec.slide_width, g.spec.slide_height
+    cg, rg = g.spec.col_gutter, g.spec.row_gutter
+    c1, c8_in, c9, c12_r = g.col_left(1), g.col_right(8) - cg, g.col_left(9), g.col_right(12)
+    r1_t, r1_b, r2_m = g.row_top(1), g.row_bottom(1), g.row_mid(2)
+    r4_m, r6_m, r8_b = g.row_mid(4), g.row_mid(6), g.row_bottom(8)
+    ft_t = g.spec.footer_top
+
+    # Slide paper outline
+    ax.add_patch(Rectangle((0, 0), sw, sh, facecolor="#FFFFFF", edgecolor="#162B49", lw=1.6, zorder=1))
+
+    # 12x8 cyan construction grid
+    for c in range(1, 13):
+        x0, x1 = g.col_left(c), g.col_right(c)
+        ax.add_patch(Rectangle((x0, g.spec.content_top), x1 - x0, g.spec.content_bottom - g.spec.content_top, facecolor="#F3F8FC", edgecolor="none", zorder=0))
+        ax.plot([x0, x0], [0.42, 6.94], color="#A9C8E0", lw=0.55, ls=":", zorder=2)
+        ax.plot([x1, x1], [0.42, 6.94], color="#A9C8E0", lw=0.55, ls=":", zorder=2)
+        ax.text((x0 + x1) / 2.0, 0.56, f"C{c}", ha="center", va="center", fontsize=8.0, fontweight="bold", color="#2D6A96", zorder=4)
+
+    for r in range(1, 9):
+        y0, y1 = g.row_top(r), g.row_bottom(r)
+        ax.plot([0.30, sw - 0.30], [y0, y0], color="#DFB8C0", lw=0.5, ls=":", zorder=2)
+        ax.plot([0.30, sw - 0.30], [y1, y1], color="#DFB8C0", lw=0.5, ls=":", zorder=2)
+        ax.text(0.28, (y0 + y1) / 2.0, f"R{r}", ha="center", va="center", fontsize=8.0, fontweight="bold", color="#9E3B4F", zorder=4)
+
+    # Half-row crimson dashed construction datums (labeled cleanly in right outer margin outside C12)
+    for r_i, ym in ((2, r2_m), (4, r4_m), (6, r6_m)):
+        ax.plot([0.42, sw + 0.04], [ym, ym], color="#B83A2D" if r_i == 2 else "#C97E88", lw=1.15 if r_i == 2 else 0.75, ls="--", zorder=3)
+        ax.text(c12_r + 0.07, ym - 0.08, f"R{r_i}.5", ha="left", va="bottom", fontsize=7.0, fontweight="bold", color="#B83A2D" if r_i == 2 else "#9E4B5A", zorder=5)
+
+    # Title Zone (R1 centered)
+    ax.add_patch(Rectangle((c1, r1_t), c12_r - c1, r1_b - r1_t, facecolor="#E8EEF7", edgecolor="#162B49", lw=1.4, zorder=4))
+    ax.text((c1 + c12_r) / 2.0, (r1_t + r1_b) / 2.0, "SLIDE MAIN TITLE  |  C1..C12 × R1 Vertically Centered  |  26.5-29pt Serif Bold (1 Line, Zero Slide Subtitle)", ha="center", va="center", fontsize=8.3, fontweight="bold", color="#162B49", zorder=5)
+
+    # Main Exhibit Zone (C1..C8 - 1g x R2.5..R8)
+    ax.add_patch(Rectangle((c1, r2_m), c8_in - c1, r8_b - r2_m, facecolor="#FBECEA", edgecolor="#B83A2D", lw=1.5, zorder=4))
+    ax.plot([c1, c8_in], [r2_m, r8_b], color="#E2B2AA", lw=0.7, ls="--", zorder=4)
+    ax.plot([c1, c8_in], [r8_b, r2_m], color="#E2B2AA", lw=0.7, ls="--", zorder=4)
+    ax.text(
+        (c1 + c8_in) / 2.0, (r2_m + r8_b) / 2.0,
+        "MAIN EXHIBIT / CHART / CLD / BOOKTABS TABLE\nWidth = 7.73\" (C1..C8 - 1g)  ×  Height = 4.92\" (R2.5..R8)\nInternal Fonts: Title 14.5pt | Axis & Node 12.5pt | Tick 11.5pt\n(Full C1..C12 = 12.00\" when no side rail)",
+        ha="center", va="center", fontsize=8.2, fontweight="bold", color="#8F261D", linespacing=1.45,
+        bbox={"boxstyle": "square,pad=0.30", "facecolor": "#FBECEA", "edgecolor": "none", "alpha": 0.92},
+        zorder=6,
+    )
+
+    # 2g Double-Gutter Channel (0.40")
+    ax.add_patch(Rectangle((c8_in, r2_m), c9 - c8_in, r8_b - r2_m, facecolor="#FFF6DF", edgecolor="#C48618", lw=1.0, zorder=4))
+    ax.text((c8_in + c9) / 2.0, (r2_m + r8_b) / 2.0, "2g\n0.40\"", ha="center", va="center", fontsize=6.8, fontweight="bold", color="#8C580A", zorder=5)
+
+    # 3 Equal Side-Rail Blocks (C9..C12 x R2.5 / R4.5 / R6.5)
+    b_h = r4_m - r2_m - rg
+    blk_specs = [
+        (r2_m, "Side Block 1 (DETAIL A 2:1)", "18pt Hdr / 12.5pt Sub / 15pt Body"),
+        (r4_m, "Side Block 2 / Bullets (R4.5)", "0.5pt whisper rule at y = 3.37\""),
+        (r6_m, "Side Block 3 / Bullets (R6.5)", "0.5pt whisper rule | Zero orphans"),
+    ]
+    for idx_b, (by0, b_lbl, b_sub) in enumerate(blk_specs):
+        ax.add_patch(Rectangle((c9, by0), c12_r - c9, b_h, facecolor="#E8F3F4", edgecolor="#205C6C", lw=1.3, zorder=4))
+        if idx_b > 0:
+            hy = by0 - rg * 0.5
+            ax.plot([c9, c12_r], [hy, hy], color="#7A8694", lw=0.9, zorder=5)
+        ax.text((c9 + c12_r) / 2.0, by0 + b_h * 0.40, b_lbl, ha="center", va="center", fontsize=7.8, fontweight="bold", color="#164856", zorder=5)
+        ax.text((c9 + c12_r) / 2.0, by0 + b_h * 0.68, b_sub, ha="center", va="center", fontsize=6.9, color="#205C6C", zorder=5)
+
+    # Dashed red Zoom Callout Box around Side Block 1 -> DETAIL A
+    ax.add_patch(Rectangle((c9 - 0.08, r2_m - 0.08), (c12_r - c9) + 0.16, b_h + 0.16, facecolor="none", edgecolor="#B83A2D", lw=1.4, ls="--", zorder=8))
+    ax.text(c12_r, r2_m - 0.14, "DETAIL A (2:1)", ha="right", va="bottom", fontsize=7.4, fontweight="bold", color="#B83A2D", zorder=9)
+
+    # Footer Source + Page Number
+    ax.add_patch(Rectangle((c1, ft_t), g.col_right(10) - c1, g.spec.footer_height, facecolor="#F0F1F4", edgecolor="#5A6068", lw=0.9, zorder=4))
+    ax.text(c1 + 0.12, ft_t + g.spec.footer_height / 2.0, "Source: Bold prefix (10.5pt) + Regular citation/note (C1..C10, y=7.03\")", ha="left", va="center", fontsize=8.0, fontweight="bold", color="#2B323C", zorder=5)
+    ax.add_patch(Rectangle((g.col_left(11), ft_t), c12_r - g.col_left(11), g.spec.footer_height, facecolor="#F0F1F4", edgecolor="#5A6068", lw=0.9, zorder=4))
+    ax.text(c12_r - 0.10, ft_t + g.spec.footer_height / 2.0, "01 (11pt)", ha="right", va="center", fontsize=8.0, fontweight="bold", color="#162B49", zorder=5)
+
+    # Exterior ISO Dimension Chains (Top Horizontal + Bottom Total + Left & Right Vertical)
+    _cad_dim_h(ax, 0.0, c1, -0.42, 0.0, "0.67\"", fs=7.6)
+    _cad_dim_h(ax, c1, c8_in, -0.42, r2_m, "7.73\" (C1..C8 - 1g)", fs=8.2)
+    ax.plot([c8_in, c8_in], [r2_m, -0.56], color="#8C580A", lw=0.7, alpha=0.8)
+    ax.plot([c9, c9], [r2_m, -0.56], color="#8C580A", lw=0.7, alpha=0.8)
+    ax.annotate("", xy=(c9, -0.42), xytext=(c8_in, -0.42), arrowprops={"arrowstyle": "<->,head_width=0.14,head_length=0.18", "color": "#8C580A", "lw": 0.9}, zorder=8)
+    ax.text((c8_in + c9) / 2.0, -0.66, "0.40\"", ha="center", va="center", fontsize=7.4, fontweight="bold", color="#8C580A", zorder=9)
+    _cad_dim_h(ax, c9, c12_r, -0.42, r2_m, "3.87\" (C9..C12)", fs=8.2)
+    _cad_dim_h(ax, c12_r, sw, -0.42, 0.0, "0.67\"", fs=7.6)
+    _cad_dim_h(ax, 0.0, sw, -1.04, 0.0, "TOTAL 16:9 CANVAS WIDTH = 13.333\" (960 pt)  |  PRINTABLE = 12.000\"", color="#162B49", fs=8.5)
+
+    _cad_dim_v(ax, 0.0, r1_t, -0.45, 0.0, "0.83\"", fs=7.5)
+    _cad_dim_v(ax, r1_t, r1_b, -0.45, c1, "0.62\"", fs=7.5)
+    _cad_dim_v(ax, r2_m, r8_b, -0.45, c1, "4.92\" (R2.5..R8)", fs=8.3)
+    _cad_dim_v(ax, 0.0, sh, -1.05, 0.0, "CANVAS H = 7.500\" (540 pt)", color="#162B49", fs=8.4)
+
+    _cad_dim_v(ax, r2_m, r2_m + b_h, sw + 0.45, c12_r, "1.39\"", fs=7.6)
+    _cad_dim_v(ax, r4_m, r4_m + b_h, sw + 0.45, c12_r, "1.39\"", fs=7.6)
+    _cad_dim_v(ax, r6_m, r6_m + b_h, sw + 0.45, c12_r, "1.39\"", fs=7.6)
+    _cad_dim_v(ax, 0.0, r2_m, sw + 1.02, sw, "R2.5 = 1.91\"", color="#B83A2D", fs=8.0)
+
+    # Coordinate Anchor Crosshairs `⊕ P0..P5`
+    _cad_anchor(ax, c1, r1_t, "P0 (0.67, 0.83)", dx=0.14, dy=-0.16, fs=7.2)
+    _cad_anchor(ax, c1, r2_m, "P1 (0.67, 1.91)", dx=0.14, dy=0.14, fs=7.2)
+    _cad_anchor(ax, c8_in, r2_m, "P2 (8.40, 1.91)", dx=-0.16, dy=0.14, fs=7.2)
+    _cad_anchor(ax, c9, r2_m, "P3 (8.80, 1.91)", dx=0.14, dy=0.14, fs=7.2)
+    _cad_anchor(ax, c1, ft_t, "P4 (0.67, 7.03)", dx=0.14, dy=-0.24, fs=7.2)
+
+    # --- BOTTOM LEFT: DETAIL A (SCALE 2:1) — SIDE-RAIL HEADING + SUBHEADING + BODY ANATOMY ---
+    ax_a = fig.add_axes([0.032, 0.032, 0.405, 0.305])
+    ax_a.set_xlim(0, 10)
+    ax_a.set_ylim(0, 6.4)
+    ax_a.axis("off")
+    ax_a.add_patch(Rectangle((0, 0), 10, 6.4, facecolor="#FAFBFD", edgecolor="#162B49", lw=1.2))
+    ax_a.add_patch(Rectangle((0, 5.55), 10, 0.85, facecolor="#162B49", edgecolor="none"))
+    ax_a.text(0.25, 5.97, "DETAIL A (SCALE 2:1) — 侧栏标题 + 侧边副标题 + 正文精确字号与行距规范", fontsize=9.4, fontweight="bold", color="#FFFFFF", va="center")
+
+    # Draw zoomed open-typography side block inside DETAIL A
+    bx0, bx1 = 0.45, 5.65
+    # Top datum line (R2.5)
+    ax_a.plot([0.2, 6.0], [5.10, 5.10], color="#B83A2D", lw=1.0, ls="--")
+    ax_a.text(0.22, 5.20, "R2.5 Start (y = 1.91\")", fontsize=7.6, fontweight="bold", color="#B83A2D")
+
+    # 1. Side Heading (18pt)
+    ax_a.add_patch(Rectangle((bx0, 4.35), bx1 - bx0, 0.72, facecolor="#E8EEF7", edgecolor="#162B49", lw=0.7, ls=":"))
+    ax_a.text(bx0 + 0.12, 4.71, "Manage Boarding Interface", fontsize=13.2, fontweight="bold", color="#162B49", va="center")
+    ax_a.annotate("Side Heading  18.0 pt\nSerif Bold · Primary · LH 1.06", xy=(bx1, 4.71), xytext=(6.25, 4.75),
+                  arrowprops={"arrowstyle": "->", "color": "#162B49", "lw": 0.9}, fontsize=8.0, fontweight="bold", color="#162B49", va="center")
+
+    # 2. Side Subheading (12.5pt)
+    ax_a.add_patch(Rectangle((bx0, 3.68), bx1 - bx0, 0.56, facecolor="#FBECEA", edgecolor="#B83A2D", lw=0.7, ls=":"))
+    ax_a.text(bx0 + 0.12, 3.96, "ACTS AT PLATFORM  |  站台登乘接口", fontsize=9.6, fontweight="bold", color="#B83A2D", va="center")
+    ax_a.annotate("Side Subheading  12.5 pt (NEW)\nSans Bold · Accent · +60 Track\n(>=12.5pt 投影清晰底线)", xy=(bx1, 3.96), xytext=(6.25, 3.85),
+                  arrowprops={"arrowstyle": "->", "color": "#B83A2D", "lw": 1.0}, fontsize=8.0, fontweight="bold", color="#B83A2D", va="center")
+
+    # 3. Side Body (15.0pt / Beamer 15.5pt)
+    ax_a.add_patch(Rectangle((bx0, 1.95), bx1 - bx0, 1.56, facecolor="#E8F3F4", edgecolor="#205C6C", lw=0.7, ls=":"))
+    ax_a.text(bx0 + 0.12, 3.12, "Train-load indicators and batch release", fontsize=10.2, color="#1F242B", va="center")
+    ax_a.text(bx0 + 0.12, 2.55, "shorten dwell time for peak crowds.", fontsize=10.2, color="#1F242B", va="center")
+    ax_a.annotate("Side Body  15.0 pt (Beamer 15.5pt)\nSans Regular · Ink · LH 1.16\n(零卡片框 · 零尾行单孤词)", xy=(bx1, 2.75), xytext=(6.25, 2.55),
+                  arrowprops={"arrowstyle": "->", "color": "#205C6C", "lw": 0.9}, fontsize=8.0, fontweight="bold", color="#205C6C", va="center")
+
+    # 4. Whisper inter-block divider (0.5pt at R4.5 - 0.5*rg)
+    ax_a.plot([bx0, bx1], [1.45, 1.45], color="#7A8694", lw=1.1)
+    ax_a.annotate("0.5 pt Whisper Divider\nat R4.5 - 0.5*rg (y = 3.37\")", xy=(bx1, 1.45), xytext=(6.25, 1.45),
+                  arrowprops={"arrowstyle": "->", "color": "#5A6068", "lw": 0.8}, fontsize=7.8, fontweight="bold", color="#5A6068", va="center")
+
+    ax_a.text(0.45, 0.55, "注：顶标题区严禁副标题（R05-CONTENT-SUBTITLE）；侧栏模块允许用\n`side_blocks.subhead` 或 `right_subtitle` 放 12.5 pt 强调色侧边副标题！", fontsize=8.2, color="#333B46", va="center", linespacing=1.3)
+
+    # --- BOTTOM CENTER: DETAIL B — CHART & DIAGRAM INTERNAL FONT SCALE ---
+    ax_b = fig.add_axes([0.452, 0.032, 0.285, 0.305])
+    ax_b.set_xlim(0, 10)
+    ax_b.set_ylim(0, 6.4)
+    ax_b.axis("off")
+    ax_b.add_patch(Rectangle((0, 0), 10, 6.4, facecolor="#FAFBFD", edgecolor="#162B49", lw=1.2))
+    ax_b.add_patch(Rectangle((0, 5.55), 10, 0.85, facecolor="#205C6C", edgecolor="none"))
+    ax_b.text(0.25, 5.97, "DETAIL B — 图表与流程图内部投影字号规范", fontsize=9.4, fontweight="bold", color="#FFFFFF", va="center")
+
+    rows_b = [
+        ("Chart Panel Title (图表主标题)", "14.5 pt", "Bold Primary", "#162B49", 4.92),
+        ("Axis Label / Diagram Node (轴题/节点)", "12.5 pt", "Bold/Reg Ink", "#162B49", 4.02),
+        ("Tick / Direct Value / Legend (刻度/数标)", "11.5 pt", "Bold Accent/Ink", "#B83A2D", 3.12),
+        ("Sub-Node Unit / Cell Note (副单位/注释)", "10.8 pt", "Muted (>=10.4)", "#5A6068", 2.22),
+        ("Figure Export Resolution (输出清晰度)", "300 DPI", "Audited >=110", "#205C6C", 1.32),
+    ]
+    for lbl, sz, sty, col, yy in rows_b:
+        ax_b.plot([0.3, 9.7], [yy - 0.38, yy - 0.38], color="#E1E6EC", lw=0.6)
+        ax_b.text(0.35, yy + 0.06, lbl, fontsize=8.2, fontweight="bold", color="#1F242B", va="center")
+        ax_b.text(9.65, yy + 0.06, sz, fontsize=10.0, fontweight="bold", color=col, ha="right", va="center")
+        ax_b.text(0.35, yy - 0.20, sty, fontsize=7.4, color="#5A6068", va="center")
+    ax_b.text(0.35, 0.44, "按实际英寸 1:1 渲染（figsize=7.73×4.92\"），\n杜绝印刷级 7.5–9.0pt 微小图字！", fontsize=8.0, color="#205C6C", va="center", linespacing=1.3)
+
+    # --- BOTTOM RIGHT: ISO ENGINEERING DRAWING TITLE BLOCK ---
+    ax_t = fig.add_axes([0.752, 0.032, 0.216, 0.305])
+    ax_t.set_xlim(0, 10)
+    ax_t.set_ylim(0, 6.4)
+    ax_t.axis("off")
+    ax_t.add_patch(Rectangle((0, 0), 10, 6.4, facecolor="#FFFFFF", edgecolor="#162B49", lw=1.4))
+    ax_t.add_patch(Rectangle((0, 5.15), 10, 1.25, facecolor="#162B49", edgecolor="none"))
+    ax_t.text(5.0, 5.95, "academic-editorial-ppt", fontsize=11.0, fontweight="bold", color="#FFFFFF", ha="center", va="center")
+    ax_t.text(5.0, 5.45, "SWISS 12×8 + ISO DRAFTING SPEC", fontsize=8.0, color="#D8E4F2", ha="center", va="center")
+
+    tb_rows = [
+        ("DWG NO.", "AEPPT-CAD-01 (v2.11.0)"),
+        ("CANVAS", "13.333 × 7.500 in (16:9)"),
+        ("PAPER", "#FFFFFF Pure White Default"),
+        ("GRID", "12 Col (0.817\") × 8 Row (0.619\")"),
+        ("GUTTERS", "1g = 0.20\" | 2g = 0.40\" | rg = 0.15\""),
+        ("RAILS", "R2.5 = 1.91\" | R4.5 = 3.45\" | R6.5 = 4.99\""),
+        ("CHROME", "Bold Source: (C1-10) + Page # ONLY"),
+        ("BANS", "0 Header/Sub/Line/Shadow/Card"),
+    ]
+    for i_t, (k, v) in enumerate(tb_rows):
+        yy = 4.78 - i_t * 0.62
+        ax_t.plot([0, 10], [yy - 0.30, yy - 0.30], color="#CBD5E1", lw=0.6)
+        ax_t.plot([3.1, 3.1], [yy - 0.30, yy + 0.32], color="#CBD5E1", lw=0.6)
+        ax_t.text(0.25, yy, k, fontsize=7.6, fontweight="bold", color="#162B49", va="center")
+        ax_t.text(3.35, yy, v, fontsize=7.5, color="#2B323C", va="center")
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=180, facecolor="#FFFFFF")
+    plt.close(fig)
+    return out_path
+
+
+def _render_engineering_chart_constructions(out_path: Path) -> Path:
+    """
+    Sheet B: 6-Panel Compass-and-Straightedge Geometric Construction Sheet
+    ("网格法工程制图：先画辅助圆/正交网 -> 找交点/切点 -> 描深实线 -> 标注字号净空")
+    for the 6 canonical diagram & chart constructions in chart_factory.py.
+    """
+    import math
+    import numpy as np
+    from matplotlib.patches import Circle, Arc, Rectangle, Polygon, Wedge
+
+    plt = _setup_cad_matplotlib()
+    fig = plt.figure(figsize=(16.5, 11.2), dpi=180)
+    bg = fig.add_axes([0.0, 0.0, 1.0, 1.0])
+    bg.set_xlim(0, 100)
+    bg.set_ylim(0, 100)
+    bg.axis("off")
+    bg.add_patch(Rectangle((0.8, 0.8), 98.4, 98.4, facecolor="#FFFFFF", edgecolor="#162B49", lw=1.8))
+    bg.add_patch(Rectangle((1.2, 1.2), 97.6, 97.6, facecolor="none", edgecolor="#162B49", lw=0.55))
+    bg.text(
+        2.0, 96.8,
+        "ENGINEERING BLUEPRINT B  |  GEOMETRIC CONSTRUCTIONS (先画圆/定轴网 -> 找交点/切点 -> 描轮廓)",
+        fontsize=10.6, fontweight="bold", color="#162B49", va="center",
+    )
+    bg.text(
+        98.0, 96.8,
+        "AEPPT-CAD-02  |  CYAN=Construction  |  RED=Anchors  |  NAVY=Final Object",
+        fontsize=8.3, fontweight="bold", color="#2D7EA8", ha="right", va="center",
+    )
+
+    CYAN = "#2A84B5"
+    RED = "#B83A2D"
+    NAVY = "#162B49"
+    GOLD = "#9A620E"
+
+    def make_panel(idx: int, title_txt: str, steps_txt: str):
+        r, c = divmod(idx, 3)
+        x0 = 0.024 + c * 0.322
+        y0 = 0.505 if r == 0 else 0.032
+        w, h = 0.308, 0.435
+        frame = fig.add_axes([x0, y0, w, h])
+        frame.set_xlim(0, 10)
+        frame.set_ylim(0, 10)
+        frame.axis("off")
+        frame.add_patch(Rectangle((0, 0), 10, 10, facecolor="#FFFFFF", edgecolor="#162B49", lw=1.1))
+        frame.add_patch(Rectangle((0, 9.05), 10, 0.95, facecolor="#162B49", edgecolor="none"))
+        frame.text(0.25, 9.52, title_txt, fontsize=9.2, fontweight="bold", color="#FFFFFF", va="center")
+        frame.add_patch(Rectangle((0, 0), 10, 1.35, facecolor="#F5F8FB", edgecolor="none"))
+        frame.plot([0, 10], [1.35, 1.35], color="#CBD5E1", lw=0.7)
+        frame.text(0.25, 0.68, steps_txt, fontsize=7.6, color="#1F242B", va="center", linespacing=1.35)
+        ax = fig.add_axes([x0 + 0.012, y0 + 0.068, w - 0.024, h - 0.118])
+        ax.set_facecolor("#FFFFFF")
+        return ax
+
+    # ------------------------------------------------------------------
+    # PANEL 1: venn_three_way — 先画定位辅助圆 -> 120° 找三圆心 -> 描三主圆
+    # ------------------------------------------------------------------
+    ax1 = make_panel(
+        0,
+        "01  venn_three_way — 先画辅助圆再找三圆心",
+        "① 定中心 ⊕O(0.50,0.50)  ② 画虚线定位圆 C_p (r_p=0.165)\n③ 沿 90°/210°/330° 射线找交点 P1,P2,P3  ④ 以 R=0.285 画三主圆并求交心",
+    )
+    ax1.set_xlim(0.0, 1.0)
+    ax1.set_ylim(0.0, 1.0)
+    ax1.set_aspect("equal")
+    ax1.axis("off")
+    # Subtle construction grid
+    for v in np.linspace(0.1, 0.9, 9):
+        ax1.plot([v, v], [0.02, 0.98], color="#EBF2F7", lw=0.5, zorder=0)
+        ax1.plot([0.02, 0.98], [v, v], color="#EBF2F7", lw=0.5, zorder=0)
+    ox, oy, rp, R = 0.50, 0.48, 0.165, 0.285
+    # Step 1 & 2: Pitch construction circle + axes
+    ax1.plot([0.06, 0.94], [oy, oy], color=CYAN, lw=0.75, ls="-.", alpha=0.7)
+    ax1.plot([ox, ox], [0.04, 0.96], color=CYAN, lw=0.75, ls="-.", alpha=0.7)
+    ax1.add_patch(Circle((ox, oy), rp, facecolor="none", edgecolor=CYAN, lw=1.3, ls="--", zorder=3))
+    ax1.annotate("② C_p (r_p=0.165)", xy=(ox - rp * 0.72, oy + rp * 0.68), xytext=(0.04, 0.88),
+                 arrowprops={"arrowstyle": "->", "color": CYAN, "lw": 0.9}, fontsize=7.4, fontweight="bold", color=CYAN, zorder=9)
+    # Angle arc 120 deg
+    ax1.add_patch(Arc((ox, oy), rp * 1.1, rp * 1.1, angle=0, theta1=90, theta2=210, color=GOLD, lw=1.1))
+    ax1.text(ox - 0.11, oy + 0.08, "120°", fontsize=7.6, fontweight="bold", color=GOLD)
+
+    angles = [90, 210, 330]
+    pts = []
+    for k, deg in enumerate(angles, 1):
+        rad = math.radians(deg)
+        px_i, py_i = ox + rp * math.cos(rad), oy + rp * math.sin(rad)
+        pts.append((px_i, py_i))
+        # Construction ray from O through P_k
+        ax1.plot([ox, ox + 0.42 * math.cos(rad)], [oy, oy + 0.42 * math.sin(rad)], color=CYAN, lw=0.9, ls="--", zorder=2)
+        # Final Venn circle
+        ax1.add_patch(Circle((px_i, py_i), R, facecolor="#E8EEF7" if k > 1 else "#FBECEA", edgecolor=RED if k == 1 else NAVY, lw=1.5, alpha=0.45, zorder=4))
+        ax1.add_patch(Circle((px_i, py_i), R, facecolor="none", edgecolor=RED if k == 1 else NAVY, lw=1.5, zorder=5))
+        # Anchor point P_k
+        ax1.scatter([px_i], [py_i], s=32, color=RED, zorder=7)
+        if k == 1:
+            ax1.text(px_i - 0.03, py_i + 0.055, "③ P1 (90°)", ha="right", fontsize=7.4, fontweight="bold", color=RED, zorder=8)
+        elif k == 2:
+            ax1.text(px_i - 0.05, py_i - 0.02, "③ P2 (210°)", ha="right", va="top", fontsize=7.4, fontweight="bold", color=RED, zorder=8)
+        else:
+            ax1.text(px_i + 0.05, py_i - 0.02, "③ P3 (330°)", ha="left", va="top", fontsize=7.4, fontweight="bold", color=RED, zorder=8)
+    # Radius callout R = 0.285 on circle 1
+    p1x, p1y = pts[0]
+    rx_end, ry_end = p1x + R * math.cos(math.radians(32)), p1y + R * math.sin(math.radians(32))
+    ax1.annotate("", xy=(rx_end, ry_end), xytext=(p1x, p1y), arrowprops={"arrowstyle": "->", "color": GOLD, "lw": 1.1}, zorder=8)
+    ax1.text(rx_end + 0.02, ry_end + 0.02, "④ R=0.285", fontsize=7.5, fontweight="bold", color=GOLD, zorder=9)
+    # Pairwise centroids M12, M23, M31 + Master Center O
+    ax1.scatter([ox], [oy], s=42, marker="+", color=NAVY, lw=1.6, zorder=9)
+    ax1.text(ox, oy - 0.06, "① O", ha="center", fontsize=7.5, fontweight="bold", color=NAVY, zorder=9)
+    for (i, j, mlbl, dy_m) in ((0, 1, "M12", 0.02), (1, 2, "M23", -0.055), (0, 2, "M13", 0.02)):
+        mx = (pts[i][0] + pts[j][0]) / 2.0
+        my = (pts[i][1] + pts[j][1]) / 2.0
+        ax1.scatter([mx], [my], s=18, color=GOLD, zorder=8)
+        ax1.text(mx, my + dy_m, mlbl, fontsize=6.8, fontweight="bold", color=GOLD, ha="center", zorder=9)
+
+    # ------------------------------------------------------------------
+    # PANEL 2: causal_loop_diagram — M×N 正交网 + N/S/E/W 端口 + 对角找回路圆心
+    # ------------------------------------------------------------------
+    ax2 = make_panel(
+        1,
+        "02  causal_loop_diagram — 正交网 + 端口切点 + 回路圆心",
+        "① 划 M×N 整数正交中心网  ② 节点按中心锁格并定 N/S/E/W 端口\n③ 0°/90° 箭线留净空 Δ 与侧偏符号  ④ 连对角辅助线找回路重心 ⊕L 画正圆",
+    )
+    ax2.set_xlim(0, 10)
+    ax2.set_ylim(0, 7.6)
+    ax2.axis("off")
+    xs_g, ys_g = [2.85, 7.55], [5.75, 1.85]
+    bw, bh = 2.85, 1.45
+    for xg in xs_g:
+        ax2.plot([xg, xg], [0.4, 7.15], color=CYAN, lw=0.85, ls="-.", zorder=1)
+    for yg in ys_g:
+        ax2.plot([0.95, 9.65], [yg, yg], color=CYAN, lw=0.85, ls="-.", zorder=1)
+    ax2.text(xs_g[0], 7.22, "① col=0", ha="center", fontsize=7.5, fontweight="bold", color=CYAN)
+    ax2.text(xs_g[1], 7.22, "col=1", ha="center", fontsize=7.5, fontweight="bold", color=CYAN)
+    ax2.text(0.12, ys_g[0], "row=0", ha="left", va="center", fontsize=7.3, fontweight="bold", color=CYAN)
+    ax2.text(0.12, ys_g[1], "row=1", ha="left", va="center", fontsize=7.3, fontweight="bold", color=CYAN)
+
+    # Diagonal construction X to locate exact loop centroid L
+    ax2.plot([xs_g[0], xs_g[1]], [ys_g[0], ys_g[1]], color=CYAN, lw=0.9, ls="--", zorder=1)
+    ax2.plot([xs_g[0], xs_g[1]], [ys_g[1], ys_g[0]], color=CYAN, lw=0.9, ls="--", zorder=1)
+    lx_c, ly_c = (xs_g[0] + xs_g[1]) / 2.0, (ys_g[0] + ys_g[1]) / 2.0
+    ax2.add_patch(Circle((lx_c, ly_c), 0.68, facecolor=NAVY, edgecolor=NAVY, lw=1.4, zorder=5))
+    ax2.text(lx_c, ly_c, "B1", ha="center", va="center", fontsize=10.2, fontweight="bold", color="#FFFFFF", zorder=6)
+    ax2.text(lx_c, ly_c - 1.02, "④ L + Exact Circle", ha="center", fontsize=7.3, fontweight="bold", color=RED,
+             bbox={"boxstyle": "square,pad=0.08", "facecolor": "#FFFFFF", "edgecolor": "none", "alpha": 0.9}, zorder=7)
+
+    # 4 wireframe nodes + red N/S/E/W port dots
+    node_lbls = {(0, 0): "Node A (12.5pt)", (1, 0): "Node B (Focal)", (0, 1): "Node D", (1, 1): "Node C"}
+    for ci, xg in enumerate(xs_g):
+        for ri, yg in enumerate(ys_g):
+            ec = RED if (ci == 1 and ri == 0) else NAVY
+            ax2.add_patch(Rectangle((xg - bw / 2, yg - bh / 2), bw, bh, facecolor="#FFFFFF", edgecolor=ec, lw=1.35, zorder=3))
+            ax2.text(xg, yg, node_lbls[(ci, ri)], ha="center", va="center", fontsize=7.8, fontweight="bold", color=ec, zorder=4)
+            for px_p, py_p in ((xg, yg + bh / 2), (xg, yg - bh / 2), (xg - bw / 2, yg), (xg + bw / 2, yg)):
+                ax2.scatter([px_p], [py_p], s=14, color=RED, zorder=6)
+    ax2.annotate("② Port E", xy=(xs_g[0] + bw / 2, ys_g[0]), xytext=(lx_c - 0.15, ys_g[0] - 0.95),
+                 arrowprops={"arrowstyle": "->", "color": RED, "lw": 0.85}, ha="center", fontsize=7.0, fontweight="bold", color=RED, zorder=8)
+
+    # Orthogonal 0°/90° arrows + side-offset polarity signs (ASCII '-' zero tofu!)
+    ax2.annotate("", xy=(xs_g[1] - bw / 2 - 0.12, ys_g[0]), xytext=(xs_g[0] + bw / 2 + 0.12, ys_g[0]),
+                 arrowprops={"arrowstyle": "-|>", "color": NAVY, "lw": 1.4}, zorder=5)
+    ax2.text(lx_c, ys_g[0] + 0.34, "+  (0° Ray)", ha="center", fontsize=7.8, fontweight="bold", color=NAVY)
+    ax2.annotate("", xy=(xs_g[1], ys_g[1] + bh / 2 + 0.12), xytext=(xs_g[1], ys_g[0] - bh / 2 - 0.12),
+                 arrowprops={"arrowstyle": "-|>", "color": RED, "lw": 1.4}, zorder=5)
+    ax2.text(xs_g[1] + 0.32, ly_c, "- (Side Offset)", ha="left", va="center", fontsize=7.5, fontweight="bold", color=RED)
+    ax2.annotate("", xy=(xs_g[0] + bw / 2 + 0.12, ys_g[1]), xytext=(xs_g[1] - bw / 2 - 0.12, ys_g[1]),
+                 arrowprops={"arrowstyle": "-|>", "color": NAVY, "lw": 1.4}, zorder=5)
+    ax2.text(lx_c, ys_g[1] - 0.36, "+  (0° Ray)", ha="center", fontsize=7.8, fontweight="bold", color=NAVY)
+    ax2.annotate("", xy=(xs_g[0], ys_g[0] - bh / 2 - 0.12), xytext=(xs_g[0], ys_g[1] + bh / 2 + 0.12),
+                 arrowprops={"arrowstyle": "-|>", "color": RED, "lw": 1.4}, zorder=5)
+    ax2.text(xs_g[0] - 0.34, ly_c, "-", ha="right", va="center", fontsize=11.0, fontweight="bold", color=RED)
+
+    # ------------------------------------------------------------------
+    # PANEL 3: radar_multi_dim — 极点 O -> 4 层同心辅助圆 -> 72° 放射线 -> 1.15R 标字环
+    # ------------------------------------------------------------------
+    ax3 = make_panel(
+        2,
+        "03  radar_multi_dim — 同心辅助圆 + 放射线 + 外环标字",
+        "① 定极点 ⊕O  ② 画 25/50/75/100% 四层同心辅助圆与 1.15R 外标字环\n③ 按 θ_k=90°-k*(360°/K) 划放射线定顶点 V_k  ④ 按比例 r_k 连多边形",
+    )
+    ax3.set_xlim(-1.48, 1.48)
+    ax3.set_ylim(-1.35, 1.42)
+    ax3.set_aspect("equal")
+    ax3.axis("off")
+    for rad_c, lbl_c in ((0.25, "25%"), (0.50, "50%"), (0.75, "75%"), (1.00, "100%")):
+        ax3.add_patch(Circle((0, 0), rad_c, facecolor="none", edgecolor=CYAN, lw=1.0 if rad_c == 1.0 else 0.75, ls="--", zorder=2))
+    # Outer 1.15R label clearance ring
+    ax3.add_patch(Circle((0, 0), 1.18, facecolor="none", edgecolor=GOLD, lw=0.85, ls=":", zorder=2))
+    ax3.text(0.84, 1.12, "② 1.15R Ring", fontsize=7.2, fontweight="bold", color=GOLD)
+
+    ax3.add_patch(Arc((0, 0), 0.56, 0.56, angle=0, theta1=18, theta2=90, color=GOLD, lw=1.1))
+    ax3.text(0.24, 0.25, "72°", fontsize=7.6, fontweight="bold", color=GOLD)
+
+    vals_r = [0.88, 0.80, 0.72, 0.86, 0.76]
+    poly_pts = []
+    for k in range(5):
+        th = math.radians(90 - k * 72)
+        ux, uy = math.cos(th), math.sin(th)
+        ax3.plot([0, ux], [0, uy], color=CYAN, lw=0.85, ls="--", zorder=2)
+        ax3.scatter([ux], [uy], s=22, color=NAVY, zorder=5)
+        ax3.text(ux * 1.24, uy * 1.24, f"V{k} (11.5pt)", ha="center", va="center", fontsize=7.4, fontweight="bold", color=NAVY)
+        px_r, py_r = ux * vals_r[k], uy * vals_r[k]
+        poly_pts.append((px_r, py_r))
+        ax3.scatter([px_r], [py_r], s=26, color=RED, zorder=7)
+    ax3.add_patch(Polygon(poly_pts, closed=True, facecolor="#FBECEA", edgecolor=RED, lw=1.6, alpha=0.62, zorder=4))
+    ax3.add_patch(Polygon(poly_pts, closed=True, facecolor="none", edgecolor=RED, lw=1.6, zorder=6))
+    ax3.scatter([0], [0], s=42, marker="+", color=NAVY, lw=1.5, zorder=8)
+    ax3.text(0.06, -0.10, "① O", fontsize=7.8, fontweight="bold", color=NAVY, zorder=8)
+
+    # ------------------------------------------------------------------
+    # PANEL 4: harvey_ball_matrix — 格心十字交点 + 纵横比补偿圆 + 12点扇区
+    # ------------------------------------------------------------------
+    ax4 = make_panel(
+        3,
+        "04  harvey_ball_matrix — 格心交点 + 补偿正圆 + 12点扇区",
+        "① 定列中线与行中线交叉求格心 ⊕G_{i,j}  ② 纵横比补偿 rx=r/sx, ry=r/sy\n③ 12点钟 90° 起顺时针扫 θ=90°-360°*s 填扇区 (0/0.25/0.5/0.75/1.0)",
+    )
+    ax4.set_xlim(0, 10)
+    ax4.set_ylim(0, 7.6)
+    ax4.axis("off")
+    # Mini 2x3 matrix wireframe on left
+    ax4.add_patch(Rectangle((0.3, 4.9), 5.3, 1.0, facecolor=NAVY, edgecolor="none"))
+    ax4.text(2.95, 5.4, "Option Columns (12.0 pt)", ha="center", va="center", fontsize=8.0, fontweight="bold", color="#FFFFFF")
+    col_cs = [1.2, 3.0, 4.8]
+    row_cs = [3.7, 1.8]
+    for xc in col_cs:
+        ax4.plot([xc, xc], [0.7, 5.1], color=CYAN, lw=0.85, ls="-.", zorder=2)
+    for yr in row_cs:
+        ax4.plot([0.3, 5.6], [yr, yr], color=CYAN, lw=0.85, ls="-.", zorder=2)
+    scores_m = [[0.25, 0.75, 1.0], [0.50, 0.75, 0.0]]
+    for ri, yr in enumerate(row_cs):
+        for ci, xc in enumerate(col_cs):
+            sc = scores_m[ri][ci]
+            ax4.add_patch(Circle((xc, yr), 0.42, facecolor="#FFFFFF", edgecolor=NAVY, lw=1.3, zorder=4))
+            if sc > 0:
+                ax4.add_patch(Wedge((xc, yr), 0.42, 90 - 360 * sc, 90, facecolor=NAVY if ri == 0 else "#6B7280", edgecolor="none", zorder=5))
+            ax4.scatter([xc], [yr], s=14, marker="+", color=RED, zorder=6)
+    ax4.text(2.95, 0.35, "① Column & Row Bisectors → ⊕G_{i,j}", ha="center", fontsize=7.4, fontweight="bold", color=CYAN)
+
+    # Enlarged Geometric Wedge Construction on right (x=7.8, y=3.6)
+    zx, zy, zr = 7.75, 3.65, 1.65
+    ax4.plot([zx - 2.0, zx + 2.0], [zy, zy], color=CYAN, lw=0.85, ls="-.")
+    ax4.plot([zx, zx], [zy - 2.0, zy + 2.0], color=CYAN, lw=0.85, ls="-.")
+    ax4.add_patch(Circle((zx, zy), zr, facecolor="#FFFFFF", edgecolor=NAVY, lw=1.6, zorder=4))
+    ax4.add_patch(Wedge((zx, zy), zr, 90 - 270, 90, facecolor="#DCE5F2", edgecolor=NAVY, lw=1.1, zorder=5))
+    ax4.annotate("", xy=(zx, zy + zr + 0.15), xytext=(zx, zy), arrowprops={"arrowstyle": "->", "color": RED, "lw": 1.2}, zorder=7)
+    ax4.text(zx + 0.10, zy + zr + 0.25, "③ Start 90° (12h)", fontsize=7.4, fontweight="bold", color=RED)
+    ax4.add_patch(Arc((zx, zy), zr * 1.15, zr * 1.15, angle=0, theta1=-180, theta2=90, color=GOLD, lw=1.3))
+    ax4.text(zx + 0.55, zy - 0.55, "s=0.75\n(270° CW)", fontsize=7.5, fontweight="bold", color=GOLD, ha="center", zorder=8)
+    ax4.text(zx, 0.72, "② Aspect Lock:\nrx=r/sx, ry=r/sy", ha="center", fontsize=7.4, fontweight="bold", color=NAVY)
+
+    # ------------------------------------------------------------------
+    # PANEL 5: event_study — 四边净空框 + 双基准轴 + 95% CI 误差棒与字号标注
+    # ------------------------------------------------------------------
+    ax5 = make_panel(
+        4,
+        "05  event_study — 四边净空 + 双基准轴 + 误差棒作图",
+        "① 外框 7.73×4.92\" 留四边净空 (L11% R6% T14% B14%)  ② 划 y=0 与 t=-0.5 基准轴\n③ 锚定 (t_k, β_k) 与 95% CI 竖棒  ④ 锁定图题 14.5pt / 轴 12.5pt / 刻度 11.5pt",
+    )
+    ax5.set_xlim(0, 10)
+    ax5.set_ylim(0, 7.6)
+    ax5.axis("off")
+    # Outer figure margin box + inner axes box
+    ax5.add_patch(Rectangle((0.25, 0.25), 9.5, 7.1, facecolor="#FAFBFD", edgecolor=CYAN, lw=1.0, ls="--"))
+    ax5.add_patch(Rectangle((1.45, 1.35), 7.75, 4.95, facecolor="#FFFFFF", edgecolor=NAVY, lw=1.1))
+    ax5.text(1.45, 6.62, "④ Title: 14.5 pt Bold Primary", fontsize=8.4, fontweight="bold", color=NAVY)
+    ax5.text(0.85, 3.82, "Axis 12.5 pt", fontsize=7.6, fontweight="bold", color=NAVY, rotation=90, ha="center", va="center")
+    ax5.text(5.32, 0.62, "Event Time Axis (12.5 pt)  |  Ticks 11.5 pt", ha="center", fontsize=7.6, fontweight="bold", color=NAVY)
+
+    # y=0 horizontal datum & t=-0.5 vertical policy datum
+    y0_d, x_pol = 2.70, 4.65
+    ax5.plot([1.45, 9.20], [y0_d, y0_d], color=NAVY, lw=1.0)
+    ax5.plot([x_pol, x_pol], [1.35, 6.30], color=RED, lw=1.2, ls="--")
+    ax5.text(x_pol + 0.16, 2.08, "② Policy Datum\n(t = -0.5)", fontsize=7.3, fontweight="bold", color=RED, va="center")
+    ax5.text(9.05, y0_d - 0.14, "y = 0", ha="right", va="top", fontsize=7.4, fontweight="bold", color=NAVY)
+
+    # Points + 95% CI bars
+    ex_x = [2.2, 3.2, 4.1, 5.3, 6.4, 7.5, 8.6]
+    ex_y = [2.75, 2.62, 2.74, 3.25, 4.10, 4.85, 5.45]
+    for xi, yi in zip(ex_x, ex_y):
+        is_p = xi > x_pol
+        col = RED if is_p else NAVY
+        ci = 0.62 if is_p else 0.48
+        ax5.plot([xi, xi], [yi - ci, yi + ci], color=col, lw=1.35)
+        ax5.plot([xi - 0.12, xi + 0.12], [yi - ci, yi - ci], color=col, lw=1.1)
+        ax5.plot([xi - 0.12, xi + 0.12], [yi + ci, yi + ci], color=col, lw=1.1)
+        ax5.scatter([xi], [yi], s=28, marker="s" if is_p else "o", color=col, zorder=5)
+    ax5.plot(ex_x[3:], ex_y[3:], color=RED, lw=1.2, alpha=0.7)
+    ax5.annotate("③ (t_k, β_k) ± 95% CI", xy=(6.4, 4.72), xytext=(1.75, 5.55),
+                 arrowprops={"arrowstyle": "->", "color": GOLD, "lw": 0.95}, fontsize=7.5, fontweight="bold", color=GOLD)
+    # Dimension markers for margins
+    ax5.annotate("", xy=(1.45, 0.95), xytext=(0.25, 0.95), arrowprops={"arrowstyle": "<->", "color": CYAN, "lw": 0.9})
+    ax5.text(0.85, 1.15, "L=11%", ha="center", fontsize=6.9, fontweight="bold", color=CYAN)
+
+    # ------------------------------------------------------------------
+    # PANEL 6: waterfall_bridge — 基线零轴 + 累积角点 + 水平虚线 + 顶空标注带
+    # ------------------------------------------------------------------
+    ax6 = make_panel(
+        5,
+        "06  waterfall_bridge — 基线 + 累积角点 + 虚连接 + 顶空带",
+        "① 定 y=0 基线与等距柱槽 x_i  ② 计算累积角点 B_i 与 T_i=B_i+Δ_i\n③ 画水平虚连接线 (T_i -> B_{i+1})  ④ 顶部留 +6% 净空带放 11.5pt 数值",
+    )
+    ax6.set_xlim(0, 10)
+    ax6.set_ylim(0, 7.6)
+    ax6.axis("off")
+    base_y = 1.25
+    ax6.plot([0.5, 9.5], [base_y, base_y], color=NAVY, lw=1.3)
+    ax6.text(0.55, base_y - 0.25, "① Baseline Datum (y = 0)", fontsize=7.4, fontweight="bold", color=NAVY, va="top")
+
+    # Shaded top label clearance band (+6% span) cleanly above all bar tops
+    ax6.add_patch(Rectangle((0.5, 5.45), 9.0, 1.15, facecolor="#FFF6DF", edgecolor=GOLD, lw=0.85, ls="--", zorder=1))
+    ax6.text(5.0, 6.28, "④ Top Clearance Band (+6% Span) — Direct 11.5 pt Signed Value Labels", ha="center", va="center", fontsize=7.4, fontweight="bold", color=GOLD)
+
+    bars = [
+        (1.6, base_y, 3.55, NAVY, "1.00", "Base"),
+        (3.8, 3.55, 4.35, RED, "+0.09", "+Δ1"),
+        (6.0, 4.35, 5.05, RED, "+0.06", "+Δ2"),
+        (8.2, base_y, 5.05, NAVY, "1.14", "Total"),
+    ]
+    bw6 = 1.15
+    for idx_w, (xc, yb, yt, col, vlbl, xlbl) in enumerate(bars):
+        ax6.add_patch(Rectangle((xc - bw6 / 2, yb), bw6, yt - yb, facecolor=col, edgecolor="none", alpha=0.88, zorder=3))
+        ax6.text(xc, yt + 0.16, vlbl, ha="center", va="bottom", fontsize=8.4, fontweight="bold", color=col, zorder=5)
+        ax6.text(xc, base_y - 0.55, xlbl, ha="center", va="top", fontsize=7.6, fontweight="bold", color=NAVY)
+        ax6.scatter([xc - bw6 / 2, xc + bw6 / 2], [yb, yt], s=18, color=GOLD, zorder=6)
+        if idx_w < len(bars) - 1:
+            nx_l = bars[idx_w + 1][0] - bw6 / 2
+            ax6.plot([xc + bw6 / 2, nx_l], [yt, yt], color=CYAN, lw=1.1, ls="--", zorder=4)
+    ax6.annotate("③ Connector\nT_i -> B_{i+1}", xy=(4.9, 4.35), xytext=(4.9, 2.55),
+                 arrowprops={"arrowstyle": "->", "color": CYAN, "lw": 1.0}, fontsize=7.4, fontweight="bold", color=CYAN, ha="center")
+    ax6.annotate("② Corner Anchor\n(x_i, T_i = B_i + Δ_i)", xy=(3.22, 4.35), xytext=(0.65, 4.78),
+                 arrowprops={"arrowstyle": "->", "color": GOLD, "lw": 0.9}, fontsize=7.2, fontweight="bold", color=GOLD)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=180, facecolor="#FFFFFF")
+    plt.close(fig)
+    return out_path
+
+
 def render_all_blueprints(out_dir: Path) -> List[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     g = EditorialGrid()
     all_specs = _build_all_23_specs(g)
     spec_map = {s["id"]: s for s in all_specs}
     written: List[Path] = []
+
+    # 0. Two ISO 128 Engineering CAD Blueprints (Page Dimensioning + Side Detail 2:1 & 6-Panel Geometric Chart Constructions)
+    written.append(_render_engineering_page_cad(g, out_dir / "blueprint_engineering_page_cad.png"))
+    written.append(_render_engineering_chart_constructions(out_dir / "blueprint_engineering_chart_constructions.png"))
 
     # 1. Two Full-Size 1600x900 16:9 Hero Blueprints showing EVERY coordinate, rail & rule
     for hero_id, fname in (
