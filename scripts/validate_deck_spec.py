@@ -65,6 +65,9 @@ VALID_LAYOUTS: Set[str] = {
     "swimlane_strategy_matrix",
     "research_report_synthesis",
     "team_platform_grid",
+    "regression_visual_split",
+    "table_chart_diagnosis",
+    "curve_minibar_dashboard",
 }
 
 VALID_CHART_TYPES: Set[str] = {
@@ -93,6 +96,9 @@ VALID_CHART_TYPES: Set[str] = {
     "harvey_ball_matrix",
     "research_roadmap_flow",
     "mechanism_architecture_flow",
+    "hanging_baseline_bar",
+    "node_link_metrics",
+    "stacked_winner_minibars",
 }
 
 ALLOWED_TOP_KEYS: Set[str] = {
@@ -153,6 +159,13 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "frame_style",
     "members",
     "platforms",
+    "left_metrics",
+    "left_chart_spec",
+    "right_chart_spec",
+    "mid_title",
+    "mid_chart_spec",
+    "diagnosis_blocks",
+    "takeaway_blocks",
     "progressive_reveal",
     "dim_after_reveal",
     "chart_spec",
@@ -243,6 +256,9 @@ LAYOUT_REQUIRED_ANY: Dict[str, List[Tuple[str, ...]]] = {
     "kpi_architecture_split": [("title",), ("layers",)],
     "research_report_synthesis": [("title",), ("chart_spec", "figure_path", "panels", "image_placeholder")],
     "team_platform_grid": [("title",), ("members",)],
+    "regression_visual_split": [("title",), ("left_metrics", "left_chart_spec", "right_chart_spec", "chart_spec")],
+    "table_chart_diagnosis": [("title",), ("table",), ("chart_spec", "figure_path")],
+    "curve_minibar_dashboard": [("title",), ("left_chart_spec", "chart_spec")],
     "small_multiples_grid": [("title",), ("panels",)],
     "executive_matrix_summary": [("title",), ("top_columns",), ("pillars",)],
     "strategy_evidence_split": [("title",), ("left_top_table", "left_bottom_table", "right_top_table")],

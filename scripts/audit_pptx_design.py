@@ -645,6 +645,7 @@ def audit_pptx(
                         "swimlane_strategy_matrix", "small_multiples_grid", "gantt_roadmap",
                         "wbs_hierarchy", "cpm_network", "raci_matrix", "stage_gate", "kpi_architecture_split",
                         "research_report_synthesis", "team_platform_grid",
+                        "regression_visual_split", "table_chart_diagnosis", "curve_minibar_dashboard",
                     }
                     err_floor = 10.5 if layout_name in dense_layouts else 12.5
                     if not is_chrome and has_bu and p_max_pt < err_floor:
@@ -765,7 +766,7 @@ def audit_pptx(
                     r.width >= 9.5 and r.height <= 1.2 and r.top >= 5.5
                     for r in (filled_non_hairline_rects + content_rects)
                 )
-                if has_bottom_bar and layout_name not in ("booktabs_table_spread", "timeline_process", "team_platform_grid", "research_report_synthesis"):
+                if has_bottom_bar and layout_name not in ("booktabs_table_spread", "timeline_process", "team_platform_grid", "research_report_synthesis", "curve_minibar_dashboard", "table_chart_diagnosis"):
                     report.issues.append(
                         AuditIssue(
                             "ERROR",

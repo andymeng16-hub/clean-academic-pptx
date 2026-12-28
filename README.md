@@ -3,7 +3,7 @@
 **Anti-AI-Slop 12×8 Grid PPTX Generator & Redesign Skill for Academic Talks, Thesis/Grant Defenses & Research Reports (EN / ZH)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-3.2.0-B83A2D.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-4.0.0-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **中文完整说明**: [README_ZH.md](./README_ZH.md) ｜ **English Skill Entry**: [SKILL.md](./SKILL.md) ｜ **中文执行指南**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **AI Contribution Record**: [AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **Full Legal Disclaimer**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -51,12 +51,12 @@ Every slide zone (`Title`, `Figure/Chart/CLD`, `Booktabs Table`, `Beamer Text / 
 ### Guide 03 — Chart & Diagram Geometric Drafting Guide
 ![Chart And Diagram Geometric Drafting Guide](./assets/grid_blueprints/blueprint_chart_geometry.png)
 
-- **Hero Slide Blueprints & Full 25-Layout Visual Atlas (6 More Sheets)**:
+- **Hero Slide Blueprints & Full 28-Layout Visual Atlas (6 More Sheets)**:
   - [Hero Figure Split (`empirical_figure_dominant`)](./assets/grid_blueprints/blueprint_hero_figure_split.png) · [Hero Booktabs Table + Side Metrics (`booktabs_table_spread`)](./assets/grid_blueprints/blueprint_hero_table_metrics.png)
   - [Sheet 1 / 4 — Academic Core Layouts (01–06)](./assets/grid_blueprints/blueprint_sheet_01_academic_core.png)
   - [Sheet 2 / 4 — Academic Analytical Layouts (07–12)](./assets/grid_blueprints/blueprint_sheet_02_academic_analytical.png)
   - [Sheet 3 / 4 — Project Management Native Vectors (13–17) + Spec Card](./assets/grid_blueprints/blueprint_sheet_03_pm_vectors.png)
-  - [Sheet 4 / 4 — Multi-Panel, Strategy & Research-Report Layouts (18–25)](./assets/grid_blueprints/blueprint_sheet_04_multipanel_consulting.png)
+  - [Sheet 4 / 4 — Multi-Panel, Research-Report & Compound Data-Viz Layouts (18–28)](./assets/grid_blueprints/blueprint_sheet_04_multipanel_consulting.png)
 - **Complete Coordinate & Chart Drafting Bible**: [references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) ｜ **Machine-Readable JSON Registry**: [templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json)
 
 ---
@@ -68,8 +68,8 @@ Every slide zone (`Title`, `Figure/Chart/CLD`, `Booktabs Table`, `Beamer Text / 
 | **01 — Open Typography & Clean Chrome** | Pure `#FFFFFF` default paper. Zero rounded cards, side-accent stripes, repeated card grids, top headers/running footers (keeps **ONLY** bottom-left bold **`Source:`**/**`Note.`** and bottom-right page number; `R01-HEADER-CHROME`), and **zero shadows** on any shape, picture, connector, or Office XML theme (`ppt/theme/theme*.xml` stripped; `R01-SHADOW` + `R01-THEME-SHADOW`). | `build_academic_deck.py` + `audit_pptx_design.py` |
 | **02 — Zero AI Slop, Title Lines & KPI Stacks** | Zero gradients, glow, glassmorphism, decorative geometry, pill tags, emojis, icon spam, horizontal title underlines (`R02-TITLE-UNDERLINE`), `>= 3` stacked KPI dashboards (`R02-AI-KPI-STACK`), or `> 6` divider hairlines on non-diagram slides (`R02-LINE-CLUTTER`). | `validate_deck_spec.py` + `audit_pptx_design.py` |
 | **03 — True 2D X+Y Grid, Image DPI & Orphan Guard** | Locks all blocks horizontally (`C1..C12`) and vertically (`R1..R8`), centers commanding 1-line display titles (`28.0–32.0 pt`) in `R1`, starts content at `R2.5` (`1.6344 in`) with a **`2g = 0.40 in`** breathing channel between `C8` exhibits and `C9` rails, supports side-rail subheadings (`18.0 pt` heading / `12.5 pt` accent subheading / `15.0 pt` body), enforces projection legibility (`R03-MIN-FONT`), envelope alignment (`R03-ENVELOPE-DRIFT`), raster upscaling guard (`R03-IMAGE-UPSCALE < 110 DPI`), orphan detection (`R03-ORPHAN-LINE`), and overflow detection (`R03-TEXT-OVERFLOW`). | `grid_engine.py` + `audit_pptx_design.py` |
-| **04 — Restrained WCAG Palette, Accessibility & Cognitive Pacing** | Strictly 1 Primary + 1 Accent + Neutrals and `<= 2` font families across **18 WCAG-checked palettes** (incl. `grant_cobalt_crimson`) and **6 free SIL OFL 1.1 EN/CJK font pairings**; automatically embeds OOXML screen-reader **Alt Text** (`alt_text` / `R04-ALT-TEXT`) on every figure; supports opt-in Mayer/Kosslyn **`progressive_reveal`** + **`dim_after_reveal`** (`<p:timing>` click-to-appear & dim previous bullet) for live/video talks alongside `speaker_notes`. | `design_tokens.py` + `build_academic_deck.py` |
-| **05 — 25 Independent Layouts, 25 Charts & Purposeful Flat Framing** | Bans content-slide subtitles (`R05-CONTENT-SUBTITLE`; allowed on `cover_editorial` only) and consecutive duplicate layouts (`R05-CONSECUTIVE-DUP`). Covers 12 academic layouts, 5 native-vector PM layouts, 6 multi-panel & consulting strategy layouts, **2 Argument-First grant/research-report archetypes (`research_report_synthesis`, `team_platform_grid`)**, **25 publication-grade Matplotlib charts** (incl. `research_roadmap_flow` & `mechanism_architecture_flow`), **native sharp 90° flat structural frames (`frame_style: "framed" | "open"`, `bottom_takeaway_style: "solid" | "outlined" | "hairline"` — strictly hairline-outlined or flat solid, NEVER gradient/shadow/rounded)**, plus deterministic **Editorial Line-Art Illustration Redraw (`figure_style: "line_art"`)**. | `build_academic_deck.py` + `chart_factory.py` + `redraw_illustration_lineart.py` |
+| **04 — Restrained WCAG Palette, Entity-Locked Colors & Accessibility** | Strictly 1 Primary + 1 Accent + Neutrals (plus curated 4-color muted semantic `entity_colors` for cross-view multi-entity linkage) and `<= 2` font families across **19 WCAG-checked palettes** (incl. `editorial_monograph` & `grant_cobalt_crimson`) and **7 free SIL OFL 1.1 EN/CJK font pairings** (incl. `cjk_modern_sans`); automatically embeds OOXML screen-reader **Alt Text** (`R04-ALT-TEXT`) and supports opt-in Mayer/Kosslyn **`progressive_reveal`** + **`dim_after_reveal`**. | `design_tokens.py` + `build_academic_deck.py` |
+| **05 — 28 Independent Layouts, 28 Storytelling Charts & Content-Hugging Frames** | Bans content-slide subtitles (`R05-CONTENT-SUBTITLE`) and consecutive duplicate layouts (`R05-CONSECUTIVE-DUP`). Covers 12 academic layouts, 5 native-vector PM layouts, 6 multi-panel & strategy layouts, 2 grant/research-report archetypes, **3 modern compound data-viz layouts (`regression_visual_split`, `table_chart_diagnosis` with Winner-Cell Booktabs highlighting, `curve_minibar_dashboard`)**, **28 publication-grade Matplotlib charts** (incl. `hanging_baseline_bar`, `node_link_metrics`, `stacked_winner_minibars`, multi-entity `area_line_combo`, and in-chart curved-arrow `annotations`), **content-hugging sharp 90° flat structural frames** (`frame_style`, `bottom_takeaway_style` — zero dead-air box voids, zero gradients/shadows/rounded cards), plus deterministic **Editorial Line-Art Redraw (`figure_style: "line_art"`)**. | `build_academic_deck.py` + `chart_factory.py` + `redraw_illustration_lineart.py` |
 | **06 — Deep Narrative Logic, Humanized Voice & Clean Punctuation** | **Phase 0 Pre-Slide Thinking Protocol** ([narrative_logic_and_visual_thinking.md](./references/narrative_logic_and_visual_thinking.md)) guides LLMs through a skeptic-reviewer question chain, explicit bottleneck framing, evidence-topology mapping, and per-slide `narrative_brief` reasoning before JSON authoring; mechanically blocks title-to-conclusion parroting (`R06-ECHO-CHAMBER`) and empty textbook flowchart labels (`R06-GENERIC-NODE`), alongside the 6-layer Academic Humanizer (EN + ZH), anti-metaphor guard (`R06-METAPHOR`), strict binary text form, leading zeros (`0.04`), and `ST-06` punctuation. | `audit_slide_text.py` + `validate_deck_spec.py` + `run_strict_pipeline.py` |
 
 ---
@@ -118,7 +118,7 @@ python3 scripts/redraw_illustration_lineart.py glossy_input.png \
 # Regenerate all 9 visual 16:9 slide grid & geometric layout blueprint PNGs
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
-# Validate repository integrity and run the full automated test suite (28 tests)
+# Validate repository integrity and run the full automated test suite (29 tests)
 python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ```
 
@@ -139,14 +139,14 @@ clean-academic-pptx/
 ├── assets/grid_blueprints/                # 9 pre-rendered 16:9 slide grid & geometric layout guides
 ├── templates/
 │   ├── deck_spec_schema.json              # Strict declarative JSON schema for deck.json
-│   └── grid_blueprint_registry.json       # Machine-readable coordinates for 25 layouts + 25 charts
+│   └── grid_blueprint_registry.json       # Machine-readable coordinates for 28 layouts + 28 charts
 ├── references/
 │   ├── narrative_logic_and_visual_thinking.md # Phase 0 LLM narrative, bottleneck & topology thinking guide
-│   ├── grid_layout_and_chart_blueprints.md # Master blueprint bible (all 25 layouts + 25 charts)
+│   ├── grid_layout_and_chart_blueprints.md # Master blueprint bible (all 28 layouts + 28 charts)
 │   ├── editorial_grid_system.md           # 12x8 2D grid math & negative-space budgets
 │   ├── layout_archetypes.md               # Narrative selection & slide rhythm guide
 │   ├── visual_system_and_anti_slop.md     # Anti-slop rules, 5-Tier Box Grammar & WCAG typography
-│   ├── color_cards_and_backdrops.md       # 18 WCAG palettes & paper-grain backdrops
+│   ├── color_cards_and_backdrops.md       # 19 WCAG palettes & paper-grain backdrops
 │   ├── academic_humanizer_slides.md       # 6-layer academic prose humanization methodology
 │   ├── beamer_and_data_typography.md      # Native Beamer bullets, Booktabs tables & ABS 4* Note.
 │   ├── pm_and_thinkcell_diagrams.md       # PM native vectors & quantitative chart guide
@@ -157,19 +157,19 @@ clean-academic-pptx/
 │   ├── run_strict_pipeline.py             # Mandatory 5-gate quarantine orchestrator
 │   ├── validate_deck_spec.py              # Strict key/enum whitelist & slot-budget validator
 │   ├── audit_slide_text.py                # 6-layer Humanizer, anti-metaphor & ST-06 linter
-│   ├── build_academic_deck.py             # Deterministic 25-layout OOXML PPTX builder
+│   ├── build_academic_deck.py             # Deterministic 28-layout OOXML PPTX builder
 │   ├── audit_pptx_design.py               # Post-build XML geometry, overflow & anti-slop auditor
-│   ├── chart_factory.py                   # 25 publication-grade Matplotlib chart & flowchart engines
+│   ├── chart_factory.py                   # 28 publication-grade Matplotlib chart & infographic engines
 │   ├── redraw_illustration_lineart.py     # Deterministic editorial line-art illustration redraw engine
 │   ├── grid_engine.py                     # 12x8 2D grid coordinate & half-row rail solver
-│   ├── design_tokens.py                   # 18 WCAG palettes & 6 SIL OFL 1.1 EN/CJK font pairings
+│   ├── design_tokens.py                   # 19 WCAG palettes & 7 SIL OFL 1.1 EN/CJK font pairings
 │   ├── backdrop_factory.py                # Procedural paper-grain & tonal backdrop renderer
 │   ├── ingest_pptx_for_redesign.py        # Mode B existing .pptx extractor & storyline auditor
 │   ├── render_preview.py                  # Pillow contact-sheet & 12x8 grid overlay renderer
 │   ├── render_grid_blueprints.py          # 16:9 architectural blueprint diagram generator
 │   └── validate_skill.py                  # Static hygiene, link & hardcoded-path validator
 └── tests/
-    └── test_skill_suite.py                # 28 end-to-end automated unit & adversarial tests
+    └── test_skill_suite.py                # 29 end-to-end automated unit & adversarial tests
 ```
 
 ---

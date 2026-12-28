@@ -660,6 +660,47 @@ def _build_all_23_specs(g: EditorialGrid) -> List[Dict[str, Any]]:
                 {"rect": g.cell(1, 12, 7, 2), "role": "table", "label": "Hairline-Anchored Facility And Platform Strip (C1 To C12, R7 To R8)"},
             ],
         },
+        {
+            "id": "regression_visual_split",
+            "sheet": 4,
+            "subtitle_cn": "26 极简双栏实证拆分页（悬垂基线柱图加圆环连线图）",
+            "show_r2_mid": True,
+            "zones": [
+                {"rect": g.cell(1, 12, 1, 1), "role": "title", "label": "Empirical Findings Display Title (C1 To C12, R1, 26 To 28 pt)"},
+                {"rect": g.cell(1, 3, 3, 2), "role": "kpi", "label": "Metric 01", "details": ["C1 To C3, R3 To R4"]},
+                {"rect": g.cell(4, 3, 3, 2), "role": "kpi", "label": "Metric 02", "details": ["C4 To C6, R3 To R4"]},
+                {"rect": g.cell(1, 6, 5, 4), "role": "figure", "label": "Hanging Baseline Bar Chart", "details": ["C1 To C6, R5 To R8"]},
+                {"rect": g.cell(7, 6, 3, 4), "role": "figure", "label": "Circular Node-Link Metrics", "details": ["C7 To C12, R3 To R6"]},
+                {"rect": g.cell(7, 6, 7, 2), "role": "text", "label": "Interpretive Takeaway (C7 To C12, R7 To R8, 12.5 pt)"},
+            ],
+        },
+        {
+            "id": "table_chart_diagnosis",
+            "sheet": 4,
+            "subtitle_cn": "27 多视图联合诊断页（赢家高亮表加气泡图加四格诊断）",
+            "zones": [
+                {"rect": g.cell(1, 12, 1, 1), "role": "title", "label": "Multi-View Diagnosis Title (C1 To C12, R1, 26 To 27.5 pt)"},
+                {"rect": g.cell(1, 12, 2, 3), "role": "table", "label": "Winner-Cell Highlighted Booktabs Table (C1 To C12, R2 To R4)"},
+                {"rect": g.cell(1, 6, 5, 4), "role": "figure", "label": "Entity-Locked Bubble Matrix", "details": ["C1 To C6, R5 To R8"]},
+                {"rect": g.cell(7, 3, 5, 2), "role": "kpi", "label": "Entity 1", "details": ["C7 To C9, R5 To R6"]},
+                {"rect": g.cell(10, 3, 5, 2), "role": "kpi", "label": "Entity 2", "details": ["C10 To C12, R5 To R6"]},
+                {"rect": g.cell(7, 3, 7, 2), "role": "kpi", "label": "Entity 3", "details": ["C7 To C9, R7 To R8"]},
+                {"rect": g.cell(10, 3, 7, 2), "role": "kpi", "label": "Entity 4", "details": ["C10 To C12, R7 To R8"]},
+            ],
+        },
+        {
+            "id": "curve_minibar_dashboard",
+            "sheet": 4,
+            "subtitle_cn": "28 三栏留存与赢家仪表页（衰减曲线加迷你柱加结论）",
+            "show_r2_mid": True,
+            "zones": [
+                {"rect": g.cell(1, 12, 1, 1), "role": "title", "label": "Retention And Stage Winners Title (C1 To C12, R1, 26 To 27.5 pt)"},
+                {"rect": g.cell(1, 6, 3, 6), "role": "figure", "label": "Multi-Curve With Callouts", "details": ["C1 To C6, R3 To R8", "R2.5 Mist Header Strip"]},
+                {"rect": g.cell(7, 3, 3, 6), "role": "figure", "label": "Winner Mini-Bars", "details": ["C7 To C9, R3 To R8"]},
+                {"rect": g.cell(10, 3, 3, 3), "role": "kpi", "label": "Takeaway 01", "details": ["C10 To C12, R3 To R5"]},
+                {"rect": g.cell(10, 3, 6, 3), "role": "kpi", "label": "Takeaway 02", "details": ["C10 To C12, R6 To R8"]},
+            ],
+        },
     ]
 
 
@@ -726,7 +767,7 @@ def _draw_grid_spec_card(g: EditorialGrid, width_px: int = 1120) -> Image.Image:
 
     by = height_px - int(round(56 * s))
     draw.line([(pad, by - int(round(10 * s))), (width_px - pad, by - int(round(10 * s)))], fill=HAIR_RGB, width=1)
-    draw.text((pad, by), "Source: Machine-Readable Coordinates Stored In templates/grid_blueprint_registry.json (v3.0.0).", fill=MUTED_RGB, font=f_body)
+    draw.text((pad, by), "Source: Machine-Readable Coordinates Stored In templates/grid_blueprint_registry.json (v4.0.0).", fill=MUTED_RGB, font=f_body)
     draw.line([(pad, height_px - int(round(16 * s))), (width_px - pad, height_px - int(round(16 * s)))], fill=PRIMARY_RGB, width=2)
     return img
 
@@ -1614,7 +1655,7 @@ def render_all_blueprints(out_dir: Path) -> List[Path]:
         1: ("blueprint_sheet_01_academic_core.png", "16:9 12x8 Grid Blueprints: Sheet 1 Of 4, Academic Core Layouts (01 To 06)"),
         2: ("blueprint_sheet_02_academic_analytical.png", "16:9 12x8 Grid Blueprints: Sheet 2 Of 4, Academic Analytical Layouts (07 To 12)"),
         3: ("blueprint_sheet_03_pm_vectors.png", "16:9 12x8 Grid Blueprints: Sheet 3 Of 4, Project Management Layouts (13 To 17)"),
-        4: ("blueprint_sheet_04_multipanel_consulting.png", "16:9 12x8 Grid Blueprints: Sheet 4 Of 4, Multi-Panel And Research-Report Layouts (18 To 25)"),
+        4: ("blueprint_sheet_04_multipanel_consulting.png", "16:9 12x8 Grid Blueprints: Sheet 4 Of 4, Multi-Panel, Research-Report And Compound Data-Viz Layouts (18 To 28)"),
     }
     f_hdr = _load_font(True, 46, serif=True)
     f_leg = _load_font(False, 18)
@@ -1679,7 +1720,7 @@ def render_all_blueprints(out_dir: Path) -> List[Path]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate 16:9 12x8 Grid Blueprint PNGs for all 25 layouts.")
+    parser = argparse.ArgumentParser(description="Generate 16:9 12x8 Grid Blueprint PNGs for all 28 layouts.")
     parser.add_argument(
         "--out-dir",
         type=Path,

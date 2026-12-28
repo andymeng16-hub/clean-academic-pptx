@@ -15,7 +15,12 @@ Every deck selects **one** palette preset from [scripts/design_tokens.py](../scr
 | `slate_monograph` | Computer Science, Engineering, Physics, Math | `#1E2733` Architectural Slate | `#C2412D` Signal Rust | `#FFFFFF` Gallery White | `#181B20` Carbon | `#59626E` Steel | `#D8DCE2` Cool Rule | `#F4F5F7` Light Mist |
 | `burgundy_canon` | Finance, Strategy, History, Political Science | `#561C24` Archival Burgundy | `#254E70` Steel Prussian | `#FAF8F5` Cream Paper | `#1E1B1A` Espresso Ink | `#625B58` Warm Grey | `#D8D1C9` Stone Rule | `#F3EFEA` Parchment |
 | `cobalt_amber` | Quantitative Methods, ML, Econometrics | `#143A66` Deep Cobalt | `#B05B1B` Burnished Amber | `#FFFFFF` Pure White | `#17191C` Graphite | `#5C626B` Ash | `#D6DAE0` Neutral Rule | `#F3F5F8` Cool Tint |
+| `editorial_monograph` *(Modern Data-Viz)* | Business Analytics, Marketing, Empirical Strategy, Magazine Spreads | `#22252A` Graphite Charcoal | `#C43A32` Coral-Vermilion | `#FFFFFF` Gallery White | `#1E2126` Architectural Ink | `#6A707B` Slate Grey | `#DCE0E6` Crisp Hairline | `#F2F4F7` Architectural Mist |
 | `grant_cobalt_crimson` | Grant Defenses, Research Reports, STEM Engineering | `#163A70` Scientific Cobalt | `#C23B2B` Scholarly Crimson | `#FFFFFF` Pure White | `#1C222B` Slate Ink | `#576375` Cool Slate | `#D5DFEC` Ice Rule | `#EEF3F9` Soft Cobalt Tint |
+
+### Entity-Locked Semantic Color Discipline (`v4.0.0`, Multi-View Data Storytelling)
+- When a deck tracks **3–4 named experimental groups, cohorts, or products** across multiple linked views (e.g., `V1`–`V4` across a Winner-Cell table, bubble diagnostic matrix, area-line dual-coding wave chart, retention curves, stacked winner mini-bars, and diagnosis micro-tiles), lock each entity permanently to its curated muted palette token (`palette.get_entity_colors()` & pastel `palette.get_entity_tints()` — e.g. muted ochre `#C98A1C`, dusty rose `#C84B73`, editorial teal `#2A8F85`, steel blue `#3576B8`).
+- **Strictly semantic, never decorative**: Non-winning peer bars recede to calm neutral `#DCDFE5` gray, structural baseline anchors stay graduated cold gray (`#F3F4F6`–`#E1E4E8`), and entity colors ONLY illuminate winning cells, actionable levers, and matched cohort curves across slides.
 
 ### Color Functional Discipline
 - **Primary (`>= 80%` of chromatic ink)**: Slide titles, section numbers, booktabs table rules, equation brackets, bold Beamer lead-ins, baseline data series.
@@ -35,6 +40,7 @@ Choose **one** pairing from [scripts/design_tokens.py](../scripts/design_tokens.
 | `clean_sans` | `Inter` (Regular / Bold) | `Inter` (Regular / Bold) | Single-family pure modernist sans-serif (CS / STEM) |
 | `classic_baskerville` | `Libre Baskerville` (Regular / Bold) | `PT Sans` (Regular / Bold) | Humanities, architecture, high-end monograph talks |
 | `cjk_editorial` | `Noto Serif CJK SC` (Bold) | `Noto Sans CJK SC` (Regular / Bold) | Chinese & bilingual academic presentations (思源宋体 + 思源黑体，免费可商用) |
+| `cjk_modern_sans` | `Noto Sans CJK SC` (Bold) | `Noto Sans CJK SC` (Regular / Bold) | Modern minimalist Chinese data-visualization & business analytics decks (全无衬线极简风) |
 | `cjk_source_han` | `Source Han Serif SC` (Bold) | `Source Han Sans SC` (Regular / Bold) | Chinese decks where Adobe Source Han family names are installed |
 | `cjk_crossplatform` | `PT Serif` (Bold) | `Noto Sans CJK SC` (Regular / Bold) | Bilingual cross-platform Windows/macOS/Linux compatibility |
 

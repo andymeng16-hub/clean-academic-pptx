@@ -67,7 +67,21 @@ class Palette:
     dark_canvas: str = ""   # Optional rich matte dark cover/section canvas sampled from color card
     dark_ink: str = ""      # Optional high-contrast light ink for dark cover/section canvas
     dark_accent: str = ""   # Optional warm/luminous accent on dark cover/section canvas
-    chart_ramp: Tuple[str, ...] = ()  # Optional tone-on-tone monochromatic ladder for multi-series charts
+    chart_ramp: Tuple[str, ...] = ()     # Optional tone-on-tone monochromatic ladder for multi-series charts
+    entity_colors: Tuple[str, ...] = ()  # Optional curated low-saturation semantic entity colors (2-4 entities across linked views)
+    entity_tints: Tuple[str, ...] = ()   # Optional matched soft pastel tints for winner-cell table highlights & micro-diagnosis tiles
+
+    def get_entity_colors(self) -> Tuple[str, ...]:
+        """Return 4 curated semantic entity colors locked to this palette (never neon rainbow)."""
+        if self.entity_colors:
+            return self.entity_colors
+        return ("#C98A1C", "#C84B73", "#2A8F85", "#3576B8")
+
+    def get_entity_tints(self) -> Tuple[str, ...]:
+        """Return 4 soft pastel tints matched 1-to-1 to get_entity_colors()."""
+        if self.entity_tints:
+            return self.entity_tints
+        return ("#FBF1D4", "#FBE3EC", "#DCF2EF", "#E0EEFB")
 
     def allowed_hex_codes(self) -> Set[str]:
         """Canonical uppercase hex codes (without '#') permitted in OOXML."""
@@ -87,6 +101,10 @@ class Palette:
                 tokens.add(opt)
         for step in self.chart_ramp:
             tokens.add(step)
+        for ec in self.get_entity_colors():
+            tokens.add(ec)
+        for et in self.get_entity_tints():
+            tokens.add(et)
         return {normalize_hex(t)[1:] for t in tokens}
 
     def check_wcag_legibility(self) -> Dict[str, float]:
@@ -193,6 +211,23 @@ PALETTES: Dict[str, Palette] = {
         dark_ink="#F7FAFE",      # Crisp White-Blue Ink on dark canvas
         dark_accent="#F28A7E",   # Soft Coral Accent on dark canvas
         chart_ramp=("#163A70", "#2B5B9E", "#5A83BD", "#8FAFD8", "#C5D7EC", "#EEF3F9"),
+    ),
+    # --- Modern Architectural Monochrome + Coral-Vermilion Signal & Editorial Entity System (v4.0) ---
+    "editorial_monograph": Palette(
+        name="editorial_monograph",
+        primary="#22252A",       # Architectural Graphite Charcoal (15.2:1 AAA on white)
+        accent="#C43A32",        # Editorial Coral-Vermilion Signal (5.25:1 AA+ on white)
+        paper="#FFFFFF",         # Pure Gallery White
+        ink="#22252A",           # Crisp Graphite Ink
+        muted="#626873",         # Cool Architectural Slate (5.6:1 AA on white)
+        hairline="#DDE1E6",      # Whisper Mist Hairline
+        table_tint="#F2F4F7",    # Architectural Mist Surface
+        dark_canvas="#1C1F24",   # Matte Deep Charcoal Cover
+        dark_ink="#F7F8FA",      # Crisp Off-White on Dark
+        dark_accent="#E66A63",   # Soft Coral on Dark
+        chart_ramp=("#22252A", "#4A525D", "#78808C", "#A8B0BA", "#D3D8DF", "#F2F4F7"),
+        entity_colors=("#C98A1C", "#C84B73", "#2A8F85", "#3576B8"),
+        entity_tints=("#FBF1D4", "#FBE3EC", "#DCF2EF", "#E0EEFB"),
     ),
     # --- Curated Nature & Architectural Color Cards (Require Matched Paper / Dark Cover Backdrops) ---
     "orchard_spring": Palette(
@@ -368,6 +403,11 @@ FONT_PAIRINGS: Dict[str, FontPairing] = {
     "cjk_editorial": FontPairing(
         name="cjk_editorial",
         display="Noto Serif CJK SC",
+        body="Noto Sans CJK SC",
+    ),
+    "cjk_modern_sans": FontPairing(
+        name="cjk_modern_sans",
+        display="Noto Sans CJK SC",
         body="Noto Sans CJK SC",
     ),
     "cjk_source_han": FontPairing(

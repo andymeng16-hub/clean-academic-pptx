@@ -1,6 +1,6 @@
 # 去 AI 味学术与研报 PPTX 制作与强约束重排 Skill（`clean-academic-pptx` 中文指南）
 
-> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`3.2.0`（90° 直角纯色实心/细描线结构框・Phase 0 评委视角思考协议・研报正交流程图・AI 插画描边重绘・25 版式 / 25 图表 / 18 色板）
+> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`4.0.0`（极简高定数据叙事引擎・实体锁定语义色・图内弯箭头标注・赢家高亮三线表・内容紧贴式框体・Phase 0 评委思考协议・28 版式 / 28 图表 / 19 色板 / 7 免费开源字配）
 
 ---
 
@@ -47,7 +47,8 @@
    - **图表去 AI 味三路重绘决策树与五级方框语义语法（`v3.0.0` 核心规范）**：
      - **三路视觉去 AI 味**：（1）实证/量化数据图 → `chart_factory.py` 300 DPI 重绘；（2）AI 腔概念流程图/系统架构图 → 使用 `research_report_synthesis` 版式搭配研报级正交流程图 `research_roadmap_flow`（课题分解/技术路线）或 `mechanism_architecture_flow`（双区机制与协同架构），执行**「`R2` 论点先行（1–2 条导读要点）→ `R3..R7` 正交主图 → `R8` 顶部细线锚定结论（严禁厚重深色底条）」**三段式叙述主线；（3）带渐变高光/彩虹杂色的 AI 插画或实验示意图 → 在 `deck.json` 中设置 **`"figure_style": "line_art"`**（或单独调用 `scripts/redraw_illustration_lineart.py`），自动剥离杂色高光并重绘为与当前色板统一的纯白底主色线稿。
      - **五级方框语义语法（该框就框：要么纯色实心，要么细描线，严禁渐变/圆角/阴影）**：
-       - **原生幻灯片级结构框开关**：通过 `"frame_style": "framed"`（`research_report_synthesis` 与 `team_platform_grid` 默认开启，`two_column_contrast` / `wbs_hierarchy` 支持按页或全局开启）与 `"bottom_takeaway_style": "solid" | "outlined" | "hairline"`，可直接绘制 **90° 直角纯色实心主色/强调色抬头条与底部结论条**＋**纯白底/浅微底细描线分组框**，既保留研报与答辩的高辨识度区块边界，又 100% 拒绝圆角卡片、渐变、悬浮阴影与侧边色条。极简学术研讨会可设为 `"frame_style": "open"` 恢复全开放无框排版。
+       - **原生幻灯片级结构框开关与内容紧贴收口（`v4.0.0`）**：通过 `"frame_style": "framed"`（`research_report_synthesis` 与 `team_platform_grid` 默认开启，`two_column_contrast` / `wbs_hierarchy` 支持按页或全局开启）与 `"bottom_takeaway_style": "solid" | "outlined" | "hairline"`，可直接绘制 **90° 直角纯色实心主色/强调色抬头条与底部结论条**＋**纯白底/浅微底细描线分组框**，且框体高度按实际正文自动紧贴收口，彻底消除框内底部大面积死白空洞。极简学术研讨会可设为 `"frame_style": "open"` 恢复全开放无框排版。
+       - **现代商科与杂志级数据叙事套件（`v4.0.0`）**：推荐搭配 `editorial_monograph`（极简炭黑 `#22252A` + 珊瑚红 `#C43A32` + 4 组低饱和实体语义色）与 `cjk_modern_sans`（全无衬线 `Noto Sans CJK SC`），支持 **图内弯箭头机制标注（`annotations`）**、**多实体半透明面积波＋折线双编码（`area_line_combo`）**、**冷灰结构基准 vs 低饱和彩块调控项矩形树图（`treemap_drivers`）**、**三线表赢家单元格高亮（`winner_cells` + `entity_rows`）** 及 **3 种多视图联动复合版式**（`regression_visual_split`、`table_chart_diagnosis`、`curve_minibar_dashboard`）。
        - **流程图内五级语义**：全图严格保持 90° 直角、零渐变与零阴影——**一级实心主色**用于模块抬头条与底部收束条（总面积 `<= 15%`）；**二级实心强调色**仅用于核心汇合中枢或关键瓶颈（全页最多 1–2 处、`<= 5%`）；**三级微底框（`table_tint`）**用于下游汇合或平台支撑分组；**四级纯白细描线（`0.90–1.05 pt`）**用于主流程节点（实线）与辅助/反馈节点（虚线）；**五级开放无框排版**用于顶部导读与图注。
    - **原图与图表忠实重绘硬规则（`Rule B-FIG`，严禁擅自魔改原图）**：旧稿重排遇到作者原有图表/流程图/因果回路图时，**严禁改变拓扑结构、严禁把直箭头改弯、严禁随意改变箭头配色语义、严禁把实心高对比徽章（如 `R1`/`B1`/`B2`）改成弱空心圈、严禁删掉作者原有的侧栏量化强调（`side_metrics`/`side_blocks`）**；高清洁净原图优先原样保留，仅在存在重叠/模糊/圆角阴影卡片时执行**忠实重绘**（对齐栅格、统一色板、去圆角/阴影/装饰条、放大可读字号）。
    - **横纵二维栅格双锁**（`R03-GRID-X-OFF` + `R03-GRID-Y-OFF`）：所有模块同时对齐 `C1–C12` 与 `R1–R8`。
@@ -61,29 +62,29 @@
 
 ---
 
-## 一、25 种二维栅格版式、25 种图表与 18 套配色速查
+## 一、28 种二维栅格版式、28 种图表与 19 套配色速查
 
-### 1. 25 种版式枚举（严禁连续两页重复）
+### 1. 28 种版式枚举（严禁连续两页重复）
 - **学术叙事（12 种）**：`cover_editorial`、`section_monolith`、`thesis_asymmetric_split`、`empirical_figure_dominant`、`booktabs_table_spread`、`equation_derivation`、`two_column_contrast`、`horizontal_ledger`、`kpi_metric_lead`、`matrix_framework`、`timeline_process`、`conclusion_synthesis`
 - **项目管理原生矢量（5 种）**：`gantt_roadmap`、`wbs_hierarchy`、`cpm_network`、`raci_matrix`、`stage_gate`
-- **多图联动、架构、咨询矩阵与研报答辩（8 种）**：`multi_panel_charts`（`columns_2` / `columns_3` / `rail_plus_panels`）、`kpi_architecture_split`、`small_multiples_grid`、`executive_matrix_summary`（上下同轨高管矩阵）、`strategy_evidence_split`（5:6 表格＋三圆 Venn 策略论证）、`swimlane_strategy_matrix`（直立标题横向泳道＋理念路径）、**`research_report_synthesis`（研报/基金答辩三段式综合页）**、**`team_platform_grid`（开放栅格团队分工与科研保障平台页）**
+- **多图联动、架构、咨询矩阵、研报答辩与数据叙事复合版式（11 种）**：`multi_panel_charts`、`kpi_architecture_split`、`small_multiples_grid`、`executive_matrix_summary`、`strategy_evidence_split`、`swimlane_strategy_matrix`、`research_report_synthesis`、`team_platform_grid`、**`regression_visual_split`（双栏极简实证拆分：KPI＋悬垂基线柱图＋圆环连线图）**、**`table_chart_diagnosis`（赢家高亮三线表＋实体锁色气泡图＋2×2 诊断微卡片）**、**`curve_minibar_dashboard`（留存衰减曲线＋三层赢家迷你柱图＋实体结论卡）**
 
-### 2. 25 种内置出版级图表枚举（[scripts/chart_factory.py](./scripts/chart_factory.py)）
-- **ABS 4* 实证计量**：`event_study`、`marginal_effects_jn`、`inverted_u`、`forest_robustness`、`bar_comparison`、`line_series`
-- **think-cell 与战略评估模型**：`waterfall_bridge`、`stacked_bar_cagr`、`clustered_diff_bar`、`marimekko`、`butterfly_tornado`、`combo_bar_line`、`line_target_band`、`donut_small_multiples`、`harvey_ball_matrix`（哈维球战略评估矩阵）
-- **商科诊断、项目管理与正交栅格流程图**：`area_line_combo`、`radar_multi_dim`、`bubble_matrix`、`treemap_drivers`、`evm_burndown`、`risk_matrix`、`venn_three_way`、`causal_loop_diagram`（支持 `grid_cols`/`grid_rows` 整数正交坐标锁）、**`research_roadmap_flow`（研报课题分解/技术路线图）**、**`mechanism_architecture_flow`（双区机制与协同架构流程图）**
+### 2. 28 种内置出版级图表枚举（[scripts/chart_factory.py](./scripts/chart_factory.py)）
+- **ABS 4* 实证计量**：`event_study`、`marginal_effects_jn`、`inverted_u`、`forest_robustness`、`bar_comparison`、`line_series`（支持实体锁色与图内弯箭头 `annotations`）
+- **think-cell 与战略评估模型**：`waterfall_bridge`、`stacked_bar_cagr`、`clustered_diff_bar`、`marimekko`、`butterfly_tornado`、`combo_bar_line`、`line_target_band`、`donut_small_multiples`、`harvey_ball_matrix`
+- **商科诊断、项目管理、研报流程图与极简信息图**：`area_line_combo`（支持多实体半透明面积波＋折线＋弯箭头标注）、`radar_multi_dim`、`bubble_matrix`（支持实体锁色）、`treemap_drivers`（冷灰基准 vs 彩块调控项）、`evm_burndown`、`risk_matrix`、`venn_three_way`、`causal_loop_diagram`、`research_roadmap_flow`、`mechanism_architecture_flow`、**`hanging_baseline_bar`（悬垂基线柱图）**、**`node_link_metrics`（等比圆环连线指标图）**、**`stacked_winner_minibars`（多层仅高亮赢家的迷你水平柱图）**
 
-### 3. 18 套 WCAG 校检配色（`palette`）与 6 套字体组合（`font_pairing`）
-- **常规学术、咨询与基金答辩（8 套）**：`oxford_editorial`、`crimson_consulting`、`mauve_monograph`（雾紫咨询风）、`botanical_archive`、`slate_monograph`、`burgundy_canon`、`cobalt_amber`、**`grant_cobalt_crimson`（科研深钴蓝 `#163A70` + 朱红强调 `#C23B2B` + 纯白画布）**
+### 3. 19 套 WCAG 校检配色（`palette`）与 7 套字体组合（`font_pairing`）
+- **常规学术、咨询、现代商科与基金答辩（9 套）**：**`editorial_monograph`（极简建筑炭黑 `#22252A` + 珊瑚红 `#C43A32` + 纯白画布 + 4 组低饱和实体语义色）**、`oxford_editorial`、`crimson_consulting`、`mauve_monograph`、`botanical_archive`、`slate_monograph`、`burgundy_canon`、`cobalt_amber`、`grant_cobalt_crimson`
 - **自然建筑色卡（6 套，推荐配 `"backdrop_mode": "paper_grain"`）**：`orchard_spring`、`woodland_glaucous`、`meadow_olive`、`lotus_nocturne`、`bistre_atelier`、`alpine_violet`
 - **国际时尚同色系阶色卡（4 套，70-25-5 比例 + `chart_ramp`）**：`riviera_celadon`、`fjord_ultramarine`、`normandy_periwinkle`、`lagoon_impressionist`
-- **免费可商用开源字体组合（SIL OFL 1.1）**：中文默认 `cjk_editorial`（思源宋体 `Noto Serif CJK SC` + 思源黑体 `Noto Sans CJK SC`），或 `cjk_source_han`（`Source Han Serif SC` + `Source Han Sans SC`）；英文默认 `editorial_serif_sans`（`Source Serif 4` + `Source Sans 3`），以及 `clean_sans`（`Inter`）、`classic_baskerville`（`Libre Baskerville` + `PT Sans`）。所有商用字体授权自负条款详见 [DISCLAIMER.md](./DISCLAIMER.md)。
+- **免费可商用开源字体组合（SIL OFL 1.1，7 套）**：中文现代无衬线推荐 **`cjk_modern_sans`（全套 `Noto Sans CJK SC`，杂志/商科数据可视化利器）**，中文经典衬线混排默认 `cjk_editorial`（`Noto Serif CJK SC` + `Noto Sans CJK SC`），以及 `cjk_source_han`、`cjk_crossplatform`；英文默认 `editorial_serif_sans`（`Source Serif 4` + `Source Sans 3`），以及 `clean_sans`（`Inter`）、`classic_baskerville`（`Libre Baskerville` + `PT Sans`）。所有商用字体授权自负条款详见 [DISCLAIMER.md](./DISCLAIMER.md)。
 
 ---
 
 ## 二、参考手册与示范模板（按需查阅）
 
 - **Phase 0 叙述逻辑与视觉思考协议（评委追问主线・写 JSON 前四问・5 大深层 AI 思维病因）**：[references/narrative_logic_and_visual_thinking.md](./references/narrative_logic_and_visual_thinking.md)
-- **全部 25 版式 + 25 图表标准网格定位与 16:9 可视化蓝图（唯一基准源）**：[references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) ｜ 机器可读坐标注册表：[templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json) ｜ 16:9 网格定位图生成脚本：[scripts/render_grid_blueprints.py](./scripts/render_grid_blueprints.py)（预渲染图库位于 `assets/grid_blueprints/`） ｜ 插画描边重绘脚本：[scripts/redraw_illustration_lineart.py](./scripts/redraw_illustration_lineart.py)
+- **全部 28 版式 + 28 图表标准网格定位与 16:9 可视化蓝图（唯一基准源）**：[references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) ｜ 机器可读坐标注册表：[templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json) ｜ 16:9 网格定位图生成脚本：[scripts/render_grid_blueprints.py](./scripts/render_grid_blueprints.py)（预渲染图库位于 `assets/grid_blueprints/`） ｜ 插画描边重绘脚本：[scripts/redraw_illustration_lineart.py](./scripts/redraw_illustration_lineart.py)
 - **标准 JSON Schema 与去 AI 化改写对照**：[templates/deck_spec_schema.json](./templates/deck_spec_schema.json)、[examples/humanizer_slide_before_after.md](./examples/humanizer_slide_before_after.md) ｜ **开源免责与学术合规声明**：[DISCLAIMER.md](./DISCLAIMER.md)
 - **详细规范文档**：[references/redesign_and_storyline_protocol.md](./references/redesign_and_storyline_protocol.md)（存量 PPT 重排版与叙事线增删协议）、[references/editorial_grid_system.md](./references/editorial_grid_system.md)、[references/layout_archetypes.md](./references/layout_archetypes.md)、[references/color_cards_and_backdrops.md](./references/color_cards_and_backdrops.md)、[references/academic_humanizer_slides.md](./references/academic_humanizer_slides.md)、[references/beamer_and_data_typography.md](./references/beamer_and_data_typography.md)、[references/pm_and_thinkcell_diagrams.md](./references/pm_and_thinkcell_diagrams.md)

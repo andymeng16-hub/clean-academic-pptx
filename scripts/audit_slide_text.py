@@ -919,6 +919,7 @@ def audit_deck_spec(deck: Dict[str, Any], mode_override: str | None = None) -> T
             "meta_phrase",
             "left_title",
             "left_subtitle",
+            "mid_title",
             "right_title",
             "right_subtitle",
             "matrix_title",
@@ -1010,6 +1011,25 @@ def audit_deck_spec(deck: Dict[str, Any], mode_override: str | None = None) -> T
                 report.findings.extend(
                     scan_humanizer_tells(str(plat["detail"]), f"{ploc}.detail", mode=mode, is_bullet=False)
                 )
+
+        # Compound visual micro-blocks (table_chart_diagnosis, curve_minibar_dashboard, regression_visual_split)
+        for d_idx, dblk in enumerate(slide.get("diagnosis_blocks") or [], start=1):
+            dloc = f"{sloc}.diagnosis_blocks[{d_idx}]"
+            if dblk.get("tag"):
+                check_phrase_field(dblk["tag"], f"{dloc}.tag")
+            if dblk.get("text"):
+                report.findings.extend(scan_humanizer_tells(str(dblk["text"]), f"{dloc}.text", mode=mode, is_bullet=False))
+        for t_idx, tblk in enumerate(slide.get("takeaway_blocks") or [], start=1):
+            tloc = f"{sloc}.takeaway_blocks[{t_idx}]"
+            if tblk.get("title"):
+                check_phrase_field(tblk["title"], f"{tloc}.title")
+            if tblk.get("text"):
+                report.findings.extend(scan_humanizer_tells(str(tblk["text"]), f"{tloc}.text", mode=mode, is_bullet=False))
+        for m_idx, lm in enumerate(slide.get("left_metrics") or [], start=1):
+            mloc = f"{sloc}.left_metrics[{m_idx}]"
+            check_phrase_field(lm.get("label"), f"{mloc}.label")
+            if lm.get("note"):
+                report.findings.extend(scan_humanizer_tells(str(lm["note"]), f"{mloc}.note", mode=mode, is_bullet=False))
 
         # Horizontal ledger rows
         for r_idx, row in enumerate(slide.get("rows") or [], start=1):

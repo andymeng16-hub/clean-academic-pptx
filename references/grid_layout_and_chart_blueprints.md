@@ -1,8 +1,8 @@
 # Master 12×8 Grid Blueprint & Standard Chart Drafting Bible (`grid_layout_and_chart_blueprints.md`)
 
-> **Single Source of Truth (`v3.0.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ 16:9 Slide Grid & Geometric Layout Guides: [assets/grid_blueprints/](../assets/grid_blueprints/) (`scripts/render_grid_blueprints.py`)
+> **Single Source of Truth (`v4.0.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ 16:9 Slide Grid & Geometric Layout Guides: [assets/grid_blueprints/](../assets/grid_blueprints/) (`scripts/render_grid_blueprints.py`)
 >
-> 本规范用**严格 12×8 二维栅格坐标法**永久固化了本 Skill 全部 **25 种页面版式** 与 **25 种图表/流程图** 的**标准定位坐标、五级方框语义语法、字号层级、间距留白与标准制图方法**。任何模型（Antigravity / WorkBuddy / Codex / Claude）或人工排版均必须按此蓝图执行，严禁自由估算坐标或魔改图内结构。
+> 本规范用**严格 12×8 二维栅格坐标法**永久固化了本 Skill 全部 **28 种页面版式** 与 **28 种图表/流程图** 的**标准定位坐标、五级方框语义语法、实体锁定语义配色、字号层级、间距留白与标准制图方法**。任何模型（Antigravity / WorkBuddy / Codex / Claude）或人工排版均必须按此蓝图执行，严禁自由估算坐标或魔改图内结构。
 
 ---
 
@@ -65,12 +65,12 @@
   ![Sheet 2 Academic Analytical Blueprints](../assets/grid_blueprints/blueprint_sheet_02_academic_analytical.png)
 - **Sheet 3 / 4 — Project Management Native Vector Layouts (13–17) + Spec Card**:
   ![Sheet 3 PM Vector Blueprints](../assets/grid_blueprints/blueprint_sheet_03_pm_vectors.png)
-- **Sheet 4 / 4 — Multi-Panel, Consulting Matrix & Research-Report Layouts (18–25)**:
-  ![Sheet 4 Multi-Panel & Consulting Blueprints](../assets/grid_blueprints/blueprint_sheet_04_multipanel_consulting.png)
+- **Sheet 4 / 4 — Multi-Panel, Consulting Matrix, Research-Report & Compound Data-Viz Layouts (18–28)**:
+  ![Sheet 4 Multi-Panel & Compound Blueprints](../assets/grid_blueprints/blueprint_sheet_04_multipanel_consulting.png)
 
 ---
 
-## 2. Standard Grid Blueprints for ALL 25 Slide Layouts (25 种页面版式标准定位表)
+## 2. Standard Grid Blueprints for ALL 28 Slide Layouts (28 种页面版式标准定位表)
 
 ### A. Academic Narrative Archetypes (1–12)
 
@@ -99,7 +99,7 @@
 | 16 | `raci_matrix` | `C1..C8 × R1` (`24 pt`) | Booktabs Table `C1..C12 × R2..R6` + Legend `C9..C12 × R1` + Takeaways `C1..C10 × R7..R8` (`12 pt`) | `R` Bold Accent, `A` Bold Primary, `C/I` Muted; zero vertical borders or colored pills. |
 | 17 | `stage_gate` | `C1..C10 × R1` (`24 pt`) | 3–4 Equal Stages across `C1..C12`: Gate Tag `R2` (`9.5 pt`), Title `R3` (`13–15 pt`), Criteria `R4..R8` (`11.2–12 pt`) | `1.4 pt` tall vertical accent Gate Hairlines in inter-stage gutters (`R2..R8`). |
 
-### C. Multi-Panel, Architecture, Consulting Strategy & Research-Report Archetypes (18–25)
+### C. Multi-Panel, Architecture, Consulting Strategy, Research-Report & Compound Data-Viz Archetypes (18–28)
 
 | # | Layout ID | Title Slot | Primary Grid Composition | Constraints |
 |---|---|---|---|---|
@@ -109,14 +109,17 @@
 | 21 | `executive_matrix_summary` | `C1..C10 × R1` (`21–24 pt`) | Top 3 Diagnostics `C1..C4 | C5..C8 | C9..C12` (`R2..R4`) -> `R5` Thesis Band (`1.5 pt` accent rule) -> Bottom 3 Pillars on **exact same columns** (`R6..R7`) -> `R8` Spanning Foundation | Vertical column rails align 100% from top diagnostic through bottom pillar. |
 | 22 | `strategy_evidence_split` | `C1..C10 × R1` (`21–24 pt`) | Left `C1..C5` (Top Table `R2..R4` + Bottom Table/Bullets `R5..R8`); **`C6` void**; Right `C7..C12` (Top Table `R2..R4` + Bottom `C7..C9` Bullets & `C10..C12` `venn_three_way`) | Compact booktabs tables (`11.2/10.8 pt`); zero vertical walls. |
 | 23 | `swimlane_strategy_matrix` | `C1..C10 × R1` (`21–24 pt`) | Left `C1..C7` (`R2` header + 3 equal swimlanes `R3..R4`, `R5..R6`, `R7..R8`: `C1..C2` track label + `C3..C7` bullets); **`C8` void**; Right `C9..C12` (`R2..R4` + `R5..R8` dual strategy blocks) | Zero horizontal underline under right-rail title. |
-| 24 | `research_report_synthesis` | `C1..C12 × R1` (`26–29 pt`) | **3-Part Argument-First Flow**: `R2` 1–2 concise synthesis lead bullets (`13.8 pt`) -> `R3..R7` full-width `research_roadmap_flow`, `mechanism_architecture_flow`, dual `panels`, or `figure_style: "line_art"` redrawn illustration -> `R8` hairline-anchored conclusion sentence (`13.5 pt` Primary Bold) | Strictly **ZERO heavy solid dark bottom banner**; bottom conclusion uses crisp `1.25 pt` top hairline only. |
-| 25 | `team_platform_grid` | `C1..C12 × R1` (`26–29 pt`) | `R2` optional synthesis lead bullets (`13.6 pt`) -> `R3..R6` 3 or 4 equal open columns (`1.5 pt` accent focal / `0.9 pt` primary top rule, optional portrait, Name `14.5–16 pt`, Role `11.5 pt` Accent, Bullets `11.5–12.5 pt`) -> `R7..R8` hairline-anchored facility/platform strip (`12.2/10.8 pt`) | Strictly **ZERO rounded cards, ZERO pill badges, ZERO solid dark bottom bar**. |
+| 24 | `research_report_synthesis` | `C1..C12 × R1` (`26–29 pt`) | **3-Part Argument-First Flow**: `R2` 1–2 concise synthesis lead bullets (`13.8 pt`) -> `R3..R7` full-width `research_roadmap_flow`, `mechanism_architecture_flow`, dual `panels`, or `figure_style: "line_art"` redrawn illustration -> `R8` hairline-anchored, outlined, or solid takeaway (`13.5 pt`) | Strictly **ZERO gradients, ZERO drop shadows, ZERO rounded corners**. |
+| 25 | `team_platform_grid` | `C1..C12 × R1` (`26–29 pt`) | `R2` optional synthesis lead bullets (`13.6 pt`) -> `R3..R6` 3 or 4 equal open or content-hugging framed columns -> `R7..R8` hairline-anchored or framed facility/platform strip (`12.2/10.8 pt`) | Framed boxes automatically hug content height (zero empty dead-air voids); zero rounded cards/pills. |
+| 26 | `regression_visual_split` | `C1..C12 × R1` (`26–28 pt`) | Minimalist architectural 2-column split (`R2.5` top rule + `gutter_x(6)` vertical rule): Left `C1..C6` (2 KPIs `R3..R4` + `hanging_baseline_bar` `R5..R8`); Right `C7..C12` (`node_link_metrics` `R3..R6` + interpretive takeaway `R7..R8`) | Pure gallery white canvas, whisper `0.65 pt` dividers, zero cards. |
+| 27 | `table_chart_diagnosis` | `C1..C12 × R1` (`26–27.5 pt`) | Top `C1..C12 × R2..R4` winner-cell-highlighted Booktabs table -> Bottom-Left `C1..C6 × R5..R8` entity-locked `bubble_matrix` -> Bottom-Right `C7..C12 × R5..R8` 2×2 sharp 90° flat pastel diagnosis tiles | Identical 4 muted entity colors locked across table cells, bubble chart, and diagnosis tiles; continuous Booktabs midrule. |
+| 28 | `curve_minibar_dashboard` | `C1..C12 × R1` (`26–27.5 pt`) | `R2.5` 3 flat mist header bars -> Left `C1..C6 × R3..R8` multi-curve `line_series` with curved-arrow `annotations` -> Mid `C7..C9 × R3..R8` `stacked_winner_minibars` -> Right `C10..C12 × R3..R8` 2–3 entity-coded takeaway cards | Only stage winners light up in middle mini-bars while non-winning peers recede to `#DCDFE5`. |
 
 ---
 
-## 3. Standard Grid Drafting Methods for ALL 25 Charts & Diagrams (25 种图表与研报流程图标准制图法与落位表)
+## 3. Standard Grid Drafting Methods for ALL 28 Charts & Diagrams (28 种图表与研报流程图标准制图法与落位表)
 
-All 25 charts are generated at **300 DPI** on flat `#FFFFFF` (or matched `paper`) canvas by [scripts/chart_factory.py](../scripts/chart_factory.py) with **zero top/right spines**, **zero drop shadows**, **zero boxed legends** (direct end/bar labels only), **locked palette / `chart_ramp`**, and **strict leading-zero decimals (`0.04`, `-0.04`, `0.96`)**.
+All 28 charts are generated at **300 DPI** on flat `#FFFFFF` (or matched `paper`) canvas by [scripts/chart_factory.py](../scripts/chart_factory.py) with **zero top/right spines**, **zero drop shadows**, **zero boxed legends** (direct end/bar/inline labels only), **locked palette / `chart_ramp` / `entity_colors`**, and **strict leading-zero decimals (`0.04`, `-0.04`, `0.96`)**.
 
 ### A. ABS 4* / UTD24 Econometric & Core Quantitative Charts (1–6)
 
@@ -163,8 +166,16 @@ All 25 charts are generated at **300 DPI** on flat `#FFFFFF` (or matched `paper`
 | 24 | `research_roadmap_flow` | `research_report_synthesis` (`C1..C12 × R3..R7`, `12.00 × 3.88 in`) | **Brokerage / Grant Coupled Technical Roadmap** using the **5-Tier Semantic Box Grammar** (`12.0 × 6.4` axes): Tier 1 solid primary upstream track headers (`<=15%` area) -> Tier 4 crisp hairline-outlined white step chains -> Tier 2 solid accent central converging hub (`<=5%` area) -> Tier 3 soft-tinted dashed downstream synthesis band -> optional right-hand verification ladder with dashed feedback loop. Zero rounded corners, zero gradients, zero shadows. Keys: `upstream_tracks`, optional `central_hub`, `downstream`, `right_ladder`. |
 | 25 | `mechanism_architecture_flow` | `research_report_synthesis` (`C1..C12 × R3..R7`, `12.00 × 3.88 in`) | **Dual-Zone System / Mechanism Architecture Flowchart** (`12.0 × 6.4` axes): two structured side-by-side zones separated by an optional accent bridge arrow. Each zone mixes Tier 1 solid primary header (+ optional tinted inline subhead), Tier 4 horizontal step chains (`kind: "chain"`), parallel outlined/dashed module rows (`kind: "parallel"`), `<=1` Tier 2 accent highlight banner (`kind: "banner"`), and Tier 5 open typography notes (`kind: "note"`). Zero rounded corners, zero gradients, zero shadows. Keys: `zones`, optional `bridge_label`. |
 
+### E. Modern Architectural Data-Storytelling Infographics (26–28, `v4.0.0`)
+
+| # | `chart_spec.type` | Recommended Host Layout & Target Grid Box | Standard Grid-Locked Drafting Method & Required Keys |
+|---|---|---|---|
+| 26 | `hanging_baseline_bar` | `regression_visual_split` (`C1..C6 × R5..R8`, `5.80 × 3.08 in`) or `empirical_figure_dominant` | Crisp Accent horizontal baseline rule at `y = 0.0` paired with a subtle dashed upper expectation zone (`expected_label`) and flat graduated neutral/accent bars hanging downward with interior labels and leading-zero signed values beneath. Keys: `labels`, `values`. |
+| 27 | `node_link_metrics` | `regression_visual_split` (`C7..C12 × R3..R6`, `5.90 × 3.08 in`) | Aspect-equal paired circular metric nodes connected by flat tapered mist bands (`Polygon`) with centered directional arrow and dynamically offset Accent micro-dot beside each focal digit (zero oval squash, zero gradients). Keys: `pairs`. |
+| 28 | `stacked_winner_minibars` | `curve_minibar_dashboard` (`C7..C9 × R3..R8`, `2.85 × 4.69 in`) or `multi_panel_charts` | Vertically stacked horizontal mini bar panels on calm mist plot strips where ONLY winning indices (`winners`) light up in locked entity colors while all non-winning peer bars stay neutral `#DCDFE5` gray. Keys: `panels`. |
+
 ---
 
 ## 4. Machine-Checkable Synchronization Guarantee
 
-Every layout ID and chart ID in [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) is **automatically asserted for 1-to-1 parity** against `validate_deck_spec.VALID_LAYOUTS` (25) and `VALID_CHART_TYPES` (25) inside [tests/test_skill_suite.py](../tests/test_skill_suite.py). Adding or modifying any layout or chart requires updating both the Python renderer and this canonical grid blueprint registry so specs, code, and audits never drift.
+Every layout ID and chart ID in [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) is **automatically asserted for 1-to-1 parity** against `validate_deck_spec.VALID_LAYOUTS` (28) and `VALID_CHART_TYPES` (28) inside [tests/test_skill_suite.py](../tests/test_skill_suite.py). Adding or modifying any layout or chart requires updating both the Python renderer and this canonical grid blueprint registry so specs, code, and audits never drift.

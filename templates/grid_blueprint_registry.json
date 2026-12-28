@@ -1,5 +1,5 @@
 {
-  "$schema_version": "3.0.0",
+  "$schema_version": "4.0.0",
   "visual_blueprint_assets": [
     "assets/grid_blueprints/blueprint_slide_grid_spec.png",
     "assets/grid_blueprints/blueprint_page_geometry.png",
@@ -59,7 +59,7 @@
     "tier_4_hairline_outlined": "Pure white interior step node (0.9-1.1pt solid primary border for core steps, dashed muted border for feedback/auxiliary steps)",
     "tier_5_open_typography": "Argument-first lead bullets, synthesis notes, and hairline-anchored conclusion takeaways (zero enclosing boxes)"
   },
-  "description": "Canonical machine-readable 12x8 Grid Blueprint Registry specifying exact slide coordinates, typography, spacing, 5-tier semantic box grammar, and standard chart drafting methods for ALL 25 layout archetypes and ALL 25 chart/diagram types in clean-academic-pptx.",
+  "description": "Canonical machine-readable 12x8 Grid Blueprint Registry specifying exact slide coordinates, typography, spacing, 5-tier semantic box grammar, entity-locked semantic colors, and standard chart drafting methods for ALL 28 layout archetypes and ALL 28 chart/diagram types in clean-academic-pptx.",
   "canvas_and_grid": {
     "aspect_ratio": "16:9",
     "slide_width_in": 13.3333,
@@ -367,12 +367,43 @@
     },
     "team_platform_grid": {
       "category": "research_report_and_grant_defense",
-      "use_case": "Open 3-4 column investigator/team profile grid paired with bottom hairline-anchored laboratory/facility support strip (zero rounded cards or dark pill badges)",
+      "use_case": "Open or content-hugging framed 3-4 column investigator/team profile grid paired with bottom hairline-anchored laboratory/facility support strip (zero rounded cards or dark pill badges)",
       "slots": {
         "slide_title": {"cols": "C1..C12", "rows": "R1 (vertically centered)", "font_pt": "26.0-29.0"},
         "lead_bullets_optional": {"cols": "C1..C12", "rows": "R2 (1-2 synthesis Beamer bullets)", "font_pt": "13.6 (min 11.5)"},
-        "member_columns": {"cols": "3x4 cols (C1..C4 | C5..C8 | C9..C12) OR 4x3 cols across C1..C12", "rows": "R3..R6 (top 1.5pt accent focal / 0.9pt primary hairline, optional portrait, Name 14.5-16pt, Role 11.5pt Accent, Bullets 11.5-12.5pt)"},
+        "member_columns": {"cols": "3x4 cols (C1..C4 | C5..C8 | C9..C12) OR 4x3 cols across C1..C12", "rows": "R3..R6 (top 1.5pt accent focal / 0.9pt primary hairline OR content-hugging sharp 90-deg solid header + hairline outline, Name 14.5-16pt, Role 11.5pt Accent, Bullets 11.5-12.5pt)"},
         "platform_strip_or_takeaway": {"cols": "C1..C12 (1-4 equal facility columns OR bottom conclusion sentence)", "rows": "R7..R8 (1.1pt top primary hairline, zero heavy dark bar)", "font_pt": "12.2 / 10.8"}
+      }
+    },
+    "regression_visual_split": {
+      "category": "modern_dataviz_compound",
+      "use_case": "Minimalist architectural 2-column empirical storytelling spread: left oversized KPI metrics + hanging baseline bar chart; right circular node-link metric infographic + interpretive takeaway",
+      "slots": {
+        "slide_title": {"cols": "C1..C12", "rows": "R1 (vertically centered)", "font_pt": "26.0-28.0"},
+        "architectural_dividers": {"horizontal_top": "R2.5 across C1..C12 (0.65pt hairline)", "vertical_split": "gutter_x(6) from R2.5..R8 (0.65pt hairline)"},
+        "left_metrics_and_chart": {"cols": "C1..C6", "rows": "Section tag R2.5..R3 (10.5pt uppercase tracked), 1-2 KPIs R3..R4 (28pt), hanging_baseline_bar R5..R8"},
+        "right_infographic_and_note": {"cols": "C7..C12", "rows": "Section tag R2.5..R3 (10.5pt uppercase tracked), node_link_metrics R3..R6, interpretive Beamer takeaway R7..R8 (12.5pt)"}
+      }
+    },
+    "table_chart_diagnosis": {
+      "category": "modern_dataviz_compound",
+      "use_case": "Multi-view compound evidence slide linking a winner-cell-highlighted Booktabs summary table to a bubble/empirical chart and 2x2 entity-coded diagnosis micro-tiles",
+      "slots": {
+        "slide_title": {"cols": "C1..C12", "rows": "R1 (vertically centered)", "font_pt": "26.0-27.5"},
+        "winner_cell_table": {"cols": "C1..C12", "rows": "R2..R4", "note": "Booktabs table highlighting ONLY winning cells (`winner_cells`) and entity Col 0 (`entity_rows`) in locked muted tints"},
+        "linked_chart": {"cols": "C1..C6", "rows": "R5..R8", "note": "bubble_matrix or empirical chart locked to the identical 4 entity colors"},
+        "diagnosis_2x2_tiles": {"cols": "C7..C9 | C10..C12", "rows": "R5..R6 | R7..R8", "note": "Sharp 90-degree flat entity-coded header bars (0.36in) + pastel tint bodies (zero gradients/shadows)"}
+      }
+    },
+    "curve_minibar_dashboard": {
+      "category": "modern_dataviz_compound",
+      "use_case": "3-column visual storytelling dashboard: hero retention/trend curves with curved-arrow callouts + middle stacked winner-highlighted mini-bars + right entity-accented takeaway cards",
+      "slots": {
+        "slide_title": {"cols": "C1..C12", "rows": "R1 (vertically centered)", "font_pt": "26.0-27.5"},
+        "mist_column_headers": {"cols": "C1..C6 | C7..C9 | C10..C12", "rows": "R2.5 (flat palette.table_tint bars, 11.5pt bold centered)"},
+        "left_hero_curve": {"cols": "C1..C6", "rows": "R3..R8", "note": "line_series with entity colors + curved-arrow in-chart annotations"},
+        "mid_stacked_minibars": {"cols": "C7..C9", "rows": "R3..R8", "note": "stacked_winner_minibars lighting up ONLY stage winners while peers recede to #DCDFE5"},
+        "right_takeaway_blocks": {"cols": "C10..C12", "rows": "R3..R8 (2-3 stacked sharp 90-degree flat entity-tinted takeaway blocks)"}
       }
     }
   },
@@ -551,6 +582,27 @@
       "target_grid_box": "C1..C12 x R3..R7 (12.00 x 3.88 in)",
       "drafting_method": "Dual-zone research-report mechanism / system architecture flowchart in 12.0x6.4 axes: two structured side-by-side zones separated by an optional accent bridge arrow. Each zone pairs a Tier 1 solid primary header (+ optional tinted inline subhead) with Tier 4 horizontal step chains ('chain'), parallel outlined/dashed module grids ('parallel'), <=1 Tier 2 accent highlight banner ('banner'), and Tier 5 open typography notes ('note'). Zero rounded corners, zero gradients, zero shadows.",
       "required_keys": ["zones"]
+    },
+    "hanging_baseline_bar": {
+      "family": "modern_architectural_infographics",
+      "host_layout": "regression_visual_split (C1..C6 x R5..R8) or empirical_figure_dominant",
+      "target_grid_box": "C1..C6 x R5..R8 (5.80 x 3.08 in) or C1..C8 x R2.5..R8",
+      "drafting_method": "Baseline-hanging bar chart with crisp Accent horizontal baseline rule at y=0.0, subtle dashed upper expectation band ('expected_label'), flat graduated gray bars (plus single focal accent bar) hanging downward with interior labels and leading-zero signed values beneath.",
+      "required_keys": ["labels", "values"]
+    },
+    "node_link_metrics": {
+      "family": "modern_architectural_infographics",
+      "host_layout": "regression_visual_split (C7..C12 x R3..R6) or empirical_figure_dominant",
+      "target_grid_box": "C7..C12 x R3..R6 (5.90 x 3.08 in)",
+      "drafting_method": "Aspect-equal circular paired metric infographic connecting cause-to-effect nodes (e.g., Rating +0.4 -> Price +3.5%) via flat tapered mist polygon bands with center directional arrow and dynamically spaced coral micro-dot accents (zero gradients, zero shadows, never oval distortion).",
+      "required_keys": ["pairs"]
+    },
+    "stacked_winner_minibars": {
+      "family": "modern_architectural_infographics",
+      "host_layout": "curve_minibar_dashboard (C7..C9 x R3..R8) or multi_panel_charts",
+      "target_grid_box": "C7..C9 x R3..R8 (2.85 x 4.69 in)",
+      "drafting_method": "Vertically stacked horizontal mini bar panels on calm mist plot strips where ONLY winning entity indices (`winners`) illuminate in locked entity colors while all non-winning peer bars stay neutral #DCDFE5 gray.",
+      "required_keys": ["panels"]
     }
   }
 }

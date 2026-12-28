@@ -264,9 +264,11 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             self.assertNotIn(fp.display, banned_proprietary, f"{name} uses proprietary display font {fp.display}")
             self.assertNotIn(fp.body, banned_proprietary, f"{name} uses proprietary body font {fp.body}")
 
-    def test_all_18_palettes_pass_wcag_legibility(self) -> None:
-        self.assertGreaterEqual(len(design_tokens.PALETTES), 18)
+    def test_all_19_palettes_pass_wcag_legibility(self) -> None:
+        self.assertGreaterEqual(len(design_tokens.PALETTES), 19)
         self.assertIn("grant_cobalt_crimson", design_tokens.PALETTES)
+        self.assertIn("editorial_monograph", design_tokens.PALETTES)
+        self.assertIn("cjk_modern_sans", design_tokens.FONT_PAIRINGS)
         for name, pal in design_tokens.PALETTES.items():
             ratios = pal.check_wcag_legibility()
             self.assertGreaterEqual(ratios["primary_on_paper"], 5.5, f"{name} primary contrast too low: {ratios}")
@@ -1706,6 +1708,171 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             names = [sh.name for sl in prs.slides for sh in sl.shapes]
             self.assertIn("STRUCTURAL_SOLID_BAR", names)
             self.assertIn("STRUCTURAL_OUTLINE_BOX", names)
+
+    def test_v4_modern_dataviz_compound_layouts_and_content_hugging_frames(self) -> None:
+        import subprocess
+
+        spec = {
+            "mode": "paper_seminar",
+            "palette": "editorial_monograph",
+            "font_pairing": "cjk_modern_sans",
+            "slides": [
+                {
+                    "layout": "regression_visual_split",
+                    "title": "实证发现：房东特征溢价消失与口碑声誉回报拆解",
+                    "left_title": "HOST ATTRIBUTES",
+                    "left_metrics": [
+                        {"value": "+2.9%", "label": "接单率提升 (+1 SD)", "note": "履约稳定性提升带来溢价。"},
+                        {"value": "+1.7%", "label": "超赞房东认证", "note": "平台资质认证提供温和溢价。"},
+                    ],
+                    "left_chart_spec": {
+                        "type": "hanging_baseline_bar",
+                        "title": "更快回复速度不再带来定价溢价",
+                        "expected_label": "预期正向溢价（未观测到）",
+                        "baseline_label": "基线：超过一日",
+                        "labels": ["一日以内", "数小时内", "一小时内"],
+                        "values": [-4.2, -9.5, -6.8],
+                        "focal_index": 1,
+                    },
+                    "right_title": "REPUTATION",
+                    "right_chart_spec": {
+                        "type": "node_link_metrics",
+                        "pairs": [
+                            {"left_label": "评分提升", "left_value": "0.4", "right_label": "价格溢价", "right_value": "+3.5%", "bridge_note": "质量信号"},
+                            {"left_label": "评论数增幅", "left_value": "95", "right_label": "价格变动", "right_value": "-1.3%", "bridge_note": "走量特征"},
+                        ],
+                    },
+                    "takeaways": [{"lead_in": "声誉分化", "text": "高评分传递稀缺品质信号带动 3.5% 溢价。"}],
+                },
+                {
+                    "layout": "table_chart_diagnosis",
+                    "title": "质量信号：多指标赢家高亮表与气泡四象限诊断",
+                    "table": {
+                        "headers": ["内容组", "总曝光量", "点击率", "完播率", "涨粉转化"],
+                        "entity_rows": [0, 1, 2, 3],
+                        "rows": [
+                            ["V1", "26,702", "16%", "5%", "6%"],
+                            ["V2", "9,092", "14%", "10%", "11%"],
+                            ["V3", "6,022", "18%", "7%", "12%"],
+                            ["V4", "7,472", "13%", "5%", "11%"],
+                        ],
+                        "winner_cells": [
+                            {"row": 0, "col": 1, "entity": 0},
+                            {"row": 2, "col": 2, "entity": 2},
+                            {"row": 1, "col": 3, "entity": 1},
+                            {"row": 2, "col": 4, "entity": 2},
+                        ],
+                    },
+                    "chart_spec": {
+                        "type": "bubble_matrix",
+                        "title": "点击率与完播率气泡诊断",
+                        "xlabel": "完播率 (%)",
+                        "ylabel": "点击率 (%)",
+                        "points": [
+                            {"label": "V1", "x": 5.0, "y": 16.0, "size": 26702, "entity": 0},
+                            {"label": "V2", "x": 10.0, "y": 14.0, "size": 9092, "entity": 1},
+                            {"label": "V3", "x": 7.0, "y": 18.0, "size": 6022, "entity": 2},
+                            {"label": "V4", "x": 5.0, "y": 13.0, "size": 7472, "entity": 3},
+                        ],
+                    },
+                    "diagnosis_blocks": [
+                        {"entity": 0, "code": "V1", "tag": "高曝光浅留存", "text": "算法推流强势但中后段衰减较快。"},
+                        {"entity": 1, "code": "V2", "tag": "强完播低估组", "text": "内容驱动 10% 最高完播，尚待推流。"},
+                        {"entity": 2, "code": "V3", "tag": "高点击高转化", "text": "18% 点击与 12% 涨粉双料领先。"},
+                        {"entity": 3, "code": "V4", "tag": "结构待重构", "text": "核心指标偏弱，建议重构开篇节奏。"},
+                    ],
+                },
+                {
+                    "layout": "empirical_figure_dominant",
+                    "title": "转化效率：四组曝光波峰与延迟涨粉双编码对比",
+                    "chart_spec": {
+                        "type": "area_line_combo",
+                        "title": "72 小时曝光强度与新增关注节拍",
+                        "area_label": "曝光量 (千次)",
+                        "line_label": "新增关注 (人)",
+                        "x_labels": ["0h", "12h", "24h", "36h", "48h", "60h", "72h"],
+                        "entities": [
+                            {"label": "V1", "entity": 0, "area_values": [1, 14, 2, 1, 0.4, 0.2, 0.1], "line_values": [0, 7, 1, 0.3, 0.1, 0, 0]},
+                            {"label": "V2", "entity": 1, "area_values": [0.2, 0.8, 4.5, 1.8, 0.8, 0.4, 0.2], "line_values": [0, 0.4, 2.8, 4.2, 1.4, 0.4, 0.2]},
+                        ],
+                        "annotations": [
+                            {"x": 1.0, "y": 7.0, "tx": 2.4, "ty": 7.5, "text": "短时脉冲转化", "entity": 0},
+                        ],
+                    },
+                },
+                {
+                    "layout": "curve_minibar_dashboard",
+                    "title": "受众体感：留存衰减曲线与分阶段赢家拆解",
+                    "left_title": "全程留存衰减曲线",
+                    "mid_title": "分节点留存赢家",
+                    "right_title": "已验证有效结构",
+                    "left_chart_spec": {
+                        "type": "line_series",
+                        "x_labels": ["0s", "30s", "60s", "End"],
+                        "ylabel": "留存率 (%)",
+                        "hide_end_labels": True,
+                        "series": [
+                            {"label": "V2", "entity": 1, "y": [100, 48, 34, 10]},
+                            {"label": "V3", "entity": 2, "y": [100, 55, 36, 7]},
+                        ],
+                        "annotations": [
+                            {"x": 1.0, "y": 55, "tx": 1.6, "ty": 72, "text": "V3 前 30s 领衔", "entity": 2},
+                        ],
+                    },
+                    "mid_chart_spec": {
+                        "type": "stacked_winner_minibars",
+                        "panels": [
+                            {"title": "30 秒留存率 (%)", "labels": ["V1", "V2", "V3", "V4"], "values": [39, 48, 55, 31], "winners": [2]},
+                            {"title": "终局完播率 (%)", "labels": ["V1", "V2", "V3", "V4"], "values": [5, 10, 7, 5], "winners": [1]},
+                        ],
+                    },
+                    "takeaway_blocks": [
+                        {"entity": 1, "code": "V2 模式", "title": "尾部高回报结构", "text": "后半程密度抬升推动 10% 终局完播。"},
+                        {"entity": 2, "code": "V3 模式", "title": "前十秒强钩子结构", "text": "前段稳节奏实现 18% 点击与 12% 转化。"},
+                    ],
+                },
+                {
+                    "layout": "two_column_contrast",
+                    "frame_style": "framed",
+                    "title": "紧贴框体验证：传统单向筛选与双循环机制对比",
+                    "left_title": "现有单向瓶颈",
+                    "left_bullets": [
+                        {"lead_in": "计算端瓶颈", "text": "百原子体系遍历计算开销过高，难以覆盖多维掺杂组合。"},
+                        {"lead_in": "反馈滞后", "text": "理论计算与表征实验长期脱节，单轮验证周期通常超过 14 天。"},
+                    ],
+                    "right_title": "双循环协同方案",
+                    "right_bullets": [
+                        {"lead_in": "代理模型加速", "text": "物理约束特征将筛选耗时压缩至 1.5 天，误差低于 0.04 eV。"},
+                        {"lead_in": "原位实测反演", "text": "在线采集光谱序列实时回写训练集，持续校准工艺窗口范围。"},
+                    ],
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            sp = td_path / "v4_spec.json"
+            sp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            out_pptx = td_path / "v4_ok.pptx"
+            res = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_pptx)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res.stdout)
+
+            prs = Presentation(str(out_pptx))
+            # 1. Verify Slide 2 Booktabs table preserves continuous top rule on Row 0 even over winner_cells fills
+            tbl = next(sh.table for sh in prs.slides[1].shapes if sh.has_table)
+            for c_i in range(5):
+                lnT_solid = tbl.cell(1, c_i)._tc.xpath(".//a:tcPr/a:lnT/a:solidFill/a:srgbClr/@val")
+                self.assertTrue(len(lnT_solid) >= 1, f"Row 0 col {c_i} missing continuous Booktabs header midrule")
+
+            # 2. Verify Slide 5 framed two_column_contrast boxes hug content height (< 3.80 in, NOT stretched to full ~5.17 in!)
+            outline_boxes = [sh for sh in prs.slides[4].shapes if sh.name == "STRUCTURAL_OUTLINE_BOX"]
+            self.assertEqual(len(outline_boxes), 2)
+            for bx in outline_boxes:
+                bx_h_in = bx.height / grid_engine.EMU_PER_INCH
+                self.assertLess(bx_h_in, 3.80, f"Framed contrast box stretched with dead air: {bx_h_in:.2f} in")
 
     @staticmethod
     def grid_ref_r1() -> float:

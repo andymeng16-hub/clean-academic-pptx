@@ -1327,24 +1327,50 @@ class EditorialDeckBuilder:
             r.font.bold = True
             r.font.color.rgb = _rgb(self.vs.palette.primary)
 
+        # Optional cell-level Winner Highlighting (entity-locked pastel cell tint on winning metrics only!)
+        # and optional entity-colored Col 0 row badges (`entity_rows: [0, 1, 2, 3]`)
+        e_cols = self.vs.palette.get_entity_colors()
+        e_tints = self.vs.palette.get_entity_tints()
+        winner_map: Dict[Tuple[int, int], int] = {}
+        for wc in (table_spec.get("winner_cells") or []):
+            try:
+                winner_map[(int(wc["row"]), int(wc["col"]))] = int(wc.get("entity", 0))
+            except Exception:
+                pass
+        entity_rows: List[Optional[int]] = list(table_spec.get("entity_rows") or [])
+
         # Data rows
         for r_idx, row_vals in enumerate(rows):
             is_last = r_idx == len(rows) - 1
             is_hi = r_idx in highlight_rows
             is_se_row = bool(row_vals and str(row_vals[0]).strip() == "")
+            row_ent = entity_rows[r_idx] if (r_idx < len(entity_rows) and entity_rows[r_idx] is not None) else None
             for c_idx, val in enumerate(row_vals):
                 cell = tbl.cell(r_idx + 1, c_idx)
-                _set_cell_fill(cell, self.vs.palette.table_tint if is_hi else None)
+                win_ent = winner_map.get((r_idx, c_idx))
+                if win_ent is not None:
+                    cell_bg = e_tints[win_ent % len(e_tints)]
+                elif c_idx == 0 and row_ent is not None:
+                    cell_bg = e_tints[int(row_ent) % len(e_tints)]
+                elif is_hi:
+                    cell_bg = self.vs.palette.table_tint
+                else:
+                    cell_bg = None
+                _set_cell_fill(cell, cell_bg)
                 _set_cell_margins(
                     cell,
-                    left_in=0.0 if c_idx == 0 else 0.08,
+                    left_in=0.06 if (c_idx == 0 and cell_bg) else (0.0 if c_idx == 0 else 0.08),
                     right_in=0.06,
                     top_in=0.02 if is_se_row else 0.05,
                     bottom_in=0.05 if is_se_row else 0.04,
                 )
                 _set_cell_border(cell, "lnL", None, None)
                 _set_cell_border(cell, "lnR", None, None)
-                if summary_divider_before is not None and r_idx == summary_divider_before:
+                if r_idx == 0:
+                    _set_cell_border(cell, "lnT", 0.75, self.vs.palette.primary)
+                elif summary_divider_before is not None and r_idx == summary_divider_before:
+                    _set_cell_border(cell, "lnT", 0.5, self.vs.palette.hairline)
+                elif winner_map and r_idx > 0:
                     _set_cell_border(cell, "lnT", 0.5, self.vs.palette.hairline)
                 else:
                     _set_cell_border(cell, "lnT", None, None)
@@ -1362,9 +1388,13 @@ class EditorialDeckBuilder:
                 r.text = sval
                 r.font.name = self.vs.fonts.body
                 r.font.size = Pt(run_pt)
-                r.font.bold = is_hi
+                r.font.bold = is_hi or (win_ent is not None) or (c_idx == 0 and row_ent is not None)
                 if is_se_row:
                     r.font.color.rgb = _rgb(self.vs.palette.muted)
+                elif c_idx == 0 and row_ent is not None:
+                    r.font.color.rgb = _rgb(e_cols[int(row_ent) % len(e_cols)])
+                elif win_ent is not None:
+                    r.font.color.rgb = _rgb(self.vs.palette.ink)
                 elif is_hi and c_idx > 0:
                     r.font.color.rgb = _rgb(self.vs.palette.accent)
                 else:
@@ -1380,8 +1410,8 @@ class EditorialDeckBuilder:
                         r_pad.text = "*" * missing_stars
                         r_pad.font.name = self.vs.fonts.body
                         r_pad.font.size = Pt(run_pt)
-                        r_pad.font.bold = is_hi
-                        bg_hex = self.vs.palette.table_tint if is_hi else self.vs.palette.paper
+                        r_pad.font.bold = is_hi or (win_ent is not None)
+                        bg_hex = cell_bg or self.vs.palette.paper
                         r_pad.font.color.rgb = _rgb(bg_hex)
                         rpr = r_pad._r.get_or_add_rPr()
                         sf = rpr.find(qn("a:solidFill"))
@@ -1943,8 +1973,8 @@ class EditorialDeckBuilder:
                             "font_size": 38.0,
                             "bold": True,
                             "color_hex": self.vs.palette.primary if idx == 0 else self.vs.palette.accent,
-                            "space_after": 3.0,
-                            "line_spacing": 1.0,
+                            "space_after": 8.0,
+                            "line_spacing": 1.08,
                         },
                         {
                             "text": str(sm.get("label", "")),
@@ -2099,13 +2129,19 @@ class EditorialDeckBuilder:
 
         if framed:
             col_top = content_top_y if t_rows == 1 else self.grid.row_top(b_row)
-            col_h = bot_y - col_top
+            max_col_h = bot_y - col_top
             bar_h = 0.46
+            # Content-hugging synchronized box height — eliminates awkward hollow dead air at bottom of boxes!
+            w_l = self.grid.span_width(5)
+            w_r = self.grid.span_width(6)
+            est_l = self._estimate_bullets_height_in(data.get("left_bullets") or [], max(1.0, w_l - 0.32), TYPE_SCALE["body_compact"], TYPE_SCALE["body_l2"], 10.0, 6.0, 1.22, 0.04)
+            est_r = self._estimate_bullets_height_in(data.get("right_bullets") or [], max(1.0, w_r - 0.32), TYPE_SCALE["body_compact"], TYPE_SCALE["body_l2"], 10.0, 6.0, 1.22, 0.04)
+            tight_h = min(max_col_h, max(2.15, max(est_l, est_r) + bar_h + 0.50))
             for cs, sp, title_k, def_t, sub_k, bu_k, is_focal in (
                 (1, 5, "left_title", "Prior Literature", "left_subtitle", "left_bullets", False),
                 (7, 6, "right_title", "This Study", "right_subtitle", "right_bullets", True),
             ):
-                box_r = Rect(self.grid.col_left(cs), col_top, self.grid.span_width(sp), col_h)
+                box_r = Rect(self.grid.col_left(cs), col_top, self.grid.span_width(sp), tight_h)
                 col_hex = self.vs.palette.accent if is_focal else self.vs.palette.primary
                 self._add_outlined_frame(slide, box_r, border_hex=col_hex, width_pt=1.05 if is_focal else 0.90)
                 t_str = str(data.get(title_k, def_t))
@@ -2125,7 +2161,7 @@ class EditorialDeckBuilder:
                 )
                 self._add_beamer_bullets(
                     slide,
-                    Rect(box_r.left, box_r.top + bar_h + 0.10, box_r.width, max(1.0, box_r.height - bar_h - 0.16)),
+                    Rect(box_r.left, box_r.top + bar_h + 0.12, box_r.width, max(1.0, box_r.height - bar_h - 0.22)),
                     data.get(bu_k) or [],
                     font_size=TYPE_SCALE["body_compact"],
                     space_after_pt=10.0,
@@ -4075,8 +4111,31 @@ class EditorialDeckBuilder:
         n_m = max(1, len(members))
         col_spans = {1: [(1, 12)], 2: [(1, 6), (7, 6)], 3: [(1, 4), (5, 4), (9, 4)], 4: [(1, 3), (4, 3), (7, 3), (10, 3)]}[n_m]
 
+        # Content-hugging height for framed member cards (eliminates hollow dead air below 2 short bullets!)
+        framed_mem_h: Optional[float] = None
+        plat_start_row = 7
+        if framed:
+            max_cell_h = self.grid.cell(1, 3, mem_r_start, mem_r_span).height
+            est_needed = 1.85
+            for m, (cs, sp) in zip(members, col_spans):
+                bw_m = self.grid.span_width(sp)
+                h_acc = 0.42 + 0.10  # solid header + top gap
+                if m.get("photo_path"):
+                    h_acc += 1.24
+                if m.get("role") or m.get("affiliation"):
+                    h_acc += 0.62 if (m.get("role") and m.get("affiliation")) else 0.36
+                if m.get("bullets"):
+                    h_acc += 0.06 + self._estimate_bullets_height_in(
+                        m["bullets"], max(0.8, bw_m - 0.22), 11.8 if n_m <= 3 else 11.0, 10.5, 5.0, 4.0, 1.20, 0.04
+                    )
+                est_needed = max(est_needed, h_acc + 0.28)
+            framed_mem_h = min(max_cell_h, max(1.90, est_needed))
+            if has_plat and (self.grid.row_top(mem_r_start) + framed_mem_h + 0.28) <= self.grid.row_top(6):
+                plat_start_row = 6
+
         for idx, (m, (cs, sp)) in enumerate(zip(members, col_spans)):
-            m_rect = self.grid.cell(cs, sp, mem_r_start, mem_r_span)
+            base_rect = self.grid.cell(cs, sp, mem_r_start, mem_r_span)
+            m_rect = Rect(base_rect.left, base_rect.top, base_rect.width, framed_mem_h) if (framed and framed_mem_h is not None) else base_rect
             is_f = bool(m.get("focal", idx == 0))
             top_col = self.vs.palette.accent if is_f else self.vs.palette.primary
             m_bullets = list(m.get("bullets") or [])
@@ -4254,11 +4313,12 @@ class EditorialDeckBuilder:
         if has_plat:
             n_p = len(platforms)
             p_spans = {1: [(1, 12)], 2: [(1, 6), (7, 6)], 3: [(1, 4), (5, 4), (9, 4)], 4: [(1, 3), (4, 3), (7, 3), (10, 3)]}[n_p]
-            p_top_y = self.grid.row_top(7)
+            p_top_y = self.grid.row_top(plat_start_row)
             if not framed:
                 self._add_hairline(slide, self.grid.col_left(1), p_top_y, self.grid.col_right(12), p_top_y, 1.1, self.vs.palette.primary)
             for plat, (cs, sp) in zip(platforms, p_spans):
-                p_rect = self.grid.cell(cs, sp, 7, 2)
+                p_cell = self.grid.cell(cs, sp, plat_start_row, 2)
+                p_rect = Rect(p_cell.left, p_cell.top, p_cell.width, min(1.22, p_cell.height)) if framed else p_cell
                 if framed:
                     self._add_outlined_frame(
                         slide,
@@ -4302,6 +4362,314 @@ class EditorialDeckBuilder:
             b_rect = self.grid.cell(1, 12, 8, 1)
             bt_style = str(data.get("bottom_takeaway_style") or ("solid" if framed else "hairline"))
             self._render_bottom_takeaway(slide, b_rect, bottom_take, style=bt_style)
+
+    # =========================================================================
+    # COMPOUND DATA-STORYTELLING & ARCHITECTURAL VISUAL ARCHETYPES (26-28, v4.0)
+    # =========================================================================
+
+    def _render_regression_visual_split(self, slide, data: Dict[str, Any]) -> None:
+        """
+        Archetype 26: Modern Architectural 2-Column Data Storytelling Split
+        (inspired by minimalist regression/interpretation magazine spreads):
+        - R1: Clean restrained display title (zero underline)
+        - R2.5..R8: Hairline architectural split (C1..C6 left | C7..C12 right)
+          * Left: Uppercase tracked section tag -> 1-2 side-by-side oversized KPI stats (R3..R4)
+                  -> whisper horizontal divider -> hanging_baseline_bar or compact left chart (R5..R8)
+          * Right: Uppercase tracked section tag -> circular node_link_metrics or right chart (R3..R6)
+                   -> tight 2-3 line interpretive takeaway (R7..R8)
+        """
+        self._place_content_title(slide, data["title"], col_span=12, max_pt=28.0)
+
+        # Architectural whisper grid hairlines starting cleanly at R2.5 (1.63 in > 1.48 in)
+        top_y = self.grid.row_mid(2)
+        bot_y = self.grid.row_bottom(8)
+        div_x = self.grid.gutter_x(6)
+        self._add_hairline(slide, self.grid.col_left(1), top_y, self.grid.col_right(12), top_y, 0.65, self.vs.palette.hairline)
+        self._add_hairline(slide, div_x, top_y, div_x, bot_y, 0.65, self.vs.palette.hairline)
+
+        # --- LEFT ZONE (C1..C6) ---
+        if data.get("left_title"):
+            self._add_textbox(
+                slide,
+                Rect(self.grid.col_left(1), top_y, self.grid.span_width(6), self.grid.row_top(3) - top_y),
+                str(data["left_title"]).upper(),
+                font_family=self.vs.fonts.body,
+                font_size=10.5,
+                bold=True,
+                color_hex=self.vs.palette.muted,
+                valign=MSO_ANCHOR.MIDDLE,
+                tracking=80,
+            )
+
+        left_metrics: List[Dict[str, Any]] = list(data.get("left_metrics") or data.get("metrics") or [])[:2]
+        if left_metrics:
+            m_spans = [(1, 3), (4, 3)] if len(left_metrics) == 2 else [(1, 6)]
+            for idx_m, (m, (cs, sp)) in enumerate(zip(left_metrics, m_spans)):
+                m_paras = [
+                    {
+                        "text": str(m.get("value", "")),
+                        "font_family": self.vs.fonts.display,
+                        "font_size": 28.0,
+                        "bold": True,
+                        "color_hex": self.vs.palette.accent if m.get("focal") else self.vs.palette.primary,
+                        "space_after": 3.0,
+                        "line_spacing": 1.04,
+                    },
+                    {
+                        "text": str(m.get("label", "")),
+                        "font_family": self.vs.fonts.body,
+                        "font_size": 11.2,
+                        "bold": True,
+                        "color_hex": self.vs.palette.ink,
+                        "space_after": 2.0 if m.get("note") else 0.0,
+                        "line_spacing": 1.14,
+                    },
+                ]
+                if m.get("note"):
+                    m_paras.append(
+                        {
+                            "text": str(m["note"]),
+                            "font_family": self.vs.fonts.body,
+                            "font_size": 10.2,
+                            "color_hex": self.vs.palette.muted,
+                            "line_spacing": 1.16,
+                        }
+                    )
+                self._add_rich_cell_textbox(slide, self.grid.cell(cs, sp, 3, 2), m_paras, valign=MSO_ANCHOR.TOP, margin_top_in=0.04)
+
+        left_cs = data.get("left_chart_spec")
+        if left_cs:
+            # Whisper divider separating upper KPIs from lower visual exhibit
+            self._add_hairline(slide, self.grid.col_left(1), self.grid.row_mid(4) + 0.14, self.grid.col_right(6) - 0.10, self.grid.row_mid(4) + 0.14, 0.50, self.vs.palette.hairline)
+            lc_rect = Rect(self.grid.col_left(1), self.grid.row_top(5), self.grid.span_width(6) - 0.10, self.grid.row_bottom(8) - self.grid.row_top(5), label="reg_left_chart")
+            lc_path = self._resolve_figure({"chart_spec": left_cs}, lc_rect)
+            if lc_path is not None:
+                pic = slide.shapes.add_picture(str(lc_path), Inches(lc_rect.left), Inches(lc_rect.top), width=Inches(lc_rect.width), height=Inches(lc_rect.height))
+                _disable_shadow(pic)
+                _set_picture_alt_text(pic, _infer_figure_alt_text({"chart_spec": left_cs}, data.get("title", "")))
+
+        # --- RIGHT ZONE (C7..C12) ---
+        if data.get("right_title"):
+            self._add_textbox(
+                slide,
+                Rect(self.grid.col_left(7), top_y, self.grid.span_width(6), self.grid.row_top(3) - top_y),
+                str(data["right_title"]).upper(),
+                font_family=self.vs.fonts.body,
+                font_size=10.5,
+                bold=True,
+                color_hex=self.vs.palette.muted,
+                valign=MSO_ANCHOR.MIDDLE,
+                tracking=80,
+            )
+
+        right_cs = data.get("right_chart_spec") or data.get("chart_spec")
+        has_r_note = bool(data.get("takeaways") or data.get("bullets"))
+        if right_cs:
+            rc_rows = 4 if has_r_note else 6
+            rc_rect = self.grid.cell(7, 6, 3, rc_rows, label="reg_right_chart")
+            rc_path = self._resolve_figure({"chart_spec": right_cs}, rc_rect)
+            if rc_path is not None:
+                pic = slide.shapes.add_picture(str(rc_path), Inches(rc_rect.left), Inches(rc_rect.top), width=Inches(rc_rect.width), height=Inches(rc_rect.height))
+                _disable_shadow(pic)
+                _set_picture_alt_text(pic, _infer_figure_alt_text({"chart_spec": right_cs}, data.get("title", "")))
+
+        r_notes = list(data.get("takeaways") or data.get("bullets") or [])
+        if r_notes:
+            self._add_beamer_bullets(
+                slide,
+                self.grid.cell(7, 6, 7, 2),
+                r_notes[:2],
+                font_size=12.5,
+                space_after_pt=5.0,
+                min_font_size=10.8,
+                top_pad_in=0.06,
+            )
+
+    def _render_table_chart_diagnosis(self, slide, data: Dict[str, Any]) -> None:
+        """
+        Archetype 27: Multi-View Compound Evidence Slide (Winner-Cell Table + Linked Chart + 2x2 Micro-Diagnosis):
+        - R1: Clean display title
+        - R2..R4: Compact Winner-Cell-Highlighted Booktabs Table (C1..C12)
+        - R5..R8 Left (C1..C6): Linked Bubble/Scatter/Empirical Chart using identical entity colors
+        - R5..R8 Right (C7..C12): Tight 2x2 grid of sharp 90-degree flat pastel-tinted diagnosis micro-tiles
+        """
+        self._place_content_title(slide, data["title"], col_span=12, max_pt=27.5)
+
+        # Top Band: Compact Winner-Cell Table (C1..C12, R2..R4)
+        tbl_spec = data.get("table")
+        if tbl_spec:
+            tbl_rect = Rect(
+                self.grid.col_left(1),
+                self.grid.row_top(2),
+                self.grid.span_width(12),
+                self.grid.row_bottom(4) - self.grid.row_top(2) - 0.08,
+                label="tcd_table",
+            )
+            self._add_booktabs_table(slide, tbl_rect, tbl_spec, compact=True)
+
+        # Bottom-Left: Linked Chart (C1..C6, R5..R8)
+        ch_rect = self.grid.cell(1, 6, 5, 4, label="tcd_chart")
+        ch_path = self._resolve_figure(data, ch_rect)
+        if ch_path is not None:
+            pic = slide.shapes.add_picture(str(ch_path), Inches(ch_rect.left), Inches(ch_rect.top), width=Inches(ch_rect.width), height=Inches(ch_rect.height))
+            _disable_shadow(pic)
+            _set_picture_alt_text(pic, _infer_figure_alt_text(data))
+
+        # Bottom-Right: Crisp 2x2 Entity-Coded Diagnosis Micro-Tiles (C7..C9 & C10..C12 x R5..R6 & R7..R8)
+        diag_blocks: List[Dict[str, Any]] = list(data.get("diagnosis_blocks") or [])[:4]
+        e_cols = self.vs.palette.get_entity_colors()
+        e_tints = self.vs.palette.get_entity_tints()
+        slots = [(7, 3, 5, 2), (10, 3, 5, 2), (7, 3, 7, 2), (10, 3, 7, 2)]
+        for idx_d, (blk, (cs, sp, rs, r_sp)) in enumerate(zip(diag_blocks, slots)):
+            ent = int(blk.get("entity", idx_d)) % len(e_cols)
+            col_e = e_cols[ent]
+            tint_e = e_tints[ent]
+            b_rect = self.grid.cell(cs, sp, rs, r_sp)
+            self._add_outlined_frame(slide, b_rect, border_hex=col_e, width_pt=0.90, fill_hex=tint_e)
+            hdr_h = 0.36
+            code_txt = str(blk.get("code", f"E{idx_d + 1}")).strip()
+            tag_txt = str(blk.get("tag") or blk.get("title") or "").strip()
+            hdr_lbl = f"{code_txt}  {tag_txt}".strip() if tag_txt else code_txt
+            self._add_solid_bar(
+                slide,
+                Rect(b_rect.left, b_rect.top, b_rect.width, hdr_h),
+                hdr_lbl,
+                fill_hex=col_e,
+                text_hex=self.vs.palette.paper,
+                font_size=11.0,
+                bold=True,
+                pad_x_in=0.10,
+            )
+            body_txt = str(blk.get("text") or "").strip()
+            if body_txt:
+                self._add_rich_cell_textbox(
+                    slide,
+                    Rect(b_rect.left, b_rect.top + hdr_h + 0.04, b_rect.width, max(0.55, b_rect.height - hdr_h - 0.08)),
+                    [
+                        {
+                            "text": body_txt,
+                            "font_family": self.vs.fonts.body,
+                            "font_size": 11.5,
+                            "bold": True,
+                            "color_hex": self.vs.palette.ink,
+                            "line_spacing": 1.18,
+                        }
+                    ],
+                    valign=MSO_ANCHOR.MIDDLE,
+                    margin_top_in=0.04,
+                    margin_bottom_in=0.04,
+                    margin_left_in=0.11,
+                    margin_right_in=0.11,
+                )
+
+    def _render_curve_minibar_dashboard(self, slide, data: Dict[str, Any]) -> None:
+        """
+        Archetype 28: 3-Column Visual Storytelling Dashboard (Hero Curve + Stacked Winner Mini-Bars + Takeaways):
+        - R1: Clean display title
+        - R2: 3 restrained flat architectural mist header strips (C1..C6 | C7..C9 | C10..C12)
+        - R3..R8 Left (C1..C6): Multi-curve / retention trend with in-chart callout annotations
+        - R3..R8 Middle (C7..C9): Stacked winner-highlighted horizontal mini bar charts
+        - R3..R8 Right (C10..C12): 2-3 stacked sharp 90-degree flat pastel takeaway blocks
+        """
+        self._place_content_title(slide, data["title"], col_span=12, max_pt=27.5)
+
+        hdr_top = self.grid.row_mid(2)
+        hdr_h = max(0.34, self.grid.row_top(3) - hdr_top - 0.06)
+        for cs, sp, key_t, fallback_t in (
+            (1, 6, "left_title", "Primary Trend Analysis"),
+            (7, 3, "mid_title", "Stage Breakdown"),
+            (10, 3, "right_title", "Key Pattern"),
+        ):
+            self._add_solid_bar(
+                slide,
+                Rect(self.grid.col_left(cs), hdr_top, self.grid.span_width(sp), hdr_h),
+                str(data.get(key_t, fallback_t)),
+                fill_hex=self.vs.palette.table_tint,
+                text_hex=self.vs.palette.primary,
+                font_size=11.5,
+                bold=True,
+                align=PP_ALIGN.CENTER,
+                pad_x_in=0.08,
+            )
+
+        # Left Hero Curve (C1..C6, R3..R8)
+        left_cs = data.get("left_chart_spec") or data.get("chart_spec")
+        if left_cs:
+            l_rect = self.grid.cell(1, 6, 3, 6, label="cmd_left_curve")
+            l_path = self._resolve_figure({"chart_spec": left_cs}, l_rect)
+            if l_path is not None:
+                pic = slide.shapes.add_picture(str(l_path), Inches(l_rect.left), Inches(l_rect.top), width=Inches(l_rect.width), height=Inches(l_rect.height))
+                _disable_shadow(pic)
+                _set_picture_alt_text(pic, _infer_figure_alt_text({"chart_spec": left_cs}, data.get("title", "")))
+
+        # Middle Stacked Winner Mini-Bars (C7..C9, R3..R8)
+        mid_cs = data.get("mid_chart_spec")
+        if mid_cs:
+            m_rect = self.grid.cell(7, 3, 3, 6, label="cmd_mid_minibars")
+            m_path = self._resolve_figure({"chart_spec": mid_cs}, m_rect)
+            if m_path is not None:
+                pic = slide.shapes.add_picture(str(m_path), Inches(m_rect.left), Inches(m_rect.top), width=Inches(m_rect.width), height=Inches(m_rect.height))
+                _disable_shadow(pic)
+                _set_picture_alt_text(pic, _infer_figure_alt_text({"chart_spec": mid_cs}, data.get("title", "")))
+
+        # Right Stacked Entity Takeaway Blocks (C10..C12, R3..R8)
+        t_blocks: List[Dict[str, Any]] = list(data.get("takeaway_blocks") or [])[:3]
+        e_cols = self.vs.palette.get_entity_colors()
+        e_tints = self.vs.palette.get_entity_tints()
+        if t_blocks:
+            n_tb = len(t_blocks)
+            row_specs = {1: [(3, 6)], 2: [(3, 3), (6, 3)], 3: [(3, 2), (5, 2), (7, 2)]}[n_tb]
+            for idx_t, (tb_item, (rs, r_sp)) in enumerate(zip(t_blocks, row_specs)):
+                ent = int(tb_item.get("entity", idx_t)) % len(e_cols)
+                col_e = e_cols[ent]
+                tint_e = e_tints[ent]
+                t_rect = self.grid.cell(10, 3, rs, r_sp)
+                self._add_outlined_frame(slide, t_rect, border_hex=col_e, width_pt=0.95, fill_hex=tint_e)
+                paras: List[Dict[str, Any]] = []
+                if tb_item.get("code"):
+                    paras.append(
+                        {
+                            "text": str(tb_item["code"]),
+                            "font_family": self.vs.fonts.body,
+                            "font_size": 10.8,
+                            "bold": True,
+                            "color_hex": col_e,
+                            "space_after": 4.0,
+                            "line_spacing": 1.10,
+                        }
+                    )
+                if tb_item.get("title"):
+                    paras.append(
+                        {
+                            "text": str(tb_item["title"]),
+                            "font_family": self.vs.fonts.display,
+                            "font_size": 14.5 if n_tb <= 2 else 12.5,
+                            "bold": True,
+                            "color_hex": self.vs.palette.primary,
+                            "space_after": 6.0 if tb_item.get("text") else 0.0,
+                            "line_spacing": 1.14,
+                        }
+                    )
+                if tb_item.get("text"):
+                    paras.append(
+                        {
+                            "text": str(tb_item["text"]),
+                            "font_family": self.vs.fonts.body,
+                            "font_size": 11.2,
+                            "color_hex": self.vs.palette.ink,
+                            "line_spacing": 1.18,
+                        }
+                    )
+                self._add_rich_cell_textbox(
+                    slide,
+                    t_rect,
+                    paras,
+                    valign=MSO_ANCHOR.MIDDLE,
+                    margin_top_in=0.10,
+                    margin_bottom_in=0.10,
+                    margin_left_in=0.13,
+                    margin_right_in=0.13,
+                )
 
     def _apply_progressive_reveal(self, slide, *, dim_after: bool = False) -> None:
         """
@@ -4478,6 +4846,9 @@ class EditorialDeckBuilder:
             "swimlane_strategy_matrix": self._render_swimlane_strategy_matrix,
             "research_report_synthesis": self._render_research_report_synthesis,
             "team_platform_grid": self._render_team_platform_grid,
+            "regression_visual_split": self._render_regression_visual_split,
+            "table_chart_diagnosis": self._render_table_chart_diagnosis,
+            "curve_minibar_dashboard": self._render_curve_minibar_dashboard,
         }
 
         deck_reveal = bool(self.spec.get("progressive_reveal", False))
