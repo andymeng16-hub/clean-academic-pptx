@@ -2,7 +2,7 @@
 """
 16:9 Swiss 12x8 Grid & Geometric Construction Blueprint Generator (render_grid_blueprints.py)
 
-Strictly dogfoods ALL 6 rules of `academic-editorial-ppt`:
+Strictly dogfoods ALL 6 rules of `swiss-slide-grid`:
   - Rule 01: Open card-free typography, zero solid dark banner boxes, zero repeated card frames,
              zero shadows, pure #FFFFFF paper, hairline rules and whitespace hierarchy only.
   - Rule 02: Zero AI slop, zero decorative fills, zero gradients.

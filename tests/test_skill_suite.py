@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Automated Test Suite for academic-editorial-ppt (tests/test_skill_suite.py)
+Automated Test Suite for swiss-slide-grid (tests/test_skill_suite.py)
 
 Verifies:
 1. Swiss 12x8 Editorial Grid math, baseline snapping, overlap detection, negative space

@@ -27,6 +27,7 @@ REQUIRED_FILES = [
     "SKILL_ZH.md",
     "README.md",
     "README_ZH.md",
+    "AI_CONTRIBUTION.md",
     "DISCLAIMER.md",
     "LICENSE",
     "references/editorial_grid_system.md",

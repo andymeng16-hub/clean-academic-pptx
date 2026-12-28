@@ -52,7 +52,7 @@
     "export_dpi": 300,
     "min_audited_dpi": 110
   },
-  "description": "Canonical machine-readable 12x8 Swiss Grid Blueprint Registry specifying exact slide coordinates, typography, spacing, and standard chart drafting methods for ALL 23 layout archetypes and ALL 23 chart/diagram types in academic-editorial-ppt.",
+  "description": "Canonical machine-readable 12x8 Swiss Grid Blueprint Registry specifying exact slide coordinates, typography, spacing, and standard chart drafting methods for ALL 23 layout archetypes and ALL 23 chart/diagram types in swiss-slide-grid.",
   "canvas_and_grid": {
     "aspect_ratio": "16:9",
     "slide_width_in": 13.3333,

@@ -1,4 +1,4 @@
-# 学术与咨询编辑风 PPT 制作与强约束审计 Skill（`academic-editorial-ppt` 中文指南）
+# 瑞士网格学术与咨询 PPT 制作与强约束审计 Skill（`swiss-slide-grid` 中文指南）
 
 > 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`2.16.0`（抬高 R1 主标题至 0.50"・三线表显著星号小数点对齐・侧栏块/时间轴防碰撞・全内置 SIL OFL 1.1 免费字体）
 

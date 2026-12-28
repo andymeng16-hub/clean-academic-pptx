@@ -1,4 +1,4 @@
-# `academic-editorial-ppt`（学术与咨询编辑风 12×8 栅格 PPT 开源技能包）
+# `swiss-slide-grid`（瑞士 12×8 网格学术与咨询 PPT 开源技能包）
 
 **Swiss 12×8 二维编辑网格 · 23 版式 + 23 出版级图表 · 六层学术去 AI 化 · 五道硬约束闸门（中英双语）**
 
@@ -6,7 +6,7 @@
 [![Version](https://img.shields.io/badge/Version-2.16.0-B83A2D.svg)](./SKILL_ZH.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
-> **English README**: [README.md](./README.md) ｜ **中文执行手册**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **English Entry**: [SKILL.md](./SKILL.md) ｜ **完整双语法律免责声明**: [DISCLAIMER.md](./DISCLAIMER.md)
+> **English README**: [README.md](./README.md) ｜ **中文执行手册**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **English Entry**: [SKILL.md](./SKILL.md) ｜ **AI 贡献与问题解决记录**: [AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **完整双语法律免责声明**: [DISCLAIMER.md](./DISCLAIMER.md)
 
 ---
 
@@ -24,7 +24,7 @@
 
 ---
 
-`academic-editorial-ppt` 是一套面向**学术研讨会、学位答辩、求职试讲、基金评审、项目管理汇报与咨询战略简报**的开源确定性 PPTX 排版引擎与智能体技能包，同时支持**从零新建（模式 A）**与**存量 `.pptx` 深度重排与叙事线诊断（模式 B）**。
+`swiss-slide-grid` 是一套面向**学术研讨会、学位答辩、求职试讲、基金评审、项目管理汇报与咨询战略简报**的开源确定性 PPTX 排版引擎与智能体技能包，同时支持**从零新建（模式 A）**与**存量 `.pptx` 深度重排与叙事线诊断（模式 B）**。
 
 项目彻底禁止大模型自由手写 `python-pptx` 坐标（从而根治圆角卡片、悬浮阴影、标题横线、字号截断与 AI 腔），强制所有模型（包括 Antigravity、WorkBuddy、Claude Code、Codex 或轻量本地模型）仅输出白名单声明式 `deck.json`，再由内置**五道物理闸门（`run_strict_pipeline.py`）**严格核检——只要存在任一 `ERROR` 或 `WARN` 即自动隔离销毁临时文件，直到 **0 错误 / 0 警告** 才放行交付。
 
@@ -71,18 +71,18 @@
 ### 1. 安装环境依赖（Python 3.9+）
 
 ```bash
-git clone https://github.com/andymeng16-hub/academic-editorial-ppt.git
-cd academic-editorial-ppt
+git clone https://github.com/andymeng16-hub/swiss-slide-grid.git
+cd swiss-slide-grid
 pip install python-pptx Pillow matplotlib lxml numpy
 ```
 
 ### 2. 挂载为智能体 Skill（Antigravity / WorkBuddy / Claude Code / Codex）
 
-直接克隆到您所用智能体平台的全局 Skill 目录（例如 Antigravity 的 `~/.gemini/config/skills/academic-editorial-ppt`）：
+直接克隆到您所用智能体平台的全局 Skill 目录（例如 Antigravity 的 `~/.gemini/config/skills/swiss-slide-grid`）：
 
 ```bash
-git clone https://github.com/andymeng16-hub/academic-editorial-ppt.git \
-  ~/.gemini/config/skills/academic-editorial-ppt
+git clone https://github.com/andymeng16-hub/swiss-slide-grid.git \
+  ~/.gemini/config/skills/swiss-slide-grid
 ```
 
 ### 3. 通过五道硬约束闸门生成或重排 PPT（CLI）
@@ -116,9 +116,10 @@ python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ## 仓库目录结构
 
 ```text
-academic-editorial-ppt/
+swiss-slide-grid/
 ├── SKILL.md / SKILL_ZH.md                 # 英文 / 中文智能体执行铁律主入口
 ├── README.md / README_ZH.md               # 英文 / 中文项目总览说明
+├── AI_CONTRIBUTION.md                     # AI 针对问题与工程贡献透明披露记录
 ├── DISCLAIMER.md                          # 详细中英双语开源免责与学术合规声明
 ├── LICENSE                                # MIT 开源许可协议与致谢声明
 ├── assets/grid_blueprints/                # 9 张预渲染 16:9 幻灯片网格与几何排版指南图

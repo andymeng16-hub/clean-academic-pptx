@@ -1,4 +1,4 @@
-# `academic-editorial-ppt`
+# `swiss-slide-grid`
 
 **Swiss 12×8 Editorial Grid, Publication-Grade Chart Engine, Academic Humanizer & 5-Gate Strict PPTX Skill (EN / ZH)**
 
@@ -6,7 +6,7 @@
 [![Version](https://img.shields.io/badge/Version-2.16.0-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
-> **中文完整说明**: [README_ZH.md](./README_ZH.md) ｜ **English Skill Entry**: [SKILL.md](./SKILL.md) ｜ **中文执行指南**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **Full Legal Disclaimer**: [DISCLAIMER.md](./DISCLAIMER.md)
+> **中文完整说明**: [README_ZH.md](./README_ZH.md) ｜ **English Skill Entry**: [SKILL.md](./SKILL.md) ｜ **中文执行指南**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **AI Contribution Record**: [AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **Full Legal Disclaimer**: [DISCLAIMER.md](./DISCLAIMER.md)
 
 ---
 
@@ -24,7 +24,7 @@
 
 ---
 
-`academic-editorial-ppt` is a self-contained, deterministic Python + Agent Skill toolkit for **building from scratch (Mode A)** and **redesigning existing `.pptx` decks (Mode B)** for academic seminars, thesis defenses, job-market talks, grant proposals, project management reviews, and executive strategy briefings.
+`swiss-slide-grid` is a self-contained, deterministic Python + Agent Skill toolkit for **building from scratch (Mode A)** and **redesigning existing `.pptx` decks (Mode B)** for academic seminars, thesis defenses, job-market talks, grant proposals, project management reviews, and executive strategy briefings.
 
 Instead of letting an LLM improvise raw `python-pptx` coordinates—producing rounded cards, drop shadows, title underlines, clipped text, and "AI slop" prose—the skill restricts the model to authoring a strict declarative `deck.json` and enforces a **5-gate Python quarantine pipeline (`run_strict_pipeline.py`)** that blocks delivery until every layout, typography, grid, and linguistic rule passes with **0 errors and 0 warnings**.
 
@@ -71,18 +71,18 @@ Every slide zone (`Title`, `Figure/Chart/CLD`, `Booktabs Table`, `Beamer Text / 
 ### 1. Install Python Dependencies (Python 3.9+)
 
 ```bash
-git clone https://github.com/andymeng16-hub/academic-editorial-ppt.git
-cd academic-editorial-ppt
+git clone https://github.com/andymeng16-hub/swiss-slide-grid.git
+cd swiss-slide-grid
 pip install python-pptx Pillow matplotlib lxml numpy
 ```
 
 ### 2. Install as an Agent Skill (Antigravity / WorkBuddy / Claude Code / Codex)
 
-Clone the repository directly into your agent platform's global skills directory (for example, `~/.gemini/config/skills/academic-editorial-ppt` for Antigravity, or your WorkBuddy / IDE skill directory):
+Clone the repository directly into your agent platform's global skills directory (for example, `~/.gemini/config/skills/swiss-slide-grid` for Antigravity, or your WorkBuddy / IDE skill directory):
 
 ```bash
-git clone https://github.com/andymeng16-hub/academic-editorial-ppt.git \
-  ~/.gemini/config/skills/academic-editorial-ppt
+git clone https://github.com/andymeng16-hub/swiss-slide-grid.git \
+  ~/.gemini/config/skills/swiss-slide-grid
 ```
 
 ### 3. Run the 5-Gate Strict Pipeline (CLI)
@@ -117,10 +117,11 @@ python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ## Repository Structure
 
 ```text
-academic-editorial-ppt/
+swiss-slide-grid/
 ├── SKILL.md                               # Primary English agent skill contract
 ├── SKILL_ZH.md                            # Chinese agent skill contract (中文执行指南)
 ├── README.md / README_ZH.md               # Bilingual documentation
+├── AI_CONTRIBUTION.md                     # Transparent record of problems solved & AI contributions
 ├── DISCLAIMER.md                          # Detailed bilingual open-source & academic disclaimer
 ├── LICENSE                                # MIT License + third-party attribution
 ├── assets/grid_blueprints/                # 9 pre-rendered 16:9 slide grid & geometric layout guides

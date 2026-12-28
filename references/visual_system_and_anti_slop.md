@@ -77,7 +77,7 @@ Every item below triggers an automatic **FAIL** in [scripts/audit_pptx_design.py
 
 ## 5. Cognitive Psychology & Evidence-Based Multimedia Principles (Mayer 2009, Kosslyn 2007, UCSD Multimedia)
 
-In addition to Swiss graphic design, `academic-editorial-ppt` codifies eight evidence-based multimedia learning recommendations synthesized by **UC San Diego Multimedia Services** from **Richard Mayer's _Multimedia Learning_ (2009)** and **Stephen Kosslyn's _Clear and to the Point_ (2007)**:
+In addition to Swiss graphic design, `swiss-slide-grid` codifies eight evidence-based multimedia learning recommendations synthesized by **UC San Diego Multimedia Services** from **Richard Mayer's _Multimedia Learning_ (2009)** and **Stephen Kosslyn's _Clear and to the Point_ (2007)**:
 
 | Evidence-Based Principle | Cognitive Foundation | Mechanical Enforcement in This Skill |
 |---|---|---|

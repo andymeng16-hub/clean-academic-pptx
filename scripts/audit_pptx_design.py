@@ -2,7 +2,7 @@
 """
 Strict OOXML, Geometry, Visual System & Rhythm Auditor (audit_pptx_design.py)
 
-Audits any .pptx presentation against Rules 01-06 of academic-editorial-ppt:
+Audits any .pptx presentation against Rules 01-06 of swiss-slide-grid:
 - R01: Zero left-accent cards, zero rounded rectangles, zero repeated card grids,
        zero floating drop shadows, zero filled boxes around text.
 - R02: Zero gradients, zero glow/softEdge/reflection, zero glassmorphism alpha,

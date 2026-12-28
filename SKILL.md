@@ -1,5 +1,5 @@
 ---
-name: academic-editorial-ppt
+name: swiss-slide-grid
 description: >-
   Swiss 12x8 grid-based Editorial Design skill for academic, project management, and strategy
   presentations (conference talks, thesis defenses, job market talks, lab seminars, grant pitches).
@@ -14,7 +14,7 @@ metadata:
   standards: "Swiss International Typographic Style, Editorial Design, Mayer Multimedia Learning (2009), Kosslyn Clear and to the Point (2007), UCSD Multimedia Best Practices, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
 ---
 
-# Academic Editorial PPT Skill (`academic-editorial-ppt`)
+# Swiss Slide Grid Skill (`swiss-slide-grid`)
 
 ## 0. IRONCLAD EXECUTION CONTRACT (READ FIRST — MANDATORY FOR WORKBUDDY & ALL MODELS)
 
