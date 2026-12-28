@@ -30,6 +30,14 @@ Instead of letting an LLM improvise raw `python-pptx` coordinates—producing ro
 
 ---
 
+## Layout for a prepared talk
+
+Swiss Slide Grid works best when you already have an outline, draft or existing presentation. Supply the intended slide order, wording to preserve, and source charts or data. Identify which slides may change. Use the skill for grid alignment, typography, evidence placement and layout checks.
+
+If you start with just a topic, paper or dataset, establish the research question and speaking sequence before laying out slides. A successful build confirms the program's checks. Review the argument, source interpretation and transitions separately.
+
+For redesign, you can specify a narrow scope such as preserving slide order, titles, values and sources while adjusting alignment, type and chart-to-text proportions. Include the backing workbook when the chart data must remain editable.
+
 ## Visual 16:9 Swiss 12×8 Grid Blueprints
 
 Every slide zone (`Title`, `Figure/Chart/CLD`, `Booktabs Table`, `Beamer Text / Side Blocks`, `KPI / Section Headers`, `Open Whitespace Voids`, **`2g = 0.40 in` split channel**, **`R2.5` half-row content start**, bold **`Source:`** prefix, and bottom-right page number) is explicitly locked onto a 16:9 `12×8` raster grid on pure **`#FFFFFF`** default paper.
