@@ -1,113 +1,115 @@
-# Open-Source Disclaimer, Academic Integrity & Liability Notice
+# Open-Source Legal Disclaimer, Academic Compliance & Terms of Use
 
-> **English Version** | [中文完整版](#中文完整版开源免责与学术合规声明)
+> **English Version** | [中文完整版](#中文完整版开源法律免责学术合规与使用条款)
 >
-> Applicable to `academic-editorial-ppt` (all scripts, grid specifications, blueprint assets, schemas, documentation, and agent prompts in this repository).
+> **IMPORTANT — ACCEPTANCE BY USE**: **By downloading, cloning, installing, accessing, copying, modifying, executing, or otherwise using any portion of this repository or any presentation, chart, or file generated with it, you acknowledge that you have read, understood, and unconditionally agreed to the [MIT License](./LICENSE) and all terms of this Disclaimer. If you do not agree to any term herein, you must immediately cease all use and delete all local copies.**
 
 ---
 
 ## English Version
 
-### 1. Software Provided "AS IS" — No Warranty & Limitation of Liability (MIT License)
+### 1. Binding Acceptance by Use & Relationship to the MIT License
 
-This project is released as free, open-source software under the [MIT License](./LICENSE). **THE SOFTWARE, SPECIFICATIONS, SCRIPTS, BLUEPRINTS, AND DOCUMENTATION ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED**, including but not limited to warranties of merchantability, fitness for a particular purpose, accuracy, completeness, typographic perfection across all operating systems or presentation software versions, or non-infringement.
+This Disclaimer applies to all source code, scripts, layout blueprints, schemas, documentation, visual assets, and prompt specifications contained in this repository (collectively, the **"Software"**).
 
-In no event shall the authors, maintainers, or copyright holders be liable for any direct, indirect, incidental, special, exemplary, consequential, or reputational damages (including but not limited to rejected manuscripts, failed thesis defenses, declined grant proposals, missed deadlines, corrupted presentation files, commercial contract disputes, or data loss) arising in any way out of the use of, or inability to use, this repository or any presentation generated with it.
+- **Acceptance Through Use**: Any download, installation, execution, integration, modification, redistribution, or reliance on outputs produced by the Software constitutes binding acceptance of both the [MIT License](./LICENSE) and this Disclaimer to the fullest extent permitted by applicable law.
+- **No Additional Copyright Restrictions**: This repository is licensed under the MIT License. Nothing in this Disclaimer is intended to impose additional copyright restrictions inconsistent with the MIT License; rather, it sets forth conspicuous risk allocations, statutory warranty disclaimers, and user compliance obligations.
 
-### 2. Strictly a Technical Layout & Editorial Aid — Academic Integrity Responsibility
+### 2. Provided "AS IS" — Conspicuous Disclaimer of Warranties & Limitation of Liability
 
-`academic-editorial-ppt` is **strictly a deterministic layout engine, typographic linter, and structural drafting aid**. It does **not** conduct original scientific research, verify empirical causality, replace scholarly peer review, or serve as an author.
+**TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE AND ALL ASSOCIATED MATERIALS ARE PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY KIND, EXPRESS, IMPLIED, OR STATUTORY, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY, COMPLETENESS, CROSS-PLATFORM RENDERING CONSISTENCY ACROSS OPERATING SYSTEMS OR PRESENTATION APPLICATIONS, TITLE, OR NON-INFRINGEMENT.**
 
-Users, researchers, students, and presenters retain **sole and full responsibility** for:
+**TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE AUTHORS, CONTRIBUTORS, MAINTAINERS, OR COPYRIGHT HOLDERS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, PUNITIVE, EXEMPLARY, OR CONSEQUENTIAL DAMAGES WHATSOEVER** (including, without limitation, rejected manuscripts, failed academic defenses, declined grant proposals, missed deadlines, corrupted files, font or layout rendering discrepancies across different viewing environments, loss of data, loss of profits, reputational harm, or commercial disputes) arising out of or in connection with the use of, reliance on, or inability to use the Software or its outputs, even if advised of the possibility of such damages.
 
-1. **Empirical, Statistical & Factual Accuracy**: Every number, regression estimate, standard error, confidence interval, sample size, equation, unit, source citation, and analytical claim displayed in a presentation.
-2. **Authorship, Originality & Copyright Clearance**: Ensuring all text, tables, charts, photographs, and imported figures either belong to the user, are properly licensed, or carry accurate scholarly attribution without plagiarism or copyright infringement.
-3. **Institutional, Conference, Funder & Journal AI-Disclosure Compliance**: Many universities, thesis committees, funding agencies (e.g., NSF, ERC, NSFC), conferences, and peer-reviewed journals require explicit disclosure—or impose restrictions—on the use of automated formatting, language-polishing, or AI-assisted tooling. Users must independently verify and comply with all applicable institutional and publisher policies before submitting or presenting outputs.
+**Statutory Carve-Out**: Nothing in this Disclaimer excludes or limits any liability that cannot lawfully be excluded or limited under mandatory provisions of applicable law (such as liability for personal injury, fraud, willful misconduct, or gross negligence where exclusion is prohibited by statute). Where mandatory law restricts the scope of an exclusion, liability shall be limited to the narrowest extent permitted by law.
 
-### 3. Anti-Hallucination & Data Verification Obligation
+### 3. Strictly a Technical Formatting & Editorial Aid — Sole User Responsibility
 
-Although the bundled 5-gate pipeline (`scripts/run_strict_pipeline.py`) enforces structural, typographic, linguistic, and spatial rules and emits a **Data & Citation Verification Manifest**, automated linters **cannot verify the external empirical truth** of user-supplied or LLM-drafted numbers, statistical tests, literature citations, or `[AUTHOR INPUT NEEDED]` placeholders.
+This repository provides **strictly deterministic layout, vector/chart generation, and surface-level linguistic checking utilities**. It does **not** conduct original research, validate empirical causality, substitute for peer review, or act as a co-author.
 
-Users **must manually verify every statistic, p-value, figure label, equation term, and reference** against their raw regression logs, datasets, and published papers before delivering any presentation. Never present unverified LLM-generated numbers or citations as empirical facts.
+Users assume **sole, independent, and full legal and academic responsibility** for:
 
-### 4. Third-Party Trademarks, Standards & Design References (Non-Affiliation Notice)
+1. **Empirical, Statistical & Factual Validity**: Every numerical value, statistical estimate, standard error, p-value, confidence interval, equation, unit, source note, and substantive claim included in any output.
+2. **Originality, Authorship & Intellectual Property Clearance**: Ensuring that all text, tables, charts, images, and imported third-party materials are either owned by the user, properly licensed, or lawfully cited without plagiarism or infringement of copyright, trademark, portrait, or trade-secret rights.
+3. **Institutional, Publisher, Funder & Regulatory AI-Disclosure Compliance**: Independently verifying and complying with all policies of relevant universities, degree committees, academic conferences, peer-reviewed journals, funding agencies, employers, or regulators regarding automated formatting, language editing, or AI-assisted workflows.
 
-Documentation and code comments in this repository reference established typographic traditions, academic standards, diagram conventions, and third-party software purely for **descriptive, educational, and interoperability purposes**, including but not limited to:
+### 4. Mandatory Human Verification of Data, Citations & Outputs
 
-- Swiss International Typographic Style, Editorial Design, LaTeX Beamer, LaTeX `booktabs`, and Edward Tufte's data-ink principles;
-- Academic journal lists, empirical norms, and cognitive multimedia literature (e.g., ABS / AJG, UTD24, FT50, APA citation style, Richard Mayer's _Multimedia Learning_, Stephen Kosslyn's _Clear and to the Point_, and UC San Diego Multimedia Services best-practice guidelines);
-- Visual chart and consulting presentation conventions (e.g., think-cell style bridges/bars, Harvey-ball evaluation matrices, Strategy& / PwC style envelope alignment);
-- Presentation and AI agent software (e.g., Microsoft PowerPoint, Apple Keynote, LibreOffice Impress, WPS Office, Google Antigravity, WorkBuddy, Claude Code, Codex).
+Automated validation gates and linters verify structural, typographic, and stylistic rules only; **they cannot verify external factual truth or bibliographic accuracy**. Before presenting, submitting, or publishing any output, users **must manually verify every statistic, regression table, equation, citation, figure label, and `[AUTHOR INPUT NEEDED]` placeholder** against primary datasets, analysis logs, and published sources. Users bear sole risk for presenting unverified or AI-generated inaccuracies.
 
-All trademarks, service marks, and brand names belong exclusively to their respective owners. **This project has zero affiliation with, sponsorship from, endorsement by, or official relationship with any of the above organizations, publishers, consulting firms, or software vendors.**
+### 5. No Professional Advice & Assumption of Risk
 
-### 5. No Professional Advice (Legal, Financial, Regulatory, or Strategic)
+Nothing in this repository—including project-management diagrams, analytical frameworks, strategy layouts, or automated checklists—constitutes legal, financial, tax, accounting, regulatory, investment, medical, or professional consulting advice. All decisions and deliverables made using this Software are undertaken entirely at the user's own risk.
 
-Nothing in this repository—including project-management templates (Gantt, WBS, CPM, RACI, Stage-Gate), consulting matrix layouts, or chart generators—constitutes legal, financial, tax, accounting, regulatory, investment, or management consulting advice. Users assume full responsibility for decisions made based on presentations built with this tool.
+### 6. No Third-Party Affiliation, Sponsorship, or Endorsement
 
-### 6. Local Execution, Confidentiality & Privacy Notice
+Any descriptive references in repository documentation or educational guides to established typographic traditions, academic formatting conventions, chart types, office document formats, operating systems, font families, cloud AI models, or agent platforms are included strictly for **explanatory, educational, and technical interoperability purposes**. All third-party trademarks, service marks, trade names, and design systems belong exclusively to their respective owners. **This project has no affiliation with, sponsorship from, authorization by, or endorsement from any third-party software vendor, publisher, academic institution, consulting organization, or AI platform.**
 
-All Python scripts in `scripts/` execute **locally** on the user's machine and do not include telemetry, analytics, or hidden outbound network calls. However, when this skill is loaded into an external cloud-hosted LLM or AI agent platform, any text, manuscript draft, or `.pptx` content passed into that model is governed by that third-party provider's privacy policy and terms of service.
+### 7. Local Execution, External AI Platforms & Data Privacy
 
-**Users handling confidential client decks, NDA-protected materials, unpublished peer-reviewed manuscripts, personal data, or export-controlled research must sanitize sensitive data or run strictly on approved local/enterprise environments.**
+The bundled Python scripts execute **strictly locally** on the user's machine and collect **zero telemetry, analytics, or hidden outbound data**. However, if a user invokes this repository together with an external or cloud-hosted AI model, API, or agent platform, any drafts, datasets, or presentation files transmitted to that external service are governed solely by that third-party provider's terms and privacy policy, over which the authors have no control and assume no liability.
 
-### 7. Third-Party Dependencies & Open-Source Attribution
+**Users handling confidential client materials, NDA-protected documents, unpublished manuscripts, personal data, or regulated/export-controlled information must sanitize all sensitive content prior to transmission or operate strictly within an approved local or private enterprise environment.**
 
-- Runtime Python packages (`python-pptx`, `Pillow`, `matplotlib`, `lxml`, `numpy`) are governed by their respective open-source licenses.
-- The 6-layer academic prose humanization audit rules in `references/academic_humanizer_slides.md` and `scripts/audit_slide_text.py` adapt and build upon the open-source methodologies of `AIScientists-Dev/academic-humanizer` (MIT License) and `blader/humanizer` (MIT License).
-- Font rendering fidelity depends on the fonts installed on the user's operating system (e.g., Georgia, Helvetica Neue, Songti SC, Hiragino Sans GB, PingFang SC, Noto Serif/Sans CJK); substitute fonts may cause subtle line-wrapping differences across macOS, Windows, and Linux. Always inspect rendered slides in your target projection environment before presenting.
+### 8. Third-Party Dependencies, Font Environment & Severability
+
+- **Third-Party Open-Source Libraries**: Runtime dependencies and any adapted open-source methodologies remain governed by their respective licenses as documented in [LICENSE](./LICENSE).
+- **Cross-Platform Rendering Variance**: Final typography, line wrapping, and kerning depend on the fonts installed in the target operating system and presentation viewer. Users must visually inspect outputs on the target projection system prior to live delivery.
+- **Severability & No Waiver**: If any provision of this Disclaimer is held invalid, illegal, or unenforceable by a court of competent jurisdiction, that provision shall be construed and enforced to the maximum extent permissible under applicable law, and the remaining provisions shall remain in full force and effect.
+- **Right to Modify**: Maintainers may update this Disclaimer in future releases; continued use of updated versions constitutes acceptance of the revised terms.
 
 ---
 
-## 中文完整版：开源免责与学术合规声明
+## 中文完整版：开源法律免责、学术合规与使用条款
 
-本声明适用于 `academic-editorial-ppt` 仓库内的全部代码脚本、网格蓝图、图片资源、JSON Schema、参考文档与智能体提示词规范。使用、复制、修改或分发本项目即视为您已阅读、理解并同意以下条款。
+> **重要提示（使用即视为认可）**：**您一旦下载、克隆、安装、访问、复制、修改、运行或以任何形式使用本仓库的任何内容（包括代码、蓝图、文档或任何产出文件），即视为您已完整阅读、充分理解并无条件认可与接受《[MIT 开源协议](./LICENSE)》及本免责声明的全部条款。如您不同意本声明中的任何条款，请立即停止使用并删除全部本地副本。**
 
-### 一、开源“按原样”提供与责任限制（MIT 协议）
+### 一、使用即生效条款与开源协议关系
 
-本项目依据 [MIT 开源协议](./LICENSE) 免费公开提供。**本项目的所有软件代码、网格规范、可视化蓝图与文档均按“原样”（AS IS）提供，不附带任何明示或默示的担保**，包括但不限于适销性、特定用途适用性、数据准确性、跨操作系统/跨演示软件渲染完全一致性或不侵权担保。
+本声明适用于本仓库内的全部源代码、脚本、网格蓝图、数据结构规范、文档及智能体提示词（合称“**本软件**”）。
 
-在任何情况下，项目作者、维护者或版权持有人均不对因使用或无法使用本项目及其生成的演示文稿而产生的任何直接、间接、附带、特殊、惩罚性或后果性损害承担法律或经济责任（包括但不限于论文退稿、答辩未通过、基金申报未获批、会议延误、文件损坏、商业交付争议或数据损失）。
+- **行为认可生效**：任何形式的下载、安装、调用、集成、二次修改、再分发或使用本软件生成的演示文稿、图表及文本，均构成使用者对本协议与本声明全部内容的明确同意与接受。
+- **不增设额外著作权限制**：本软件依据 [MIT 开源协议](./LICENSE) 开源发布。本声明旨在依法以显著方式明确风险分配、无担保声明及使用者独立合规义务，不构成对 MIT 协议著作权授权范围的额外限制。
 
-### 二、技术排版辅助属性与学术诚信主体责任
+### 二、“按原样”提供与责任限制（显著提示条款）
 
-`academic-editorial-ppt` **严格定位于确定性版式排版引擎、视觉质检工具与文字规范辅助器**，不具备原创科研能力，不替代同行评审，亦不构成论文或报告作者。
+**在适用法律允许的最大范围内，本软件及全部配套资料均按“原样”（AS IS）及“现状可用”（AS AVAILABLE）基础免费提供，不附带任何明示、默示或法定的担保，包括但不限于对适销性、特定用途适用性、内容准确性、跨操作系统或跨第三方演示软件渲染一致性、权属或非侵权的任何担保。**
 
-使用者（研究者、学生、顾问或汇报人）对最终演示文稿承担 **100% 独立且全部的责任**，包括但不限于：
+**在适用法律允许的最大范围内，在任何情况下，项目作者、贡献者、维护者或版权持有人均不对因使用、信赖或无法使用本软件及其产出物而导致的任何直接、间接、附带、特殊、惩罚性或后果性损害承担任何法律或经济责任**（包括但不限于稿件被拒、学位答辩未通过、资助申报未获批、会议或交付延误、文件损坏、不同播放环境下的字体与排版差异、数据丢失、利润损失、声誉损害或商业纠纷），即使事先已被告知可能发生此类损害。
 
-1. **实证数据与结论真实性**：自行核实全部统计数字、回归系数、标准误、置信区间、p 值、样本量、数学公式、单位、图表标注与文献出处。
-2. **原创性与知识产权合规**：确保全部文字、表格、图表、照片及导入素材均拥有合法著作权或已获得授权，并规范标注学术来源，不构成抄袭或版权侵权。
-3. **高校、期刊、会议与基金委 AI 披露合规**：不同高校学位委员会、学术期刊、国际会议及资助机构（如国家自然科学基金、NSF、ERC 等）对自动化排版、语言润色或 AI 辅助工具有不同的披露与限制要求。使用者须在提交或公开汇报前，自行查阅并严格遵守所属机构及目标期刊/会议的最新规定。
+**法定强制条款保留**：若您所在司法辖区的强制性法律禁止免除特定责任（例如依据《中华人民共和国民法典》第五百零六条不得免除造成对方人身损害的责任，或因故意、重大过失造成对方财产损失的责任，以及其他法域不可免除的欺诈或法定责任），则本声明不排除该等法定不可免除责任，但相关责任仍应在适用法律允许的最低限度内予以限制。
 
-### 三、反幻觉与人工终检义务
+### 三、纯技术排版辅助定位与使用者完全主体责任
 
-尽管内置的五道物理闸门（`scripts/run_strict_pipeline.py`）会自动执行二维栅格、字号溢出、去卡片阴影与标点风格审查，并在审批通过时输出《数据与文献核对清单》，但**自动化规则校验无法判断外部经验事实的真伪**。
+本仓库**仅提供确定性的网格布局、矢量/图表生成与表面文字规范检查辅助工具**，不开展原创科学研究，不验证实证因果关系，不替代同行评审，亦不构成论文或报告作者。
 
-使用者在公开汇报或交付前，**必须逐一对照原始回归日志、真实数据集与原始文献核验全部数字、显著性标记、公式符号、文献引用及 `[AUTHOR INPUT NEEDED]` 占位项**，严禁将未经核实的大模型生成内容直接作为研究结论使用。
+使用者对最终产出物独立承担 **100% 全部法律与学术责任**，包括但不限于：
 
-### 四、第三方商标、设计流派与软件名称的无关联声明
+1. **实证与事实准确性**：对文稿中的全部统计数据、回归系数、标准误、p 值、置信区间、数学公式、单位、注释及实质性论断的真实性与准确性负责。
+2. **原创性与知识产权合规**：确保全部文字、表格、图表、照片及导入素材均拥有合法权利、完整授权或规范学术引注，不构成抄袭或侵犯任何第三方著作权、商标权、肖像权或商业秘密。
+3. **机构、期刊、资助方及监管机构 AI 披露合规**：在提交或公开演示前，自行查明并严格遵守所属高校、学位委员会、学术会议、同行评审期刊、资助机构、雇主或监管部门关于自动化排版、语言润色及人工智能辅助工具披露与使用的全部规定。
 
-本项目文档与代码注释中提及的国际设计流派、学术标准、图表范式及第三方软件名称仅用于**说明通用设计方法、学术规范或软件兼容性**，包括但不限于：
+### 四、数据与引用强制人工核实义务
 
-- 瑞士国际平面设计网格（Swiss Grid）、编辑式设计（Editorial Design）、LaTeX Beamer、LaTeX `booktabs` 及 Tufte 信息可视化原则；
-- 学术期刊目录、实证写作规范与认知多媒体学习文献（如 ABS / AJG、UTD24、FT50、APA 格式、Richard Mayer《多媒体学习》、Stephen Kosslyn 认知演示原则及 UC San Diego 多媒体设计指南）；
-- 商业与战略图表表现形式（如 think-cell 风格桥图/差异柱图、哈维球评估矩阵、PwC / Strategy& 风格包络对齐范式）；
-- 演示软件与智能体平台（如 Microsoft PowerPoint、Apple Keynote、LibreOffice Impress、WPS Office、Google Antigravity、WorkBuddy、Claude Code、Codex）。
+内置自动化闸门与校验脚本仅检查版式结构、字号溢出与表面语言规则，**无法核验外部经验事实真伪或文献引用的准确性**。使用者在公开汇报、提交或发表前，**必须逐一对照原始数据集、分析日志与正式发表文献，手动核对每个数字、显著性水平、回归结果、公式符号、参考文献及 `[AUTHOR INPUT NEEDED]` 占位标记**。因未核实 AI 生成内容或疏漏核对引发的一切后果由使用者自行承担。
 
-上述所有商标、商号与产品名称均归各自权利人所有。**本项目与上述任何机构、期刊出版商、咨询公司或软件厂商均无任何隶属、赞助、授权、背书或官方合作关系。**
+### 五、非专业意见声明与风险自担
 
-### 五、非专业咨询意见声明
+本仓库内的任何布局模板、项目管理图示、分析框架或检查清单均**不构成法律、税务、财务、审计、投资、医疗或专业管理咨询意见**。任何基于本软件产出物所作出的学术、商业或决策行为，全部风险均由使用者自行承担。
 
-本项目提供的项目管理模板（甘特图、WBS、CPM、RACI、阶段门控）、咨询矩阵版式与图表脚本均不构成任何法律、税务、财务、审计、投资或管理咨询专业意见。任何基于输出文稿作出的学术、商业或决策行为，其风险均由使用者自行承担。
+### 六、无第三方关联、赞助或认可声明
 
-### 六、本地执行、数据脱敏与保密安全提示
+本仓库文档与指南中对通用国际平面设计原则、学术排版传统、图表表现形式、通用办公文件格式、操作系统字体环境、人工智能模型或智能体运行环境的描述性提及，**仅出于教学说明与技术兼容性目的**。一切第三方商标、商号、产品名称及标准体系均归其各自合法权利人所有。**本项目与任何第三方软件厂商、出版商、学术机构、评级组织、咨询机构或人工智能平台均不存在任何隶属、合作、赞助、授权或背书关系。**
 
-`scripts/` 目录下的全部 Python 脚本均在用户**本地环境执行**，不包含任何遥测统计、埋点上报或隐蔽联网外传逻辑。但当您将本 Skill 挂载至第三方云端大模型或智能体平台使用时，您输入模型的未发表手稿、原始数据或客户 `.pptx` 文件将受该平台自身的隐私条款约束。
+### 七、本地执行、外部云端服务与数据隐私安全
 
-**如涉及保密协议（NDA）客户材料、未公开评审论文、个人隐私数据或涉密科研数据，请务必先做脱敏处理，或仅在经合规审批的本地/企业私有模型环境中运行。**
+本仓库附带的全部 Python 脚本均严格在使用者**本地设备执行**，**不收集任何遥测数据、使用行为统计或隐藏联网外传信息**。但当使用者自行通过外部云端大语言模型、API 或第三方智能体平台调用本技能时，您向该外部服务传输的任何文稿、数据或文件均受该第三方服务商自身的隐私政策与服务条款约束，本项目作者对此不具控制权亦不承担任何责任。
 
-### 七、第三方开源依赖与字体跨平台说明
+**涉及保密协议（NDA）保护的客户文件、未发表手稿、个人隐私信息或受出口管制/涉密科研数据时，使用者必须在传输前完成彻底脱敏处理，或仅在经合规批准的本地或私有化企业环境中运行。**
 
-- 项目依赖的第三方开源 Python 库（`python-pptx`、`Pillow`、`matplotlib`、`lxml`、`numpy`）分别遵循其各自开源许可协议。
-- 本项目文字去 AI 化六层审查方法论改编并致谢于 MIT 协议开源项目 `AIScientists-Dev/academic-humanizer` 与 `blader/humanizer`。
-- 实际投影与换行效果依赖操作系统本地已安装字体（如 Georgia、Helvetica Neue、Songti SC、Hiragino Sans GB、PingFang SC、Noto Serif/Sans CJK）；在 macOS、Windows 与 Linux 之间迁移打开 `.pptx` 时可能因字体回退产生轻微换行差异，正式汇报前请务必在目标放映设备上全屏复核。
+### 八、第三方开源组件、跨平台字体与条款可分割性
+
+- **第三方开源依赖**：运行所需的第三方开源组件及改编方法论分别遵循 [LICENSE](./LICENSE) 中载明的各自开源协议。
+- **跨平台字体差异**：最终排版换行与字距效果取决于放映设备的本地字体环境，正式演示前请务必在目标设备上全屏实测核验。
+- **条款可分割性**：若本声明中的任何条款被有管辖权的法院或仲裁机构认定为无效、违法或不可执行，该条款应在适用法律允许的最大范围内继续有效执行，且不影响本声明其余条款的完全法律效力。
+- **条款更新**：项目维护者有权随版本迭代更新本声明；您继续使用更新后的版本即视为认可并接受修订后的条款。

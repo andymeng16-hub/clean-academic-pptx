@@ -701,7 +701,7 @@ def _draw_grid_spec_card(g: EditorialGrid, width_px: int = 1120) -> Image.Image:
 
     by = height_px - int(round(56 * s))
     draw.line([(pad, by - int(round(10 * s))), (width_px - pad, by - int(round(10 * s)))], fill=HAIR_RGB, width=1)
-    draw.text((pad, by), "Source: Machine-Readable Coordinates Stored In templates/grid_blueprint_registry.json (v2.12.0).", fill=MUTED_RGB, font=f_body)
+    draw.text((pad, by), "Source: Machine-Readable Coordinates Stored In templates/grid_blueprint_registry.json (v2.13.0).", fill=MUTED_RGB, font=f_body)
     draw.line([(pad, height_px - int(round(16 * s))), (width_px - pad, height_px - int(round(16 * s)))], fill=PRIMARY_RGB, width=2)
     return img
 
@@ -999,7 +999,7 @@ def _render_slide_grid_spec(g: EditorialGrid, out_path: Path) -> Path:
     ax_t.plot([0, 10], [5.05, 5.05], color=HAIR_HEX, lw=0.75)
 
     tb_rows = [
-        ("Version", "v2.12.0 (Oxford)"),
+        ("Version", "v2.13.0 (Oxford)"),
         ("Canvas", "13.333 By 7.500 in"),
         ("Paper", "#FFFFFF Pure White"),
         ("Grid", "12 Cols By 8 Rows"),
@@ -1340,32 +1340,33 @@ def _render_chart_geometry_guide(out_path: Path) -> Path:
         ax1.scatter([mx], [my], s=16, color=PRIMARY_HEX, zorder=8)
         ax1.text(mx, my + dy_m, mlbl, fontsize=6.7, fontweight="bold", color=MUTED_HEX, ha="center", zorder=9)
 
-    # 02 Orthogonal Causal Loop Diagram
+    # 02 Orthogonal Causal Loop Diagram (Strict 1:1 Equal Aspect — Zero Oval Distortion)
     ax2 = make_open_chart_panel(
         1, "02", "Orthogonal Causal Loop Grid",
         "1. 划整数正交中心网并锁节点四向端口，箭线严格 0° 或 90°。\n2. 连对角辅助线定位回路重心 L，画纵横比补偿实心正圆。",
     )
-    ax2.set_xlim(0, 10)
-    ax2.set_ylim(0, 7.6)
+    ax2.set_xlim(0.0, 10.2)
+    ax2.set_ylim(0.0, 6.8)
+    ax2.set_aspect("equal")
     ax2.axis("off")
-    xs_g, ys_g = [2.85, 7.55], [5.75, 1.85]
-    bw, bh = 2.85, 1.45
+    xs_g, ys_g = [2.95, 7.65], [5.05, 1.65]
+    bw, bh = 2.80, 1.32
     for xg in xs_g:
-        ax2.plot([xg, xg], [0.4, 7.15], color=HAIR_HEX, lw=0.85, ls="-.", zorder=1)
+        ax2.plot([xg, xg], [0.35, 6.32], color=HAIR_HEX, lw=0.85, ls="-.", zorder=1)
     for yg in ys_g:
-        ax2.plot([0.95, 9.65], [yg, yg], color=HAIR_HEX, lw=0.85, ls="-.", zorder=1)
-    ax2.text(xs_g[0], 7.22, "col = 0", ha="center", fontsize=7.4, fontweight="bold", color=MUTED_HEX)
-    ax2.text(xs_g[1], 7.22, "col = 1", ha="center", fontsize=7.4, fontweight="bold", color=MUTED_HEX)
-    ax2.text(0.12, ys_g[0], "row = 0", ha="left", va="center", fontsize=7.2, fontweight="bold", color=MUTED_HEX)
-    ax2.text(0.12, ys_g[1], "row = 1", ha="left", va="center", fontsize=7.2, fontweight="bold", color=MUTED_HEX)
+        ax2.plot([0.95, 9.85], [yg, yg], color=HAIR_HEX, lw=0.85, ls="-.", zorder=1)
+    ax2.text(xs_g[0], 6.42, "col = 0", ha="center", fontsize=7.4, fontweight="bold", color=MUTED_HEX)
+    ax2.text(xs_g[1], 6.42, "col = 1", ha="center", fontsize=7.4, fontweight="bold", color=MUTED_HEX)
+    ax2.text(0.10, ys_g[0], "row = 0", ha="left", va="center", fontsize=7.2, fontweight="bold", color=MUTED_HEX)
+    ax2.text(0.10, ys_g[1], "row = 1", ha="left", va="center", fontsize=7.2, fontweight="bold", color=MUTED_HEX)
 
     ax2.plot([xs_g[0], xs_g[1]], [ys_g[0], ys_g[1]], color=HAIR_HEX, lw=0.9, ls="--", zorder=1)
     ax2.plot([xs_g[0], xs_g[1]], [ys_g[1], ys_g[0]], color=HAIR_HEX, lw=0.9, ls="--", zorder=1)
     lx_c, ly_c = (xs_g[0] + xs_g[1]) / 2.0, (ys_g[0] + ys_g[1]) / 2.0
-    ax2.add_patch(Circle((lx_c, ly_c), 0.68, facecolor=PRIMARY_HEX, edgecolor=PRIMARY_HEX, lw=1.4, zorder=5))
+    ax2.add_patch(Circle((lx_c, ly_c), 0.62, facecolor=PRIMARY_HEX, edgecolor=PRIMARY_HEX, lw=1.4, zorder=5))
     ax2.text(lx_c, ly_c, "B1", ha="center", va="center", fontsize=10.2, fontweight="bold", color=PAPER_HEX, zorder=6)
-    ax2.text(lx_c, ly_c - 1.02, "Centroid L (Exact Circle)", ha="center", fontsize=7.2, fontweight="bold", color=ACCENT_HEX,
-             bbox={"boxstyle": "square,pad=0.06", "facecolor": PAPER_HEX, "edgecolor": "none", "alpha": 0.90}, zorder=7)
+    ax2.text(lx_c, ly_c - 0.84, "Centroid L (Circle)", ha="center", fontsize=7.1, fontweight="bold", color=ACCENT_HEX,
+             bbox={"boxstyle": "square,pad=0.05", "facecolor": PAPER_HEX, "edgecolor": "none", "alpha": 0.92}, zorder=7)
 
     node_lbls = {(0, 0): "Node A (12.5 pt)", (1, 0): "Node B (Focal)", (0, 1): "Node D", (1, 1): "Node C"}
     for ci, xg in enumerate(xs_g):
@@ -1375,35 +1376,35 @@ def _render_chart_geometry_guide(out_path: Path) -> Path:
             ax2.text(xg, yg, node_lbls[(ci, ri)], ha="center", va="center", fontsize=7.8, fontweight="bold", color=ec, zorder=4)
             for px_p, py_p in ((xg, yg + bh / 2), (xg, yg - bh / 2), (xg - bw / 2, yg), (xg + bw / 2, yg)):
                 ax2.scatter([px_p], [py_p], s=14, color=ACCENT_HEX, zorder=6)
-    ax2.annotate("Port E", xy=(xs_g[0] + bw / 2, ys_g[0]), xytext=(lx_c - 0.15, ys_g[0] - 0.95),
+    ax2.annotate("Port E", xy=(xs_g[0] + bw / 2, ys_g[0]), xytext=(lx_c - 0.15, ys_g[0] - 0.88),
                  arrowprops={"arrowstyle": "->", "color": ACCENT_HEX, "lw": 0.85}, ha="center", fontsize=7.0, fontweight="bold", color=ACCENT_HEX, zorder=8)
 
     ax2.annotate("", xy=(xs_g[1] - bw / 2 - 0.12, ys_g[0]), xytext=(xs_g[0] + bw / 2 + 0.12, ys_g[0]),
                  arrowprops={"arrowstyle": "-|>", "color": PRIMARY_HEX, "lw": 1.35}, zorder=5)
-    ax2.text(lx_c, ys_g[0] + 0.34, "+ (0° Ray)", ha="center", fontsize=7.6, fontweight="bold", color=PRIMARY_HEX)
+    ax2.text(lx_c, ys_g[0] + 0.30, "+ (0° Ray)", ha="center", fontsize=7.6, fontweight="bold", color=PRIMARY_HEX)
     ax2.annotate("", xy=(xs_g[1], ys_g[1] + bh / 2 + 0.12), xytext=(xs_g[1], ys_g[0] - bh / 2 - 0.12),
                  arrowprops={"arrowstyle": "-|>", "color": ACCENT_HEX, "lw": 1.35}, zorder=5)
-    ax2.text(xs_g[1] + 0.30, ly_c, "- (Side Offset)", ha="left", va="center", fontsize=7.4, fontweight="bold", color=ACCENT_HEX)
+    ax2.text(xs_g[1] + 0.28, ly_c, "- (Side Offset)", ha="left", va="center", fontsize=7.4, fontweight="bold", color=ACCENT_HEX)
     ax2.annotate("", xy=(xs_g[0] + bw / 2 + 0.12, ys_g[1]), xytext=(xs_g[1] - bw / 2 - 0.12, ys_g[1]),
                  arrowprops={"arrowstyle": "-|>", "color": PRIMARY_HEX, "lw": 1.35}, zorder=5)
-    ax2.text(lx_c, ys_g[1] - 0.36, "+ (0° Ray)", ha="center", fontsize=7.6, fontweight="bold", color=PRIMARY_HEX)
+    ax2.text(lx_c, ys_g[1] - 0.34, "+ (0° Ray)", ha="center", fontsize=7.6, fontweight="bold", color=PRIMARY_HEX)
     ax2.annotate("", xy=(xs_g[0], ys_g[0] - bh / 2 - 0.12), xytext=(xs_g[0], ys_g[1] + bh / 2 + 0.12),
                  arrowprops={"arrowstyle": "-|>", "color": ACCENT_HEX, "lw": 1.35}, zorder=5)
-    ax2.text(xs_g[0] - 0.34, ly_c, "-", ha="right", va="center", fontsize=10.5, fontweight="bold", color=ACCENT_HEX)
+    ax2.text(xs_g[0] - 0.32, ly_c, "-", ha="right", va="center", fontsize=10.5, fontweight="bold", color=ACCENT_HEX)
 
     # 03 Polar Radar Chart
     ax3 = make_open_chart_panel(
         2, "03", "Polar Radar Construction",
         "1. 定极点 O，画四层同心辅助圆与 1.15R 外标字净空环。\n2. 按等分角划放射线找顶点 V_k，沿射线比例连多边形。",
     )
-    ax3.set_xlim(-1.48, 1.48)
-    ax3.set_ylim(-1.35, 1.42)
+    ax3.set_xlim(-1.66, 1.66)
+    ax3.set_ylim(-1.44, 1.48)
     ax3.set_aspect("equal")
     ax3.axis("off")
     for rad_c in (0.25, 0.50, 0.75, 1.00):
         ax3.add_patch(Circle((0, 0), rad_c, facecolor="none", edgecolor=MUTED_HEX if rad_c == 1.0 else HAIR_HEX, lw=0.95 if rad_c == 1.0 else 0.75, ls="--", zorder=2))
     ax3.add_patch(Circle((0, 0), 1.18, facecolor="none", edgecolor=ACCENT_HEX, lw=0.8, ls=":", zorder=2))
-    ax3.text(0.84, 1.12, "1.15R Ring", fontsize=7.2, fontweight="bold", color=ACCENT_HEX)
+    ax3.text(0.88, 1.14, "1.15R Ring", fontsize=7.2, fontweight="bold", color=ACCENT_HEX)
     ax3.add_patch(Arc((0, 0), 0.56, 0.56, angle=0, theta1=18, theta2=90, color=PRIMARY_HEX, lw=1.0))
     ax3.text(0.24, 0.25, "72°", fontsize=7.4, fontweight="bold", color=PRIMARY_HEX)
     vals_r = [0.88, 0.80, 0.72, 0.86, 0.76]
@@ -1413,7 +1414,7 @@ def _render_chart_geometry_guide(out_path: Path) -> Path:
         ux, uy = math.cos(th), math.sin(th)
         ax3.plot([0, ux], [0, uy], color=HAIR_HEX, lw=0.85, ls="--", zorder=2)
         ax3.scatter([ux], [uy], s=20, color=PRIMARY_HEX, zorder=5)
-        ax3.text(ux * 1.24, uy * 1.24, f"V{k} (11.5 pt)", ha="center", va="center", fontsize=7.3, fontweight="bold", color=PRIMARY_HEX)
+        ax3.text(ux * 1.36, uy * 1.32, f"V{k} (11.5 pt)", ha="center", va="center", fontsize=7.2, fontweight="bold", color=PRIMARY_HEX)
         px_r, py_r = ux * vals_r[k], uy * vals_r[k]
         poly_pts.append((px_r, py_r))
         ax3.scatter([px_r], [py_r], s=24, color=ACCENT_HEX, zorder=7)
@@ -1422,44 +1423,45 @@ def _render_chart_geometry_guide(out_path: Path) -> Path:
     ax3.scatter([0], [0], s=38, marker="+", color=PRIMARY_HEX, lw=1.4, zorder=8)
     ax3.text(0.06, -0.10, "O", fontsize=7.6, fontweight="bold", color=PRIMARY_HEX, zorder=8)
 
-    # 04 Harvey-Ball Evaluation Matrix
+    # 04 Harvey-Ball Evaluation Matrix (Strict 1:1 Equal Aspect — True Geometric Circles!)
     ax4 = make_open_chart_panel(
         3, "04", "Harvey-Ball Matrix Centroids",
         "1. 列中线与行中线交叉求格心 G，纵横比补偿消除椭圆畸变。\n2. 从 12 点钟 90° 顺时针扫扇区填充评分（0.00 至 1.00）。",
     )
-    ax4.set_xlim(0, 10)
-    ax4.set_ylim(0, 7.6)
+    ax4.set_xlim(0.0, 10.2)
+    ax4.set_ylim(0.0, 6.8)
+    ax4.set_aspect("equal")
     ax4.axis("off")
-    ax4.plot([0.3, 5.6], [5.85, 5.85], color=PRIMARY_HEX, lw=1.4)
-    ax4.plot([0.3, 5.6], [4.95, 4.95], color=PRIMARY_HEX, lw=0.75)
-    ax4.text(2.95, 5.40, "Option Columns (12.0 pt)", ha="center", va="center", fontsize=8.0, fontweight="bold", color=PRIMARY_HEX)
-    col_cs = [1.2, 3.0, 4.8]
-    row_cs = [3.7, 1.8]
+    ax4.plot([0.25, 5.55], [5.65, 5.65], color=PRIMARY_HEX, lw=1.4)
+    ax4.plot([0.25, 5.55], [4.85, 4.85], color=PRIMARY_HEX, lw=0.75)
+    ax4.text(2.90, 5.25, "Option Columns (12.0 pt)", ha="center", va="center", fontsize=8.0, fontweight="bold", color=PRIMARY_HEX)
+    col_cs = [1.15, 2.90, 4.65]
+    row_cs = [3.70, 1.85]
     for xc in col_cs:
-        ax4.plot([xc, xc], [0.75, 4.95], color=HAIR_HEX, lw=0.85, ls="-.", zorder=2)
+        ax4.plot([xc, xc], [0.85, 4.85], color=HAIR_HEX, lw=0.85, ls="-.", zorder=2)
     for yr in row_cs:
-        ax4.plot([0.3, 5.6], [yr, yr], color=HAIR_HEX, lw=0.85, ls="-.", zorder=2)
-    ax4.plot([0.3, 5.6], [0.75, 0.75], color=PRIMARY_HEX, lw=1.3)
+        ax4.plot([0.25, 5.55], [yr, yr], color=HAIR_HEX, lw=0.85, ls="-.", zorder=2)
+    ax4.plot([0.25, 5.55], [0.85, 0.85], color=PRIMARY_HEX, lw=1.3)
     scores_m = [[0.25, 0.75, 1.0], [0.50, 0.75, 0.0]]
     for ri, yr in enumerate(row_cs):
         for ci, xc in enumerate(col_cs):
             sc = scores_m[ri][ci]
-            ax4.add_patch(Circle((xc, yr), 0.42, facecolor=PAPER_HEX, edgecolor=PRIMARY_HEX, lw=1.2, zorder=4))
+            ax4.add_patch(Circle((xc, yr), 0.44, facecolor=PAPER_HEX, edgecolor=PRIMARY_HEX, lw=1.2, zorder=4))
             if sc > 0:
-                ax4.add_patch(Wedge((xc, yr), 0.42, 90 - 360 * sc, 90, facecolor=PRIMARY_HEX if ri == 0 else MUTED_HEX, edgecolor="none", zorder=5))
+                ax4.add_patch(Wedge((xc, yr), 0.44, 90 - 360 * sc, 90, facecolor=PRIMARY_HEX if ri == 0 else MUTED_HEX, edgecolor="none", zorder=5))
             ax4.scatter([xc], [yr], s=14, marker="+", color=ACCENT_HEX, zorder=6)
-    ax4.text(2.95, 0.30, "Column And Row Bisectors At G", ha="center", fontsize=7.3, fontweight="bold", color=MUTED_HEX)
+    ax4.text(2.90, 0.35, "Column And Row Bisectors At G", ha="center", fontsize=7.3, fontweight="bold", color=MUTED_HEX)
 
-    zx, zy, zr = 7.75, 3.65, 1.62
-    ax4.plot([zx - 2.0, zx + 2.0], [zy, zy], color=HAIR_HEX, lw=0.85, ls="-.")
-    ax4.plot([zx, zx], [zy - 2.0, zy + 2.0], color=HAIR_HEX, lw=0.85, ls="-.")
+    zx, zy, zr = 7.90, 3.35, 1.56
+    ax4.plot([zx - 1.92, zx + 1.92], [zy, zy], color=HAIR_HEX, lw=0.85, ls="-.")
+    ax4.plot([zx, zx], [zy - 1.92, zy + 1.92], color=HAIR_HEX, lw=0.85, ls="-.")
     ax4.add_patch(Circle((zx, zy), zr, facecolor=PAPER_HEX, edgecolor=PRIMARY_HEX, lw=1.5, zorder=4))
     ax4.add_patch(Wedge((zx, zy), zr, 90 - 270, 90, facecolor=TINT_HEX, edgecolor=PRIMARY_HEX, lw=1.0, zorder=5))
-    ax4.annotate("", xy=(zx, zy + zr + 0.15), xytext=(zx, zy), arrowprops={"arrowstyle": "->", "color": ACCENT_HEX, "lw": 1.15}, zorder=7)
-    ax4.text(zx + 0.10, zy + zr + 0.25, "Start 90° (12h)", fontsize=7.3, fontweight="bold", color=ACCENT_HEX)
+    ax4.annotate("", xy=(zx, zy + zr + 0.18), xytext=(zx, zy), arrowprops={"arrowstyle": "->", "color": ACCENT_HEX, "lw": 1.15}, zorder=7)
+    ax4.text(zx + 0.12, zy + zr + 0.28, "Start 90° (12h)", fontsize=7.3, fontweight="bold", color=ACCENT_HEX)
     ax4.add_patch(Arc((zx, zy), zr * 1.15, zr * 1.15, angle=0, theta1=-180, theta2=90, color=ACCENT_HEX, lw=1.15))
-    ax4.text(zx + 0.55, zy - 0.55, "s = 0.75\n270° CW", fontsize=7.4, fontweight="bold", color=PRIMARY_HEX, ha="center", zorder=8)
-    ax4.text(zx, 0.72, "Aspect Lock: rx = r/sx, ry = r/sy", ha="center", fontsize=7.2, fontweight="bold", color=MUTED_HEX)
+    ax4.text(zx + 0.56, zy - 0.54, "s = 0.75\n270° CW", fontsize=7.4, fontweight="bold", color=PRIMARY_HEX, ha="center", zorder=8)
+    ax4.text(zx, 0.85, "Aspect Lock: rx = r/sx, ry = r/sy", ha="center", fontsize=7.2, fontweight="bold", color=MUTED_HEX)
 
     # 05 Event Study Econometric Plot
     ax5 = make_open_chart_panel(

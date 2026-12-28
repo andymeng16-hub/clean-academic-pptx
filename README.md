@@ -138,20 +138,20 @@ academic-editorial-ppt/
 │   ├── render_grid_blueprints.py          # 16:9 architectural blueprint diagram generator
 │   └── validate_skill.py                  # Static hygiene, link & hardcoded-path validator
 └── tests/
-    └── test_skill_suite.py                # 20 end-to-end automated unit & adversarial tests
+    └── test_skill_suite.py                # 21 end-to-end automated unit & adversarial tests
 ```
 
 ---
 
-## Open-Source Disclaimer & Academic Integrity Notice (Summary)
+## Open-Source Legal Disclaimer & Acceptance Notice (Summary)
 
-> Read the complete bilingual legal & academic compliance notice in **[DISCLAIMER.md](./DISCLAIMER.md)**.
+> **Acceptance by Use**: **By downloading, installing, running, or using any part of this repository or its outputs, you agree to the [MIT License](./LICENSE) and the full bilingual terms in [DISCLAIMER.md](./DISCLAIMER.md). If you do not agree, cease use immediately.**
 
-1. **Provided "AS IS" (MIT License)**: All code, blueprints, schemas, and documentation are released under the [MIT License](./LICENSE) **without warranty of any kind**. Authors and maintainers assume zero liability for presentation outcomes, rejected manuscripts, failed defenses, declined grants, rendering differences across PowerPoint/Keynote/WPS/OS font sets, or commercial disputes.
-2. **Strictly a Technical Layout & Editorial Aid**: This repository is a deterministic grid-layout and prose-linting aid only. Users retain **100% sole responsibility** for empirical validity, statistical accuracy, citations, originality, image copyright clearance, and full compliance with university, conference, funder, or journal AI-disclosure policies.
-3. **Mandatory Human Verification of Data & Citations**: Automated gates cannot verify external empirical truth. Users must manually check every number, p-value, regression result, reference, and `[AUTHOR INPUT NEEDED]` marker against original datasets and published papers before presenting.
-4. **No Third-Party Affiliation or Endorsement**: References to Swiss International Typographic Style, LaTeX Beamer, Booktabs, ABS 4*/UTD24, think-cell, PwC/Strategy&, Microsoft PowerPoint, Apple Keynote, LibreOffice, WPS, Google Antigravity, WorkBuddy, Claude Code, or Codex are purely descriptive/educational. All trademarks belong to their respective owners; this project has **no affiliation with or endorsement from** any of them.
-5. **Local Execution & Data Privacy**: Bundled Python scripts execute strictly locally with zero telemetry. When invoking this skill through an external cloud LLM, users must sanitize NDA-protected client files, unpublished manuscripts, or personal data before transmission.
+1. **Provided "AS IS" (MIT License)**: To the maximum extent permitted by applicable law, all code, blueprints, schemas, and documentation are released under the [MIT License](./LICENSE) **without warranty of any kind** (express, implied, or statutory). Authors and maintainers assume no liability for presentation outcomes, rejected manuscripts, failed defenses, declined grants, cross-platform font/rendering discrepancies across different operating systems or presentation software, or commercial disputes (subject to mandatory statutory non-excludable liability carve-outs).
+2. **Strictly a Technical Layout & Editorial Aid**: This repository provides deterministic grid-layout and surface prose-checking utilities only. Users retain **sole and full responsibility** for empirical validity, statistical accuracy, citations, originality, third-party copyright clearance, and full compliance with institutional, conference, funder, or publisher AI-disclosure policies.
+3. **Mandatory Human Verification of Data & Citations**: Automated checks cannot verify external factual truth. Users must manually verify every number, p-value, regression result, reference, and `[AUTHOR INPUT NEEDED]` marker against primary datasets and published sources prior to submission or presentation.
+4. **No Third-Party Affiliation or Endorsement**: Any descriptive references to general typographic traditions, academic formatting conventions, chart types, presentation platforms, operating systems, AI models, or agent tools are strictly educational and explanatory. All third-party trademarks belong to their respective owners; this project has **no affiliation with, sponsorship from, or endorsement by** any third party.
+5. **Local Execution & Data Privacy**: Bundled Python scripts execute strictly locally with zero telemetry. When invoking this repository via an external cloud AI model or agent service, users bear sole responsibility for sanitizing NDA-protected client files, unpublished manuscripts, or personal data prior to transmission.
 
 ---
 
