@@ -814,11 +814,11 @@ def render_butterfly_tornado(
     ax.invert_yaxis()
     ax.set_xlim(float(np.min(low_vals)) - span * 0.20, float(np.max(high_vals)) + span * 0.20)
     ax.xaxis.set_major_formatter(_leading_zero_formatter(decimals=decimals, suffix=suffix))
-    ax.legend(frameon=False, loc="lower right", ncol=2, fontsize=8.6)
+    ax.legend(frameon=False, loc="upper right", bbox_to_anchor=(1.0, 1.09), ncol=2, fontsize=8.6)
     if spec.get("xlabel"):
         ax.set_xlabel(spec["xlabel"], labelpad=6)
     if spec.get("title"):
-        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=10)
+        ax.set_title(spec["title"], loc="left", color=vs.palette.primary, pad=18)
 
     fig.tight_layout(pad=0.65)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -925,10 +925,12 @@ def render_risk_matrix(
         is_hi = px >= 0.50 and py >= 0.50
         col = vs.palette.accent if is_hi else vs.palette.primary
         ax.scatter([px], [py], s=58, color=col, marker="s" if is_hi else "o", zorder=4)
+        align_r = px >= 0.65
         ax.text(
-            px + 0.022, py + 0.015,
+            px + (-0.022 if align_r else 0.022), py + 0.015,
             f"{r['id']}: {r['label']}",
-            fontsize=8.5, fontweight="bold" if is_hi else "normal", color=col, va="bottom", ha="left", zorder=5,
+            fontsize=8.5, fontweight="bold" if is_hi else "normal", color=col,
+            va="bottom", ha="right" if align_r else "left", zorder=5,
         )
 
     ax.set_xlim(0.0, 1.05)
