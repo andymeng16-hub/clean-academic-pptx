@@ -108,6 +108,7 @@ ALLOWED_TOP_KEYS: Set[str] = {
     "custom_fonts",
     "progressive_reveal",
     "dim_after_reveal",
+    "frame_style",
 }
 
 ALLOWED_SLIDE_KEYS: Set[str] = {
@@ -148,6 +149,8 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "alt_text",
     "lead_bullets",
     "bottom_takeaway",
+    "bottom_takeaway_style",
+    "frame_style",
     "members",
     "platforms",
     "progressive_reveal",

@@ -1634,6 +1634,79 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
         self.assertGreaterEqual(bad_codes.count("R06-ECHO-CHAMBER"), 2, audit_slide_text.format_report(t_bad))
         self.assertGreaterEqual(bad_codes.count("R06-GENERIC-NODE"), 5, audit_slide_text.format_report(t_bad))
 
+    def test_v32_sharp_flat_solid_and_outlined_structural_frames(self) -> None:
+        import subprocess
+
+        spec = {
+            "mode": "grant_proposal",
+            "palette": "grant_cobalt_crimson",
+            "font_pairing": "cjk_editorial",
+            "frame_style": "framed",
+            "slides": [
+                {
+                    "layout": "two_column_contrast",
+                    "title": "瓶颈对比：传统单向试错与双循环逆向设计差异",
+                    "left_title": "现有方法双端瓶颈",
+                    "left_subtitle": "传统单向筛选",
+                    "left_bullets": [
+                        {"lead_in": "计算端瓶颈", "text": "百原子体系遍历计算开销过高，难以覆盖多维掺杂组合。"},
+                        {"lead_in": "材料端瓶颈", "text": "高纯前驱体对温压高度敏感，离线表征难以及时修正工艺漂移。"},
+                    ],
+                    "right_title": "本项目双循环机制",
+                    "right_subtitle": "不确定度驱动切换",
+                    "right_bullets": [
+                        {"lead_in": "代理模型加速", "text": "候选筛选耗时压缩至 1.5 天，验证误差低于 0.04 eV。"},
+                        {"lead_in": "原位实测反演", "text": "在线采集温度与光谱序列实时回写训练集，持续校准工艺窗口。"},
+                    ],
+                },
+                {
+                    "layout": "wbs_hierarchy",
+                    "title": "任务分解：三大核心工作包与交付物",
+                    "root_title": "低维碳基材料智能设计总体系",
+                    "work_packages": [
+                        {"code": "WP 1.1", "title": "物理建模基础", "deliverables": ["能带结构数据库", "构效关联模型"]},
+                        {"code": "WP 1.2", "title": "多目标智能筛选", "focal": True, "deliverables": ["不确定度代理模型", "高纯候选清单"]},
+                        {"code": "WP 1.3", "title": "原位验证与器件", "deliverables": ["原位表征光谱", "原型器件测试"]},
+                    ],
+                },
+                {
+                    "layout": "research_report_synthesis",
+                    "title": "架构总览：双区协同流程与描线结论框",
+                    "lead_bullets": [
+                        {"lead_in": "双区联动", "text": "左侧负责不确定度量化，右侧负责原位调控与复测。"},
+                    ],
+                    "chart_spec": {
+                        "type": "mechanism_architecture_flow",
+                        "zones": [
+                            {
+                                "header": "核心算法",
+                                "stages": [
+                                    {"kind": "chain", "items": ["特征提取", "代理优化", "置信度评估"], "focal_index": 2},
+                                ],
+                            }
+                        ],
+                    },
+                    "bottom_takeaway": "双区并行机制降低传统试错法的时间与材料损耗。",
+                    "bottom_takeaway_style": "outlined",
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            sp = td_path / "framed_spec.json"
+            sp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            out_pptx = td_path / "framed_ok.pptx"
+            res = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_pptx)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res.stdout)
+            prs = Presentation(str(out_pptx))
+            names = [sh.name for sl in prs.slides for sh in sl.shapes]
+            self.assertIn("STRUCTURAL_SOLID_BAR", names)
+            self.assertIn("STRUCTURAL_OUTLINE_BOX", names)
+
     @staticmethod
     def grid_ref_r1() -> float:
         return grid_engine.EditorialGrid().row_top(1)

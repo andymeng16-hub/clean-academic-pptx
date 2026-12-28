@@ -3,7 +3,7 @@
 **12×8 二维栅格排版 · 25 版式 + 25 出版级图表与研报流程图 · 插画描边去 AI 味 · 六层学术去 AI 化 · 五道硬约束闸门（中英双语）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-3.1.0-B83A2D.svg)](./SKILL_ZH.md)
+[![Version](https://img.shields.io/badge/Version-3.2.0-B83A2D.svg)](./SKILL_ZH.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **English README**: [README.md](./README.md) ｜ **中文执行手册**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **English Entry**: [SKILL.md](./SKILL.md) ｜ **AI 贡献与问题解决记录**: [AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **完整双语法律免责声明**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -69,7 +69,7 @@
 | **02｜零 AI Slop、零标题横线、零指标堆砌** | 禁用渐变、发光、玻璃拟态、装饰几何、胶囊标签、Emoji、线性图标泛滥、**标题下方横线（`R02-TITLE-UNDERLINE`）**、**3 个以上大字 KPI 堆砌（`R02-AI-KPI-STACK`）**及非图表页 `> 6` 条细线牢笼（`R02-LINE-CLUTTER`）。 | `validate_deck_spec.py` + `audit_pptx_design.py` |
 | **03｜横纵二维栅格、高清防拉糊与孤词防溢出** | 严格锁定 `C1..C12` × `R1..R8` 二维坐标；`R1` 垂直居中单行大标题（`28.0–32.0 pt`）、`R2.5` 起排、`C8`–`C9` 间留出 `2g = 0.40"` 呼吸通道，侧栏支持 `18.0 pt` 主标题＋`12.5 pt` 强调色副标题＋`15.0 pt` 正文；遵循投影舒适字号（`R03-MIN-FONT`）、左右包络齐平（`R03-ENVELOPE-DRIFT`）、**图片防放大失真核检（`R03-IMAGE-UPSCALE >= 110 DPI`）**、**尾行单孤词并合检出（`R03-ORPHAN-LINE`）**与数学文本溢出检测（`R03-TEXT-OVERFLOW`）。 | `grid_engine.py` + `audit_pptx_design.py` |
 | **04｜克制 WCAG 色板、数字无障碍与认知节奏** | 严格遵循单一主色 + 单一强调色 + 中性色且字体家族 `<= 2` 种（**18 套 WCAG 色板（含科研深钴蓝 `grant_cobalt_crimson`）+ 6 套 SIL OFL 1.1 免费中英字配**）；吸收认知多媒体原则，全图自动写入 OOXML 读屏 **Alt Text（`R04-ALT-TEXT`）**，并支持可选 **`progressive_reveal`（点击逐条显现）** + **`dim_after_reveal`（已讲自动变灰）** 原生 `<p:timing>` 节奏控制。 | `design_tokens.py` + `build_academic_deck.py` |
-| **05｜25 种独立版式、25 种图表与五级方框语义语法** | 禁止正文与章节页添加副标题（`R05-CONTENT-SUBTITLE`，仅封面允许），禁止连续两页版式重复（`R05-CONSECUTIVE-DUP`）。覆盖 12 种学术版式、5 种原生矢量项目管理版式、6 种多图与咨询矩阵版式、**2 种研报与基金答辩综合版式（`research_report_synthesis` 三段式论点先行页、`team_platform_grid` 开放团队平台页）**、**25 种内置出版级图表与研报正交流程图（`research_roadmap_flow`、`mechanism_architecture_flow`，严格遵循五级方框语义语法：一级实心主色抬头、二级实心强调中枢 `<=5%`、三级微底虚线区、四级白底实/虚描线节点、五级无框开放文字）**，以及 **`figure_style: "line_art"` 插画自动描边重绘引擎**。 | `build_academic_deck.py` + `chart_factory.py` + `redraw_illustration_lineart.py` |
+| **05｜25 种版式、25 种图表与“纯色实心/细描线”结构框** | 禁止正文与章节页添加副标题（`R05-CONTENT-SUBTITLE`，仅封面允许），禁止连续两页版式重复（`R05-CONSECUTIVE-DUP`）。覆盖 12 种学术版式、5 种原生矢量项目管理版式、6 种多图与咨询矩阵版式、**2 种研报与基金答辩综合版式（`research_report_synthesis`、`team_platform_grid`）**、**25 种出版级图表与研报正交流程图（`research_roadmap_flow`、`mechanism_architecture_flow`）**，支持原生幻灯片级 **`frame_style: "framed" | "open"`** 与 **`bottom_takeaway_style: "solid" | "outlined" | "hairline"`**（该框就框：严格采用 **90° 直角纯色实心抬头/结论条** 或 **纯白/浅微底细描线框**，零渐变、零阴影、零圆角），以及 **`figure_style: "line_art"` 插画自动描边重绘引擎**。 | `build_academic_deck.py` + `chart_factory.py` + `redraw_illustration_lineart.py` |
 | **06｜深层叙述引导、去 AI 化语体与洁净标点** | 新增 **Phase 0 评委视角叙述与视觉思考协议**（[narrative_logic_and_visual_thinking.md](./references/narrative_logic_and_visual_thinking.md)）及每页可选 `narrative_brief` 思考槽位，在写 JSON 前引导大模型先理清评委追问主线、双端瓶颈、真实信息拓扑与唯一视觉焦点；代码级硬拦截标题/导语/结论同义复读（`R06-ECHO-CHAMBER`）与空洞套话流程图节点（`R06-GENERIC-NODE`），叠加中英六层学术去 AI 化、去隐喻（`R06-METAPHOR`）、二元文本范式、小数前导 `0` 与 `ST-06` 零符号标点。 | `audit_slide_text.py` + `validate_deck_spec.py` + `run_strict_pipeline.py` |
 
 ---
@@ -117,7 +117,7 @@ python3 scripts/redraw_illustration_lineart.py glossy_input.png \
 # 重新渲染全部 9 张 16:9 幻灯片网格与几何排版指南图
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
-# 静态完整性校验与 27 项端到端自动化测试
+# 静态完整性校验与 28 项端到端自动化测试
 python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ```
 
@@ -143,7 +143,7 @@ clean-academic-pptx/
 │   └── humanizer_slide_before_after.md    # 学术幻灯片去 AI 腔前后改写对照参考
 ├── scripts/                               # 14 个本地 Python 构建、制图、线稿重绘、审计与预览脚本
 └── tests/
-    └── test_skill_suite.py                # 27 项端到端与对抗性反 AI Slop 自动化测试
+    └── test_skill_suite.py                # 28 项端到端与对抗性反 AI Slop 自动化测试
 ```
 
 ---

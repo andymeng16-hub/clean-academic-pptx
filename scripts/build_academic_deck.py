@@ -507,6 +507,168 @@ class EditorialDeckBuilder:
         _disable_shadow(conn)
         return conn
 
+    def _is_framed(self, data: Dict[str, Any], default: bool = False) -> bool:
+        """Resolve per-slide or deck-level `frame_style` ('framed' vs 'open')."""
+        fs = str(data.get("frame_style") or self.spec.get("frame_style") or "").strip().lower()
+        if fs == "framed":
+            return True
+        if fs == "open":
+            return False
+        return default
+
+    def _add_outlined_frame(
+        self,
+        slide,
+        rect: Rect,
+        *,
+        border_hex: Optional[str] = None,
+        width_pt: float = 0.95,
+        dashed: bool = False,
+        fill_hex: Optional[str] = None,
+    ):
+        """
+        Sharp 90-degree flat architectural frame (pure outlined or subtle flat table_tint).
+        Strictly ZERO rounded corners, ZERO drop shadows, ZERO gradients.
+        """
+        shp = slide.shapes.add_shape(
+            MSO_SHAPE.RECTANGLE,
+            Inches(rect.left),
+            Inches(rect.top),
+            Inches(rect.width),
+            Inches(rect.height),
+        )
+        shp.name = "STRUCTURAL_OUTLINE_BOX"
+        if fill_hex:
+            shp.fill.solid()
+            shp.fill.fore_color.rgb = _rgb(fill_hex)
+        else:
+            shp.fill.background()
+        shp.line.color.rgb = _rgb(border_hex or self.vs.palette.primary)
+        shp.line.width = Pt(width_pt)
+        if dashed:
+            sp_pr = shp._element.find(qn("p:spPr"))
+            if sp_pr is not None:
+                ln = sp_pr.find(qn("a:ln"))
+                if ln is not None:
+                    for old_d in ln.findall(qn("a:prstDash")):
+                        ln.remove(old_d)
+                    dash_el = etree.SubElement(ln, qn("a:prstDash"))
+                    dash_el.set("val", "dash")
+        _disable_shadow(shp)
+        return shp
+
+    def _add_solid_bar(
+        self,
+        slide,
+        rect: Rect,
+        text: str,
+        *,
+        fill_hex: Optional[str] = None,
+        text_hex: Optional[str] = None,
+        font_family: Optional[str] = None,
+        font_size: float = 13.5,
+        bold: bool = True,
+        align: PP_ALIGN = PP_ALIGN.LEFT,
+        pad_x_in: float = 0.14,
+    ):
+        """
+        Sharp 90-degree flat solid structural bar (module header or bottom conclusion anchor).
+        Strictly ZERO rounded corners, ZERO drop shadows, ZERO gradients, locked palette colors only.
+        """
+        shp = slide.shapes.add_shape(
+            MSO_SHAPE.RECTANGLE,
+            Inches(rect.left),
+            Inches(rect.top),
+            Inches(rect.width),
+            Inches(rect.height),
+        )
+        shp.name = "STRUCTURAL_SOLID_BAR"
+        shp.fill.solid()
+        shp.fill.fore_color.rgb = _rgb(fill_hex or self.vs.palette.primary)
+        shp.line.fill.background()
+        _disable_shadow(shp)
+
+        tf = shp.text_frame
+        tf.word_wrap = True
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        tf.margin_left = Inches(pad_x_in)
+        tf.margin_right = Inches(pad_x_in)
+        tf.margin_top = Inches(0.03)
+        tf.margin_bottom = Inches(0.03)
+        p = tf.paragraphs[0]
+        p.alignment = align
+        p.line_spacing = 1.10
+        p.space_before = Pt(0)
+        p.space_after = Pt(0)
+        run = p.add_run()
+        run.text = text
+        run.font.name = font_family or self.vs.fonts.body
+        run.font.size = Pt(font_size)
+        run.font.bold = bold
+        run.font.color.rgb = _rgb(text_hex or self.vs.palette.paper)
+        return shp
+
+    def _render_bottom_takeaway(self, slide, b_rect: Rect, text: str, style: str = "solid") -> None:
+        """Render R8 conclusion anchor in crisp sharp 90-degree 'solid', 'outlined', or 'hairline' form."""
+        st = (style or "solid").strip().lower()
+        if st == "solid":
+            bar_h = min(0.56, b_rect.height)
+            bar_rect = Rect(b_rect.left, b_rect.bottom - bar_h, b_rect.width, bar_h)
+            self._add_solid_bar(
+                slide,
+                bar_rect,
+                text,
+                fill_hex=self.vs.palette.primary,
+                text_hex=self.vs.palette.paper,
+                font_size=13.0,
+                bold=True,
+                align=PP_ALIGN.CENTER,
+                pad_x_in=0.18,
+            )
+        elif st == "outlined":
+            bar_h = min(0.58, b_rect.height)
+            bar_rect = Rect(b_rect.left, b_rect.bottom - bar_h, b_rect.width, bar_h)
+            self._add_outlined_frame(
+                slide,
+                bar_rect,
+                border_hex=self.vs.palette.primary,
+                width_pt=1.05,
+                fill_hex=self.vs.palette.table_tint,
+            )
+            self._add_rich_cell_textbox(
+                slide,
+                bar_rect,
+                [
+                    {
+                        "text": text,
+                        "font_family": self.vs.fonts.body,
+                        "font_size": 13.0,
+                        "bold": True,
+                        "color_hex": self.vs.palette.primary,
+                        "align": PP_ALIGN.CENTER,
+                        "line_spacing": 1.12,
+                    }
+                ],
+                valign=MSO_ANCHOR.MIDDLE,
+                margin_top_in=0.04,
+                margin_bottom_in=0.04,
+                margin_left_in=0.16,
+                margin_right_in=0.16,
+            )
+        else:
+            self._add_hairline(slide, b_rect.left, b_rect.top, b_rect.right, b_rect.top, 1.25, self.vs.palette.primary)
+            self._add_textbox(
+                slide,
+                b_rect,
+                text,
+                font_family=self.vs.fonts.body,
+                font_size=13.5,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                valign=MSO_ANCHOR.MIDDLE,
+                margin_top_in=0.06,
+            )
+
     def _add_textbox(
         self,
         slide,
@@ -785,6 +947,7 @@ class EditorialDeckBuilder:
         sub_marker_char: str = "–",
         top_pad_in: float = 0.0,
         min_font_size: Optional[float] = None,
+        pad_x_in: float = 0.0,
     ):
         """Render strict LaTeX Beamer 1-2 level bullet points with overflow-safe comfortable sizing."""
         eff_fs = float(font_size)
@@ -792,8 +955,9 @@ class EditorialDeckBuilder:
         eff_after = float(space_after_pt)
         eff_ls = float(line_spacing)
         floor_fs = float(min_font_size) if min_font_size is not None else min(eff_fs, 12.5 if eff_fs >= 13.0 else 10.5)
+        avail_w = max(0.6, rect.width - 2.0 * pad_x_in)
         while eff_fs > floor_fs and self._estimate_bullets_height_in(
-            bullets, rect.width, eff_fs, eff_sub, eff_after, sub_space_after_pt, eff_ls, top_pad_in
+            bullets, avail_w, eff_fs, eff_sub, eff_after, sub_space_after_pt, eff_ls, top_pad_in
         ) > rect.height * 0.92:
             eff_fs = round(eff_fs - 0.5, 1)
             eff_sub = max(10.5, round(eff_fs - 1.5, 1))
@@ -814,8 +978,8 @@ class EditorialDeckBuilder:
         tf = tb.text_frame
         tf.word_wrap = True
         tf.vertical_anchor = MSO_ANCHOR.TOP
-        tf.margin_left = Inches(0.0)
-        tf.margin_right = Inches(0.0)
+        tf.margin_left = Inches(pad_x_in)
+        tf.margin_right = Inches(pad_x_in)
         tf.margin_top = Inches(top_pad_in)
         tf.margin_bottom = Inches(0.0)
 
@@ -1931,6 +2095,44 @@ class EditorialDeckBuilder:
         b_row = 1 + t_rows
         has_sub = bool(data.get("left_subtitle") or data.get("right_subtitle"))
         bot_y = self.grid.row_bottom(8)
+        framed = self._is_framed(data, default=False)
+
+        if framed:
+            col_top = content_top_y if t_rows == 1 else self.grid.row_top(b_row)
+            col_h = bot_y - col_top
+            bar_h = 0.46
+            for cs, sp, title_k, def_t, sub_k, bu_k, is_focal in (
+                (1, 5, "left_title", "Prior Literature", "left_subtitle", "left_bullets", False),
+                (7, 6, "right_title", "This Study", "right_subtitle", "right_bullets", True),
+            ):
+                box_r = Rect(self.grid.col_left(cs), col_top, self.grid.span_width(sp), col_h)
+                col_hex = self.vs.palette.accent if is_focal else self.vs.palette.primary
+                self._add_outlined_frame(slide, box_r, border_hex=col_hex, width_pt=1.05 if is_focal else 0.90)
+                t_str = str(data.get(title_k, def_t))
+                if data.get(sub_k):
+                    sub_s = str(data[sub_k])
+                    is_cjk_t = any("\u4e00" <= ch <= "\u9fff" for ch in t_str + sub_s)
+                    t_str = f"{t_str}（{sub_s}）" if is_cjk_t else f"{t_str}  ({sub_s})"
+                self._add_solid_bar(
+                    slide,
+                    Rect(box_r.left, box_r.top, box_r.width, bar_h),
+                    t_str,
+                    fill_hex=col_hex,
+                    text_hex=self.vs.palette.paper,
+                    font_size=14.5,
+                    bold=True,
+                    pad_x_in=0.16,
+                )
+                self._add_beamer_bullets(
+                    slide,
+                    Rect(box_r.left, box_r.top + bar_h + 0.10, box_r.width, max(1.0, box_r.height - bar_h - 0.16)),
+                    data.get(bu_k) or [],
+                    font_size=TYPE_SCALE["body_compact"],
+                    space_after_pt=10.0,
+                    top_pad_in=0.04,
+                    pad_x_in=0.16,
+                )
+            return
 
         if t_rows == 1:
             hdr_top = content_top_y  # R2.5 (1.9115 in) — generous air below R1 centered title
@@ -2633,21 +2835,35 @@ class EditorialDeckBuilder:
         )
 
         # Level-0 Root strictly in C4-9, R2
+        framed = self._is_framed(data, default=False)
         root_rect = self.grid.cell(4, 6, 2, 1)
         root_mid = root_rect.left + root_rect.width / 2.0
-        self._add_hairline(slide, root_rect.left, root_rect.top, root_rect.right, root_rect.top, 1.6, self.vs.palette.primary)
-        self._add_hairline(slide, root_rect.left, root_rect.bottom, root_rect.right, root_rect.bottom, 0.6, self.vs.palette.hairline)
-        self._add_textbox(
-            slide,
-            root_rect,
-            data.get("root_title", "1.0 Research Program Architecture"),
-            font_family=self.vs.fonts.body,
-            font_size=13.5,
-            bold=True,
-            color_hex=self.vs.palette.primary,
-            align=PP_ALIGN.CENTER,
-            valign=MSO_ANCHOR.MIDDLE,
-        )
+        if framed:
+            self._add_solid_bar(
+                slide,
+                root_rect,
+                data.get("root_title", "1.0 Research Program Architecture"),
+                fill_hex=self.vs.palette.primary,
+                text_hex=self.vs.palette.paper,
+                font_size=13.5,
+                bold=True,
+                align=PP_ALIGN.CENTER,
+                pad_x_in=0.14,
+            )
+        else:
+            self._add_hairline(slide, root_rect.left, root_rect.top, root_rect.right, root_rect.top, 1.6, self.vs.palette.primary)
+            self._add_hairline(slide, root_rect.left, root_rect.bottom, root_rect.right, root_rect.bottom, 0.6, self.vs.palette.hairline)
+            self._add_textbox(
+                slide,
+                root_rect,
+                data.get("root_title", "1.0 Research Program Architecture"),
+                font_family=self.vs.fonts.body,
+                font_size=13.5,
+                bold=True,
+                color_hex=self.vs.palette.primary,
+                align=PP_ALIGN.CENTER,
+                valign=MSO_ANCHOR.MIDDLE,
+            )
 
         packages: List[Dict[str, Any]] = data.get("work_packages") or []
         n = max(1, min(4, len(packages)))
@@ -2669,10 +2885,42 @@ class EditorialDeckBuilder:
             pw = self.grid.span_width(c_span)
 
             self._add_hairline(slide, cx, bus_y, cx, pkg_top, 0.85, accent_col)
+            code = str(pkg.get("code", f"1.{idx + 1}")).upper()
+            delivs = pkg.get("deliverables") or []
+
+            if framed:
+                pkg_box = self.grid.cell(c_start, c_span, 3, 6)
+                self._add_outlined_frame(slide, pkg_box, border_hex=accent_col, width_pt=1.05 if is_focal else 0.90)
+                hdr_h = 0.50
+                self._add_solid_bar(
+                    slide,
+                    Rect(pkg_box.left, pkg_box.top, pkg_box.width, hdr_h),
+                    f"{code}  {pkg.get('title', '')}".strip(),
+                    fill_hex=accent_col,
+                    text_hex=self.vs.palette.paper,
+                    font_size=12.0 if n <= 3 else 11.2,
+                    bold=True,
+                    align=PP_ALIGN.CENTER,
+                    pad_x_in=0.10,
+                )
+                d_items = [
+                    {"text": d if isinstance(d, str) else f"{d.get('code', '')} {d.get('title', '')}".strip()}
+                    for d in delivs[:4]
+                ]
+                self._add_beamer_bullets(
+                    slide,
+                    Rect(pkg_box.left, pkg_box.top + hdr_h + 0.10, pkg_box.width, max(1.0, pkg_box.height - hdr_h - 0.16)),
+                    d_items,
+                    font_size=11.5 if n <= 3 else 10.8,
+                    space_after_pt=8.0,
+                    min_font_size=10.5,
+                    pad_x_in=0.14,
+                )
+                continue
+
             self._add_hairline(slide, pl, pkg_top, pl + pw, pkg_top, 1.6 if is_focal else 1.1, accent_col)
 
             # Unified Level-1 Package Code + Title strictly on grid.cell(c_start, c_span, 3, 2)
-            code = str(pkg.get("code", f"1.{idx + 1}")).upper()
             self._add_rich_cell_textbox(
                 slide,
                 self.grid.cell(c_start, c_span, 3, 2),
@@ -2685,7 +2933,6 @@ class EditorialDeckBuilder:
             )
 
             # Deliverables locked strictly onto integer 2D grid cells R5, R6, R7, R8 (left edge = col_left, indented via OOXML marL!)
-            delivs = pkg.get("deliverables") or []
             n_d = min(4, len(delivs))
             if n_d > 0:
                 last_d_row = 4 + n_d
@@ -3787,33 +4034,25 @@ class EditorialDeckBuilder:
 
         if bottom_take:
             b_rect = self.grid.cell(1, 12, 8, 1)
-            self._add_hairline(slide, b_rect.left, b_rect.top, b_rect.right, b_rect.top, 1.25, self.vs.palette.primary)
-            self._add_textbox(
-                slide,
-                b_rect,
-                bottom_take,
-                font_family=self.vs.fonts.body,
-                font_size=13.5,
-                bold=True,
-                color_hex=self.vs.palette.primary,
-                valign=MSO_ANCHOR.MIDDLE,
-                margin_top_in=0.06,
-            )
+            bt_style = str(data.get("bottom_takeaway_style") or ("solid" if self._is_framed(data, default=True) else "hairline"))
+            self._render_bottom_takeaway(slide, b_rect, bottom_take, style=bt_style)
 
     def _render_team_platform_grid(self, slide, data: Dict[str, Any]) -> None:
         """
-        Archetype 25: Open Grid Team & Research Platform Slide (Grant / Project Defense):
+        Archetype 25: Structured Team & Research Platform Slide (Grant / Project Defense):
         - R1: Commanding neutral title
         - R2: Optional 1-2 concise synthesis lead bullets
-        - R3..R6: 3 or 4 equal-column open member profiles (top hairline + optional portrait/placeholder
-          + Primary Name + Accent Role + concise track record; ZERO rounded cards or dark pill badges!)
-        - R7..R8: Optional hairline-anchored research platform/facility strip OR bottom conclusion line
+        - R3..R6: 3 or 4 equal-column member profiles — defaults to sharp 90-degree flat solid header bars
+          + crisp hairline-outlined white boxes (ZERO gradients, ZERO shadows, ZERO rounded cards/pills;
+          pass `frame_style: 'open'` for minimal top-hairline mode)
+        - R7..R8: Sharp 90-degree hairline-outlined flat-tinted facility/platform boxes OR bottom conclusion bar
         """
         t_rows, _ = self._place_content_title(slide, data["title"], col_span=12, max_pt=29.0)
         lead_bullets = list(data.get("lead_bullets") or data.get("bullets") or [])[:2]
         members: List[Dict[str, Any]] = list(data.get("members") or [])[:4]
         platforms: List[Dict[str, Any]] = list(data.get("platforms") or [])[:4]
         bottom_take = str(data.get("bottom_takeaway") or "").strip()
+        framed = self._is_framed(data, default=True)
 
         if lead_bullets and t_rows == 1:
             self._add_beamer_bullets(
@@ -3840,6 +4079,91 @@ class EditorialDeckBuilder:
             m_rect = self.grid.cell(cs, sp, mem_r_start, mem_r_span)
             is_f = bool(m.get("focal", idx == 0))
             top_col = self.vs.palette.accent if is_f else self.vs.palette.primary
+            m_bullets = list(m.get("bullets") or [])
+
+            if framed:
+                # Sharp 90-degree flat solid header bar + crisp hairline-outlined pure white box (zero gradient/shadow)
+                self._add_outlined_frame(slide, m_rect, border_hex=top_col, width_pt=1.05 if is_f else 0.90)
+                bar_h = 0.42
+                self._add_solid_bar(
+                    slide,
+                    Rect(m_rect.left, m_rect.top, m_rect.width, bar_h),
+                    str(m.get("name", "")),
+                    fill_hex=top_col,
+                    text_hex=self.vs.palette.paper,
+                    font_family=self.vs.fonts.display,
+                    font_size=14.5 if n_m <= 3 else 13.5,
+                    bold=True,
+                    align=PP_ALIGN.LEFT,
+                    pad_x_in=0.11,
+                )
+                inner_top = m_rect.top + bar_h + 0.08
+                if m.get("photo_path"):
+                    pp = Path(m["photo_path"])
+                    if not pp.is_absolute():
+                        pp = (self.base_dir / pp).resolve()
+                    if pp.exists():
+                        pic = slide.shapes.add_picture(
+                            str(pp),
+                            Inches(m_rect.left + 0.11),
+                            Inches(inner_top),
+                            width=Inches(min(m_rect.width - 0.22, 1.15)),
+                            height=Inches(1.15),
+                        )
+                        _disable_shadow(pic)
+                        _set_picture_alt_text(pic, f"Portrait of {m.get('name', 'Team Member')}")
+                        inner_top += 1.22
+
+                meta_paras: List[Dict[str, Any]] = []
+                if m.get("role"):
+                    meta_paras.append(
+                        {
+                            "text": str(m["role"]),
+                            "font_family": self.vs.fonts.body,
+                            "font_size": 11.5,
+                            "bold": True,
+                            "color_hex": top_col,
+                            "space_after": 3.0,
+                            "line_spacing": 1.12,
+                        }
+                    )
+                if m.get("affiliation"):
+                    meta_paras.append(
+                        {
+                            "text": str(m["affiliation"]),
+                            "font_family": self.vs.fonts.body,
+                            "font_size": 10.5,
+                            "color_hex": self.vs.palette.muted,
+                            "line_spacing": 1.14,
+                        }
+                    )
+                if meta_paras:
+                    meta_h = 0.62 if (m.get("role") and m.get("affiliation")) else 0.36
+                    self._add_rich_cell_textbox(
+                        slide,
+                        Rect(m_rect.left, inner_top, m_rect.width, meta_h),
+                        meta_paras,
+                        valign=MSO_ANCHOR.TOP,
+                        margin_top_in=0.02,
+                        margin_bottom_in=0.02,
+                        margin_left_in=0.11,
+                        margin_right_in=0.11,
+                    )
+                    inner_top += meta_h + 0.04
+                if m_bullets and (m_rect.bottom - inner_top) >= 0.65:
+                    self._add_beamer_bullets(
+                        slide,
+                        Rect(m_rect.left, inner_top, m_rect.width, max(0.65, m_rect.bottom - inner_top - 0.08)),
+                        m_bullets,
+                        font_size=11.8 if n_m <= 3 else 11.0,
+                        space_after_pt=5.0,
+                        min_font_size=10.5,
+                        top_pad_in=0.04,
+                        pad_x_in=0.11,
+                    )
+                continue
+
+            # Open mode (`frame_style: "open"`) — crisp top hairline + open typography
             self._add_hairline(slide, m_rect.left, m_rect.top, m_rect.right, m_rect.top, 1.5 if is_f else 0.9, top_col)
 
             text_r_start = mem_r_start
@@ -3887,9 +4211,7 @@ class EditorialDeckBuilder:
                         "line_spacing": 1.14,
                     }
                 )
-            m_bullets = list(m.get("bullets") or [])
             if m_bullets and (mem_r_end - text_r_start >= 2):
-                # Snap header cleanly from text_r_start to half-row rail (text_r_start + 1).5 (~1.10 in tall)
                 split_row = text_r_start + 1
                 split_y = self.grid.row_mid(split_row) if split_row <= 6 else self.grid.row_top(split_row)
                 hdr_rect = Rect(
@@ -3933,8 +4255,18 @@ class EditorialDeckBuilder:
             n_p = len(platforms)
             p_spans = {1: [(1, 12)], 2: [(1, 6), (7, 6)], 3: [(1, 4), (5, 4), (9, 4)], 4: [(1, 3), (4, 3), (7, 3), (10, 3)]}[n_p]
             p_top_y = self.grid.row_top(7)
-            self._add_hairline(slide, self.grid.col_left(1), p_top_y, self.grid.col_right(12), p_top_y, 1.1, self.vs.palette.primary)
+            if not framed:
+                self._add_hairline(slide, self.grid.col_left(1), p_top_y, self.grid.col_right(12), p_top_y, 1.1, self.vs.palette.primary)
             for plat, (cs, sp) in zip(platforms, p_spans):
+                p_rect = self.grid.cell(cs, sp, 7, 2)
+                if framed:
+                    self._add_outlined_frame(
+                        slide,
+                        p_rect,
+                        border_hex=self.vs.palette.primary,
+                        width_pt=0.90,
+                        fill_hex=self.vs.palette.table_tint,
+                    )
                 p_paras = [
                     {
                         "text": str(plat.get("title", "")),
@@ -3942,7 +4274,7 @@ class EditorialDeckBuilder:
                         "font_size": 12.2,
                         "bold": True,
                         "color_hex": self.vs.palette.primary,
-                        "space_after": 3.0,
+                        "space_after": 4.0,
                         "line_spacing": 1.10,
                     }
                 ]
@@ -3952,31 +4284,24 @@ class EditorialDeckBuilder:
                             "text": str(plat["detail"]),
                             "font_family": self.vs.fonts.body,
                             "font_size": 10.8,
-                            "color_hex": self.vs.palette.muted,
-                            "line_spacing": 1.16,
+                            "color_hex": self.vs.palette.ink if framed else self.vs.palette.muted,
+                            "line_spacing": 1.18,
                         }
                     )
                 self._add_rich_cell_textbox(
                     slide,
-                    self.grid.cell(cs, sp, 7, 2),
+                    p_rect,
                     p_paras,
-                    valign=MSO_ANCHOR.TOP,
-                    margin_top_in=0.12,
+                    valign=MSO_ANCHOR.MIDDLE if framed else MSO_ANCHOR.TOP,
+                    margin_top_in=0.10 if framed else 0.12,
+                    margin_bottom_in=0.10 if framed else 0.04,
+                    margin_left_in=0.11 if framed else 0.0,
+                    margin_right_in=0.11 if framed else 0.0,
                 )
         elif bottom_take:
             b_rect = self.grid.cell(1, 12, 8, 1)
-            self._add_hairline(slide, b_rect.left, b_rect.top, b_rect.right, b_rect.top, 1.25, self.vs.palette.primary)
-            self._add_textbox(
-                slide,
-                b_rect,
-                bottom_take,
-                font_family=self.vs.fonts.body,
-                font_size=13.5,
-                bold=True,
-                color_hex=self.vs.palette.primary,
-                valign=MSO_ANCHOR.MIDDLE,
-                margin_top_in=0.06,
-            )
+            bt_style = str(data.get("bottom_takeaway_style") or ("solid" if framed else "hairline"))
+            self._render_bottom_takeaway(slide, b_rect, bottom_take, style=bt_style)
 
     def _apply_progressive_reveal(self, slide, *, dim_after: bool = False) -> None:
         """

@@ -212,8 +212,11 @@ def _wrap_runs_to_lines(
         cjk_no_start = set("。，、；：！？）》】」』”’.,;:!?)")
         chunks: List[str] = []
         buf = ""
-        for ch in text:
-            if ch in cjk_no_start:
+        for idx_c, ch in enumerate(text):
+            # Keep decimal numbers like 1.5 or 0.04 glued as a single unbreakable token
+            if ch in (".", ",") and buf and buf[-1].isdigit() and idx_c + 1 < len(text) and text[idx_c + 1].isdigit():
+                buf += ch
+            elif ch in cjk_no_start:
                 if buf:
                     chunks.append(buf + ch)
                     buf = ""

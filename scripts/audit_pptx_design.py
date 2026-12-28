@@ -191,6 +191,8 @@ def _estimate_textframe_height_in(tf, box_w_in: float) -> float:
     """
     mt_in = _emu_to_in(getattr(tf, "margin_top", 0))
     mb_in = _emu_to_in(getattr(tf, "margin_bottom", 0))
+    ml_in = _emu_to_in(getattr(tf, "margin_left", 0))
+    mr_in = _emu_to_in(getattr(tf, "margin_right", 0))
     total_pt = 0.0
     last_after_pt = 0.0
     any_para = False
@@ -202,7 +204,7 @@ def _estimate_textframe_height_in(tf, box_w_in: float) -> float:
         any_para = True
         ppr = p._p.find(qn("a:pPr"))
         mar_l_in = _emu_to_in(int(ppr.get("marL"))) if (ppr is not None and ppr.get("marL")) else 0.0
-        avail_w_pt = max(36.0, (box_w_in - mar_l_in) * 72.0)
+        avail_w_pt = max(36.0, (box_w_in - ml_in - mr_in - mar_l_in) * 72.0)
 
         max_pt = max((r.font.size.pt for r in p.runs if r.font.size is not None), default=12.0)
         ls = float(p.line_spacing) if isinstance(p.line_spacing, (int, float)) else 1.18
@@ -388,6 +390,7 @@ def audit_pptx(
         # --- Shape-Level Geometry & Semantic Inspection ---
         content_rects: List[Rect] = []
         filled_non_hairline_rects: List[Rect] = []
+        structural_outline_rects: List[Rect] = []
         narrow_accent_stripes: List[Rect] = []
         small_icon_pics = 0
         line_count = 0
@@ -497,10 +500,11 @@ def audit_pptx(
 
             # AutoShapes & TextBoxes
             prst = _shape_preset(shape._element)
+            sh_name = (getattr(shape, "name", "") or "").strip()
             has_fill, fill_hex, fill_alpha = _shape_has_solid_fill(shape._element)
             txt = shape.text_frame.text.strip() if shape.has_text_frame else ""
 
-            # R01: Rounded rectangles
+            # R01: Rounded rectangles (ALWAYS banned — even on structural frames!)
             if prst in ROUNDED_PRESETS:
                 report.issues.append(
                     AuditIssue("ERROR", "R01-ROUNDED", s_idx, f"Rounded/snipped rectangle container (prst='{prst}') is strictly banned.")
@@ -519,10 +523,22 @@ def audit_pptx(
                     AuditIssue("ERROR", "R02-GLASSMORPHISM", s_idx, f"Semi-transparent glassmorphism fill (alpha={fill_alpha/1000:.0f}%) detected.")
                 )
 
+            # Sanctioned sharp 90-degree flat architectural frames (pure outlined or flat solid header/conclusion bar;
+            # STILL strictly subject to R01-ROUNDED, R01-SHADOW, R02-GRADIENT, R04-COLOR-DRIFT, and R03-TEXT-OVERFLOW!)
+            is_structural_outline = (prst == "rect" and sh_name.startswith("STRUCTURAL_OUTLINE_BOX") and not txt)
+            is_structural_solid_bar = (
+                prst == "rect"
+                and sh_name.startswith("STRUCTURAL_SOLID_BAR")
+                and height <= 0.72
+                and (fill_alpha is None or fill_alpha >= 95000)
+            )
+            if is_structural_outline:
+                structural_outline_rects.append(rect)
+
             # R01 / R02: Filled rectangles (cards, left-accent bars, capsule badges)
             is_hairline_rect = min(width, height) <= 0.03
             is_gantt_data_bar = (layout_name == "gantt_roadmap" and not txt and 0.08 <= height <= 0.28 and width >= 0.06)
-            if has_fill and not is_hairline_rect and not is_gantt_data_bar and not is_gantt_milestone:
+            if has_fill and not is_hairline_rect and not is_gantt_data_bar and not is_gantt_milestone and not is_structural_outline and not is_structural_solid_bar:
                 # Ignore full-slide background rectangle if someone drew one instead of slide.background
                 is_full_bg = width >= grid.spec.slide_width * 0.95 and height >= grid.spec.slide_height * 0.95
                 if not is_full_bg:
@@ -534,7 +550,7 @@ def audit_pptx(
                     # Text box with solid background card fill
                     elif txt:
                         report.issues.append(
-                            AuditIssue("ERROR", "R01-TEXT-BOX-CARD", s_idx, f"Filled rectangle card wrapping text '{txt[:40]}'; use open typography + hairlines instead.")
+                            AuditIssue("ERROR", "R01-TEXT-BOX-CARD", s_idx, f"Filled rectangle card wrapping text '{txt[:40]}'; use open typography + hairlines or sharp flat structural frames instead.")
                         )
                     # Narrow vertical accent stripe (left-accent-bar card signature)
                     elif 0.03 < width <= 0.16 and height >= 0.55:
@@ -559,6 +575,12 @@ def audit_pptx(
                     # True 2D Grid Check (Horizontal X columns AND Vertical Y rows) across ALL archetypes
                     # Exempt ONLY tiny quantitative bar-end micro-labels inside Gantt timelines (height <= 0.44 in)
                     is_gantt_micro = (layout_name == "gantt_roadmap" and height <= 0.44)
+                    # Allow body text nested cleanly beneath a flush 0.36-0.55 in STRUCTURAL_SOLID_BAR inside a STRUCTURAL_OUTLINE_BOX
+                    is_framed_inner_body = any(
+                        fr.left - 0.05 <= left and right_edge <= fr.right + 0.05 and fr.top + 0.30 <= top <= fr.bottom
+                        for fr in structural_outline_rects
+                        for right_edge in (left + width,)
+                    )
                     if not is_gantt_micro:
                         x_ok, y_ok, x_err, y_err = grid.is_2d_grid_aligned(rect, tol_in=0.10)
                         if not x_ok:
@@ -570,7 +592,7 @@ def audit_pptx(
                                     f"Block '{txt[:30]}' left ({left:.2f} in) is {x_err:.2f} in off C1-C12 column rails.",
                                 )
                             )
-                        if not y_ok:
+                        if not y_ok and not is_framed_inner_body:
                             report.issues.append(
                                 AuditIssue(
                                     "WARN",
