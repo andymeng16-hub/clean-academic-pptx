@@ -3,7 +3,7 @@
 **Anti-AI-Slop 12×8 Grid PPTX Generator & Redesign Skill for Academic Talks, Thesis/Grant Defenses & Research Reports (EN / ZH)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-3.0.0-B83A2D.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-3.1.0-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **中文完整说明**: [README_ZH.md](./README_ZH.md) ｜ **English Skill Entry**: [SKILL.md](./SKILL.md) ｜ **中文执行指南**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **AI Contribution Record**: [AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **Full Legal Disclaimer**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -70,7 +70,7 @@ Every slide zone (`Title`, `Figure/Chart/CLD`, `Booktabs Table`, `Beamer Text / 
 | **03 — True 2D X+Y Grid, Image DPI & Orphan Guard** | Locks all blocks horizontally (`C1..C12`) and vertically (`R1..R8`), centers commanding 1-line display titles (`28.0–32.0 pt`) in `R1`, starts content at `R2.5` (`1.6344 in`) with a **`2g = 0.40 in`** breathing channel between `C8` exhibits and `C9` rails, supports side-rail subheadings (`18.0 pt` heading / `12.5 pt` accent subheading / `15.0 pt` body), enforces projection legibility (`R03-MIN-FONT`), envelope alignment (`R03-ENVELOPE-DRIFT`), raster upscaling guard (`R03-IMAGE-UPSCALE < 110 DPI`), orphan detection (`R03-ORPHAN-LINE`), and overflow detection (`R03-TEXT-OVERFLOW`). | `grid_engine.py` + `audit_pptx_design.py` |
 | **04 — Restrained WCAG Palette, Accessibility & Cognitive Pacing** | Strictly 1 Primary + 1 Accent + Neutrals and `<= 2` font families across **18 WCAG-checked palettes** (incl. `grant_cobalt_crimson`) and **6 free SIL OFL 1.1 EN/CJK font pairings**; automatically embeds OOXML screen-reader **Alt Text** (`alt_text` / `R04-ALT-TEXT`) on every figure; supports opt-in Mayer/Kosslyn **`progressive_reveal`** + **`dim_after_reveal`** (`<p:timing>` click-to-appear & dim previous bullet) for live/video talks alongside `speaker_notes`. | `design_tokens.py` + `build_academic_deck.py` |
 | **05 — 25 Independent Layouts, 25 Charts & 5-Tier Box Grammar** | Bans content-slide subtitles (`R05-CONTENT-SUBTITLE`; allowed on `cover_editorial` only) and consecutive duplicate layouts (`R05-CONSECUTIVE-DUP`). Covers 12 academic layouts, 5 native-vector PM layouts, 6 multi-panel & consulting strategy layouts, **2 Argument-First grant/research-report archetypes (`research_report_synthesis`, `team_platform_grid`)**, **25 publication-grade Matplotlib charts** (incl. `research_roadmap_flow` & `mechanism_architecture_flow` following the **5-Tier Semantic Box Grammar**: Solid Primary headers `<=15%`, Solid Accent hub `<=5%`, Soft Tinted dashed zones, Crisp White Hairline solid/dashed nodes, Open Typography), plus deterministic **Editorial Line-Art Illustration Redraw (`figure_style: "line_art"`)** to strip glossy AI gradients. | `build_academic_deck.py` + `chart_factory.py` + `redraw_illustration_lineart.py` |
-| **06 — Humanized Academic Voice & Clean Punctuation** | Built-in 6-layer Academic Humanizer (EN + ZH, `paper_seminar` / `grant_proposal`), neutral section-signpost titles (bans consulting metaphors via `R06-METAPHOR`), strict binary text form (Every-Word-Capitalized nominal phrases + native OOXML LaTeX Beamer hanging bullets), mandatory leading zeros (`0.04`), and bans arrows (`->`/`→`), prose slashes, em/en dashes, prose semicolons, and mid-sentence colons (`ST-06`). | `audit_slide_text.py` + `run_strict_pipeline.py` |
+| **06 — Deep Narrative Logic, Humanized Voice & Clean Punctuation** | **Phase 0 Pre-Slide Thinking Protocol** ([narrative_logic_and_visual_thinking.md](./references/narrative_logic_and_visual_thinking.md)) guides LLMs through a skeptic-reviewer question chain, explicit bottleneck framing, evidence-topology mapping, and per-slide `narrative_brief` reasoning before JSON authoring; mechanically blocks title-to-conclusion parroting (`R06-ECHO-CHAMBER`) and empty textbook flowchart labels (`R06-GENERIC-NODE`), alongside the 6-layer Academic Humanizer (EN + ZH), anti-metaphor guard (`R06-METAPHOR`), strict binary text form, leading zeros (`0.04`), and `ST-06` punctuation. | `audit_slide_text.py` + `validate_deck_spec.py` + `run_strict_pipeline.py` |
 
 ---
 
@@ -118,7 +118,7 @@ python3 scripts/redraw_illustration_lineart.py glossy_input.png \
 # Regenerate all 9 visual 16:9 slide grid & geometric layout blueprint PNGs
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
-# Validate repository integrity and run the full automated test suite (26 tests)
+# Validate repository integrity and run the full automated test suite (27 tests)
 python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ```
 
@@ -141,6 +141,7 @@ clean-academic-pptx/
 │   ├── deck_spec_schema.json              # Strict declarative JSON schema for deck.json
 │   └── grid_blueprint_registry.json       # Machine-readable coordinates for 25 layouts + 25 charts
 ├── references/
+│   ├── narrative_logic_and_visual_thinking.md # Phase 0 LLM narrative, bottleneck & topology thinking guide
 │   ├── grid_layout_and_chart_blueprints.md # Master blueprint bible (all 25 layouts + 25 charts)
 │   ├── editorial_grid_system.md           # 12x8 2D grid math & negative-space budgets
 │   ├── layout_archetypes.md               # Narrative selection & slide rhythm guide
@@ -168,7 +169,7 @@ clean-academic-pptx/
 │   ├── render_grid_blueprints.py          # 16:9 architectural blueprint diagram generator
 │   └── validate_skill.py                  # Static hygiene, link & hardcoded-path validator
 └── tests/
-    └── test_skill_suite.py                # 26 end-to-end automated unit & adversarial tests
+    └── test_skill_suite.py                # 27 end-to-end automated unit & adversarial tests
 ```
 
 ---

@@ -9,14 +9,21 @@ description: >-
   on fast or low-reasoning LLMs (e.g. WorkBuddy).
 license: MIT
 metadata:
-  version: "3.0.0"
-  architecture: "Mode A (From Scratch) + Mode B (Existing PPTX Redesign: Alignment + Storyline Auditor) + 3-Way Visual De-AI-ification (Quantitative Redraw + Research-Report Flowcharts + Line-Art Illustration Redraw) + 5-Tier Semantic Box Grammar + WorkBuddy 5-Gate Pipeline + 25 Archetypes + 25 Charts + 18 WCAG Palettes (EN/ZH)"
+  version: "3.1.0"
+  architecture: "Phase 0 Narrative & Visual Thinking Protocol (Skeptic-Reviewer Chain + 4-Question Pre-Slide Check + narrative_brief + R06-ECHO-CHAMBER / R06-GENERIC-NODE) + Mode A (From Scratch) + Mode B (Existing PPTX Redesign) + 3-Way Visual De-AI-ification + 5-Tier Box Grammar + 5-Gate Pipeline + 25 Archetypes + 25 Charts + 18 WCAG Palettes (EN/ZH)"
   standards: "12x8 Editorial Grid Design, Mayer Multimedia Learning (2009), Kosslyn Clear and to the Point (2007), UCSD Multimedia Best Practices, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
 ---
 
 # Clean Academic PPTX Skill (`clean-academic-pptx`)
 
-## 0. IRONCLAD EXECUTION CONTRACT (READ FIRST — MANDATORY FOR WORKBUDDY & ALL MODELS)
+## 0. PHASE 0 THINKING CONTRACT + IRONCLAD EXECUTION RULES (MANDATORY FOR ALL MODELS)
+
+**THINK BEFORE TOUCHING `deck.json` (REAL DE-AI-IFICATION STARTS WITH LOGIC, NOT JUST FORMATTING)**:
+Surface polish alone cannot turn robotic bullet dumps into reviewer-grade decks. Before authoring `deck.json`, read [references/narrative_logic_and_visual_thinking.md](./references/narrative_logic_and_visual_thinking.md) and explicitly answer **4 thinking questions per slide** (optionally recording them in each slide's non-rendered `narrative_brief` field):
+- **A. Skeptic-Reviewer Question Chain**: What critical question does this slide answer, and what **exact bottleneck / counter-evidence** makes our method or finding necessary (never flat textbook background)?
+- **B. Non-Repetitive 4-Zone Job Split**: `R1` Title = neutral signpost; `R2` Lead Bullets = tension/mechanism; `R3..R7` Visual = structured proof; `R8` Takeaway = higher-level implication/transition (**NEVER echo the title in the conclusion** — audited by `R06-ECHO-CHAMBER`).
+- **C. True Evidence Topology & Concrete Nodes**: Match layout/flowchart to the real logical relationship (coupled convergence + feedback loop vs. dual-zone mechanism switch vs. empirical curve) — **NEVER emit empty textbook flowchart boxes** like `"Data Collection"` / `"Model Training"` / `"数据收集"` / `"输出结果"` (`R06-GENERIC-NODE`). Mark missing author numbers `[AUTHOR INPUT NEEDED]`.
+- **D. Single Visual Focal Point**: Assign ONE (max 2) Tier-2 Solid Accent focal point (`<=5%` area) so the audience knows instantly where to look first.
 
 Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
 
@@ -62,7 +69,7 @@ Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
 | **R03 — True 2D 12×8 Grid + PwC Envelope Lock + Image DPI, Orphan & Overflow Guard** | Locks every block horizontally (`C1..C12`) AND vertically (`R1..R8`) (`R03-GRID-X-OFF`, `R03-GRID-Y-OFF`), enforces top/bottom envelope alignment (`R03-ENVELOPE-DRIFT`), flags upscaled/pixelated raster images (`R03-IMAGE-UPSCALE < 110 DPI`), detects orphan single-word final lines (`R03-ORPHAN-LINE`), blocks overlaps (`R03-OVERLAP`), enforces negative space (`>= 28%` content, `>= 45%` covers), and checks overflow (`R03-TEXT-OVERFLOW`). |
 | **R04 — Restrained WCAG Visual System & Digital Accessibility** | Locks 1 Primary + 1 Accent + Neutrals (`R04-COLOR-DRIFT`, `R04-CUSTOM-PALETTE-LOCKED`) and `<= 2` font families (`R04-FONT-LIMIT`), automatically embeds OOXML screen-reader Alt Text (`alt_text` / `descr`, audited by `R04-ALT-TEXT`), and supports opt-in Mayer/Kosslyn `progressive_reveal` + `dim_after_reveal` (`<p:timing>`). |
 | **R05 — Independent Narrative Layouts (Zero Content Subtitles)** | Blocks content/section subtitles (`R05-CONTENT-SUBTITLE` — ONE crisp slide title only), consecutive duplicate layouts (`R05-CONSECUTIVE-DUP`), low deck diversity (`R05-LOW-DIVERSITY`), and the banned 3-column-card + bottom-banner cliché (`R05-CLICHE-3COL-BANNER`). |
-| **R06 — Humanized Academic Voice & Binary Form** | Built-in 6-layer Academic Humanizer (EN+ZH, `paper_seminar` / `grant_proposal`), strict Every-Word-Capitalized phrases + native OOXML Beamer bullets, `R06-LEADING-ZERO`, `R06-ARROW`, `R06-SLASH`, `R06-DASH`, `R06-SEMICOLON`, `R06-PROSE-COLON`, `R06-GENERIC-CAPTION`. |
+| **R06 — Humanized Academic Voice, Deep Narrative & Binary Form** | Built-in 6-layer Academic Humanizer (EN+ZH, `paper_seminar` / `grant_proposal`), strict Every-Word-Capitalized phrases + native OOXML Beamer bullets, **deep narrative guards (`R06-ECHO-CHAMBER` anti-parroting + `R06-GENERIC-NODE` anti-empty flowchart boxes)**, `R06-LEADING-ZERO`, `R06-ARROW`, `R06-SLASH`, `R06-DASH`, `R06-SEMICOLON`, `R06-PROSE-COLON`, `R06-GENERIC-CAPTION`. |
 
 ---
 
@@ -70,6 +77,7 @@ Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
 
 | Need | File |
 |---|---|
+| **Phase 0: Narrative Logic & Visual Thinking (Skeptic-Reviewer Chain, 4-Question Pre-Slide Check & 5 AI-Thinking Traps)** | [references/narrative_logic_and_visual_thinking.md](./references/narrative_logic_and_visual_thinking.md) |
 | **Master 12×8 Slide Grid & Geometric Layout Guides (25 Layouts + 25 Charts + 9 Visual PNGs)** | [references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md), [templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json), [assets/grid_blueprints/blueprint_slide_grid_spec.png](./assets/grid_blueprints/blueprint_slide_grid_spec.png), [assets/grid_blueprints/blueprint_page_geometry.png](./assets/grid_blueprints/blueprint_page_geometry.png), & [assets/grid_blueprints/blueprint_chart_geometry.png](./assets/grid_blueprints/blueprint_chart_geometry.png) |
 | Copy-paste JSON schema & coordinate registry | [templates/deck_spec_schema.json](./templates/deck_spec_schema.json), [templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json) |
 | Open-source & academic integrity disclaimer | [DISCLAIMER.md](./DISCLAIMER.md) |
@@ -86,8 +94,8 @@ Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
 
 ## 3. Standard Execution Loop (4 Steps)
 
-1. **Plan & Select Archetypes**: Choose `mode` (`paper_seminar` or `grant_proposal`), ONE `palette`, ONE `font_pairing`, and distinct `layout` per slide (zero consecutive repeats).
-2. **Author `deck.json`**: Follow [templates/deck_spec_schema.json](./templates/deck_spec_schema.json) and [templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json), staying strictly within the whitelisted keys and per-slot density budgets (`validate_deck_spec.py`).
+1. **Phase 0 — Think Through Reviewer Logic & Visual Topology**: Map the deck's skeptic-reviewer question chain and answer the 4 pre-slide questions ([references/narrative_logic_and_visual_thinking.md](./references/narrative_logic_and_visual_thinking.md)) BEFORE picking layouts. Choose `mode`, ONE `palette`, ONE `font_pairing`, and distinct `layout` per slide matching true evidence topology.
+2. **Author `deck.json` (with optional `narrative_brief`)**: Follow [templates/deck_spec_schema.json](./templates/deck_spec_schema.json) and [templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json), staying strictly within the whitelisted keys and per-slot density budgets (`validate_deck_spec.py`).
 3. **Run Mandatory 5-Gate Pipeline**:
    ```bash
    python3 scripts/run_strict_pipeline.py deck.json -o final_deck.pptx --auto-fix --preview-dir ./previews --grid-overlay

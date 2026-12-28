@@ -1552,6 +1552,88 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                 edge_patch = arr[180:220, 114:128]
                 self.assertLess(float(edge_patch.min()), 90.0, f"{tag} missing dark Primary contour ink!")
 
+    def test_phase0_narrative_brief_and_deep_anti_ai_narrative_guards(self) -> None:
+        # 1. Valid narrative_brief + non-echoing progressive conclusion + concrete domain nodes MUST PASS
+        good_deck = {
+            "mode": "grant_proposal",
+            "palette": "grant_cobalt_crimson",
+            "font_pairing": "cjk_editorial",
+            "slides": [
+                {
+                    "layout": "research_report_synthesis",
+                    "narrative_brief": {
+                        "reviewer_question": "How do computation and experiment interlock?",
+                        "core_bottleneck": "Prediction uncertainty under out-of-distribution materials",
+                        "visual_topology": "dual_zone_uncertainty_switch",
+                        "single_focal_point": "Perplexity threshold gate",
+                    },
+                    "title": "技术路径：机器学习驱动的材料逆向设计架构",
+                    "lead_bullets": [
+                        {"lead_in": "切换机制", "text": "依据预测不确定度阈值在快速初筛与高精度量子复核之间动态切换。"},
+                    ],
+                    "chart_spec": {
+                        "type": "mechanism_architecture_flow",
+                        "zones": [
+                            {
+                                "header": "核心算法",
+                                "stages": [
+                                    {"kind": "chain", "items": ["物理特征构建", "代理模型优化", "不确定度量化评估"], "focal_index": 2},
+                                ],
+                            }
+                        ],
+                    },
+                    "bottom_takeaway": "双区并行架构兼顾模型可解释性与实验迭代效率，降低传统试错法的时间与材料损耗。",
+                }
+            ],
+        }
+        v_good = validate_deck_spec.validate_deck_spec(good_deck)
+        self.assertTrue(v_good.passed, v_good.issues)
+        t_good = audit_slide_text.audit_deck_spec(good_deck)
+        self.assertTrue(t_good.passed, audit_slide_text.format_report(t_good))
+
+        # 2. Adversarial AI-thinking deck: title-to-conclusion parroting + generic textbook flowchart boxes MUST FAIL
+        lazy_ai_deck = {
+            "mode": "grant_proposal",
+            "palette": "grant_cobalt_crimson",
+            "font_pairing": "cjk_editorial",
+            "slides": [
+                {
+                    "layout": "research_report_synthesis",
+                    "title": "研究框架：机器学习驱动的材料逆向设计架构",
+                    "lead_bullets": [
+                        {"lead_in": "整体说明", "text": "本页介绍机器学习驱动的材料逆向设计流程。"},
+                    ],
+                    "chart_spec": {
+                        "type": "mechanism_architecture_flow",
+                        "zones": [
+                            {
+                                "header": "流程模块",
+                                "stages": [
+                                    {"kind": "chain", "items": ["数据收集", "模型训练", "输出结果"]},
+                                ],
+                            }
+                        ],
+                    },
+                    "bottom_takeaway": "本页展示了机器学习驱动的材料逆向设计架构。",
+                },
+                {
+                    "layout": "research_report_synthesis",
+                    "title": "Machine Learning Material Design Architecture",
+                    "chart_spec": {
+                        "type": "research_roadmap_flow",
+                        "upstream_tracks": [
+                            {"header": "Track One", "steps": ["Data Collection", "Final Output"]},
+                        ],
+                    },
+                    "bottom_takeaway": "This slide presents the machine learning material design architecture.",
+                },
+            ],
+        }
+        t_bad = audit_slide_text.audit_deck_spec(lazy_ai_deck)
+        bad_codes = [f.code for f in t_bad.findings]
+        self.assertGreaterEqual(bad_codes.count("R06-ECHO-CHAMBER"), 2, audit_slide_text.format_report(t_bad))
+        self.assertGreaterEqual(bad_codes.count("R06-GENERIC-NODE"), 5, audit_slide_text.format_report(t_bad))
+
     @staticmethod
     def grid_ref_r1() -> float:
         return grid_engine.EditorialGrid().row_top(1)

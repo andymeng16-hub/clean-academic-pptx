@@ -21,6 +21,12 @@
     },
     {
       "layout": "thesis_asymmetric_split",
+      "narrative_brief": {
+        "reviewer_question": "Why do existing cross-sectional or TWFE studies miss the true policy effect?",
+        "core_bottleneck": "Staggered cohort adoption creates negative weighting bias in naive TWFE",
+        "visual_topology": "asymmetric_thesis_rail_with_evidence_bullets",
+        "single_focal_point": "Negative-weighting identification flaw in prior studies"
+      },
       "kicker": "01  Motivation And Research Gap",
       "title": "Introduction: Research Question And Prior Literature",
       "meta_phrases": [

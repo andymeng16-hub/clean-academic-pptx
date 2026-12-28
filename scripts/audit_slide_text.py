@@ -243,6 +243,90 @@ ZH_COLON_ALLOW_RE = re.compile(r"(?:注|数据来源|来源|样本|观测窗口|
 # Omitted leading zero detector (catches '.04', '-.04', '(.024)', 'p < .01'; allows '0.04', '1.4', '...')
 OMITTED_LEADING_ZERO_RE = re.compile(r"(?<![\dA-Za-z_.])\.\d+")
 
+# Generic empty textbook flowchart node labels (deep AI filler trap)
+GENERIC_FLOW_NODE_EXACT = {
+    "data collection", "collect data", "data processing", "process data", "data analysis",
+    "analyze data", "model training", "train model", "model evaluation", "evaluate model",
+    "result analysis", "results analysis", "final output", "output results", "generate output",
+    "input data", "raw data", "step 1", "step 2", "step 3", "step 4",
+    "phase 1", "phase 2", "phase 3", "module 1", "module 2", "module a", "module b",
+    "box 1", "box 2", "item 1", "item 2", "summary", "conclusion",
+    "数据收集", "数据采集", "数据处理", "数据分析", "模型训练", "模型评估",
+    "结果分析", "输出结果", "最终结果", "输入数据", "原始数据",
+    "步骤一", "步骤二", "步骤三", "步骤1", "步骤2", "步骤3",
+    "模块一", "模块二", "模块三", "阶段一", "阶段二", "阶段三", "总结", "结论",
+}
+
+_ECHO_STOPWORDS = {
+    "the", "a", "an", "of", "in", "on", "to", "for", "and", "or", "by", "with", "from", "at", "as",
+    "is", "are", "was", "were", "be", "this", "that", "these", "those", "our", "we", "slide",
+    "shows", "presents", "summarizes", "demonstrates", "illustrates", "provides", "across",
+}
+
+
+def _semantic_echo_ratio(a: str, b: str) -> float:
+    """Detect when a conclusion merely parrots a title or lead bullet without advancing the argument."""
+    a_clean = re.sub(r"[^\w\u4e00-\u9fff]+", " ", a.lower()).strip()
+    b_clean = re.sub(r"[^\w\u4e00-\u9fff]+", " ", b.lower()).strip()
+    if not a_clean or not b_clean:
+        return 0.0
+    if _has_cjk(a_clean) and _has_cjk(b_clean):
+        ca = re.sub(r"[^\u4e00-\u9fff]", "", a_clean)
+        cb = re.sub(r"[^\u4e00-\u9fff]", "", b_clean)
+        # Strip common Chinese framing boilerplate before comparing bigrams
+        for pref in ("本页展示了", "本页总结了", "综上所述", "研究表明", "研究框架", "技术路径", "主要结果"):
+            ca = ca.replace(pref, "")
+            cb = cb.replace(pref, "")
+        if len(ca) < 6 or len(cb) < 6:
+            return 0.0
+        ba = {ca[i : i + 2] for i in range(len(ca) - 1)}
+        bb = {cb[i : i + 2] for i in range(len(cb) - 1)}
+        if not ba or not bb:
+            return 0.0
+        return len(ba & bb) / float(min(len(ba), len(bb)))
+    wa = {w for w in a_clean.split() if len(w) >= 3 and w not in _ECHO_STOPWORDS}
+    wb = {w for w in b_clean.split() if len(w) >= 3 and w not in _ECHO_STOPWORDS}
+    if min(len(wa), len(wb)) < 4:
+        return 0.0
+    return len(wa & wb) / float(min(len(wa), len(wb)))
+
+
+def _collect_flowchart_node_labels(chart: Dict[str, Any]) -> List[Tuple[str, str]]:
+    """Extract (subpath, label) pairs from flowchart specs for anti-generic-node checks."""
+    out: List[Tuple[str, str]] = []
+    ctype = chart.get("type")
+    if ctype == "research_roadmap_flow":
+        for ti, tr in enumerate(chart.get("upstream_tracks") or [], start=1):
+            for si, st in enumerate(tr.get("steps") or [], start=1):
+                txt = st.get("text", "") if isinstance(st, dict) else str(st)
+                out.append((f"upstream_tracks[{ti}].steps[{si}]", txt))
+        if isinstance(chart.get("central_hub"), dict):
+            out.append(("central_hub.label", str(chart["central_hub"].get("label", ""))))
+        if isinstance(chart.get("downstream"), dict):
+            for di, st in enumerate(chart["downstream"].get("steps") or [], start=1):
+                txt = st.get("text", "") if isinstance(st, dict) else str(st)
+                out.append((f"downstream.steps[{di}]", txt))
+        if isinstance(chart.get("right_ladder"), dict):
+            for ri, st in enumerate(chart["right_ladder"].get("steps") or [], start=1):
+                txt = st.get("title", "") if isinstance(st, dict) else str(st)
+                out.append((f"right_ladder.steps[{ri}]", txt))
+    elif ctype == "mechanism_architecture_flow":
+        for zi, z in enumerate(chart.get("zones") or [], start=1):
+            for si, st in enumerate(z.get("stages") or [], start=1):
+                kind = st.get("kind")
+                if kind == "chain":
+                    for ii, it in enumerate(st.get("items") or [], start=1):
+                        out.append((f"zones[{zi}].stages[{si}].items[{ii}]", str(it)))
+                elif kind == "parallel":
+                    for ii, it in enumerate(st.get("items") or [], start=1):
+                        txt = it.get("title", "") if isinstance(it, dict) else str(it)
+                        out.append((f"zones[{zi}].stages[{si}].items[{ii}]", txt))
+    elif ctype == "causal_loop_diagram":
+        for ni, nd in enumerate(chart.get("nodes") or [], start=1):
+            out.append((f"nodes[{ni}].label", str(nd.get("label", ""))))
+    return out
+
+
 # Generic vague figure/table titles banned by ABS 4* (abs4-management-audit Part 2.2.2)
 GENERIC_CAPTION_RE = re.compile(
     r"^(?:(?:Table|Figure|Fig\.?)\s*\d+[:.\s]*)?"
@@ -884,6 +968,32 @@ def audit_deck_spec(deck: Dict[str, Any], mode_override: str | None = None) -> T
                         excerpt=bt[:120],
                     )
                 )
+            # Deep anti-AI-thinking check: block Title/Lead-to-Conclusion Echo Chamber
+            title_txt = str(slide.get("title") or "").strip()
+            if title_txt and _semantic_echo_ratio(title_txt, bt) >= 0.78:
+                report.findings.append(
+                    TextFinding(
+                        severity="ERROR",
+                        code="R06-ECHO-CHAMBER",
+                        location=f"{sloc}.bottom_takeaway",
+                        message="Bottom takeaway merely echoes the slide title instead of advancing the argument ('So what?' / next-slide transition). See references/narrative_logic_and_visual_thinking.md.",
+                        excerpt=bt[:120],
+                    )
+                )
+            else:
+                for lb_idx, lb in enumerate(slide.get("lead_bullets") or [], start=1):
+                    lb_txt = lb if isinstance(lb, str) else f"{lb.get('lead_in', '')} {lb.get('text', '')}"
+                    if _semantic_echo_ratio(lb_txt, bt) >= 0.78:
+                        report.findings.append(
+                            TextFinding(
+                                severity="ERROR",
+                                code="R06-ECHO-CHAMBER",
+                                location=f"{sloc}.bottom_takeaway",
+                                message=f"Bottom takeaway parrots lead_bullets[{lb_idx}] instead of synthesizing the visual evidence into a higher-level implication.",
+                                excerpt=bt[:120],
+                            )
+                        )
+                        break
 
         # Open team & research platform grid fields (team_platform_grid)
         for m_idx, mem in enumerate(slide.get("members") or [], start=1):
@@ -1061,6 +1171,20 @@ def audit_deck_spec(deck: Dict[str, Any], mode_override: str | None = None) -> T
             for ck in ("title", "xlabel", "ylabel", "cutoff_label"):
                 if chart.get(ck):
                     check_phrase_field(chart[ck], f"{sloc}.chart_spec.{ck}")
+            # Deep anti-AI-thinking check: block generic placeholder textbook flowchart nodes
+            for n_sub, n_lbl in _collect_flowchart_node_labels(chart):
+                norm_n = re.sub(r"[\s:：。.,，\-_]+", " ", n_lbl.strip().lower()).strip()
+                norm_n_compact = norm_n.replace(" ", "")
+                if norm_n in GENERIC_FLOW_NODE_EXACT or norm_n_compact in GENERIC_FLOW_NODE_EXACT:
+                    report.findings.append(
+                        TextFinding(
+                            severity="ERROR",
+                            code="R06-GENERIC-NODE",
+                            location=f"{sloc}.chart_spec.{n_sub}",
+                            message=f"Flowchart node '{n_lbl}' is an empty generic placeholder; name a concrete domain variable, algorithm mechanism, physical process, or benchmark metric (see references/narrative_logic_and_visual_thinking.md).",
+                            excerpt=n_lbl,
+                        )
+                    )
 
         # Audit slide source / Note. footer for AI tells, leading zeros, and prose semicolons
         if slide.get("source"):

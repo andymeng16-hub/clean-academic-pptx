@@ -38,6 +38,7 @@ REQUIRED_FILES = [
     "references/pm_and_thinkcell_diagrams.md",
     "references/color_cards_and_backdrops.md",
     "references/redesign_and_storyline_protocol.md",
+    "references/narrative_logic_and_visual_thinking.md",
     "references/grid_layout_and_chart_blueprints.md",
     "scripts/grid_engine.py",
     "scripts/design_tokens.py",

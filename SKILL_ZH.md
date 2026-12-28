@@ -1,10 +1,20 @@
 # 去 AI 味学术与研报 PPTX 制作与强约束重排 Skill（`clean-academic-pptx` 中文指南）
 
-> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`3.0.0`（五级方框语义语法・研报正交流程图・AI 插画自动描边重绘・三段式叙述主线・25 版式 / 25 图表 / 18 色板）
+> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`3.1.0`（Phase 0 评委视角叙述与视觉思考协议・五级方框语义语法・研报正交流程图・AI 插画自动描边重绘・25 版式 / 25 图表 / 18 色板）
 
 ---
 
-## 零、WorkBuddy / 低质量 Token 防跑偏铁律（最优先读取，严禁违背）
+## 零、Phase 0 先想逻辑与视觉骨相，再写 `deck.json`（真正去 AI 味的核心）
+
+**只删禁用词、去圆角卡片，只能去掉“表面 AI 味”；真正让答辩与学术 PPT 像专家亲手做的，是在写 JSON 之前先按评委视角思考叙述逻辑与信息拓扑。** 每次建稿或改稿前，必读 [references/narrative_logic_and_visual_thinking.md](./references/narrative_logic_and_visual_thinking.md) 并逐页想清四问（可直接记录在每页不渲染的 `narrative_brief` 思考槽位中）：
+1. **评委追问主线与显性瓶颈**：这一页回答评委的哪一个尖锐追问？现有方法到底卡在哪个具体瓶颈（如「计算端瓶颈 vs 材料端瓶颈」或「TWFE 负权重偏误」），而不是笼统写“背景/意义”？
+2. **四区不复读分工（`R06-ECHO-CHAMBER` 硬拦截）**：`R1` 主标题定主题路标，`R2` 导读点出核心张力/机制，`R3..R7` 主图展示结构/实证证据，`R8` 底部结论做升维收束或衔接下一页——**严禁把标题或导语换个词在底部再复读一遍**。
+3. **按真实逻辑拓扑选图与节点具象化（`R06-GENERIC-NODE` 硬拦截）**：多课题耦合必须画出「并行上游 → 共性中枢 → 下游筛选 → 右侧验证 → 虚线反演」，绝不偷懒排成 4 个孤立格子；流程图每个框必须落到**具体变量、算法步骤、物理机制或量化指标**，严禁写 `"数据收集"`、`"模型训练"`、`"输出结果"` 等空洞套话（缺真实数据时标 `[AUTHOR INPUT NEEDED]`）。
+4. **唯一视觉第一落点**：每页只分配 1–2 处二级实心强调色（`<= 5%` 面积）锁死观众第一视线，其余按五级方框语义降级为微底、实描线、虚描线或留白。
+
+---
+
+## 〇·续、WorkBuddy / 低质量 Token 防跑偏铁律（严禁违背）
 
 本 Skill 专为在 **WorkBuddy、本地小模型或低推理 Token 环境**下也能稳定产出出版级 PPT 而设计，所有质量约束均已代码化为 **5 道物理闸门**，模型不得自由发挥：
 
@@ -71,6 +81,7 @@
 
 ## 二、参考手册与示范模板（按需查阅）
 
+- **Phase 0 叙述逻辑与视觉思考协议（评委追问主线・写 JSON 前四问・5 大深层 AI 思维病因）**：[references/narrative_logic_and_visual_thinking.md](./references/narrative_logic_and_visual_thinking.md)
 - **全部 25 版式 + 25 图表标准网格定位与 16:9 可视化蓝图（唯一基准源）**：[references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) ｜ 机器可读坐标注册表：[templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json) ｜ 16:9 网格定位图生成脚本：[scripts/render_grid_blueprints.py](./scripts/render_grid_blueprints.py)（预渲染图库位于 `assets/grid_blueprints/`） ｜ 插画描边重绘脚本：[scripts/redraw_illustration_lineart.py](./scripts/redraw_illustration_lineart.py)
 - **标准 JSON Schema 与去 AI 化改写对照**：[templates/deck_spec_schema.json](./templates/deck_spec_schema.json)、[examples/humanizer_slide_before_after.md](./examples/humanizer_slide_before_after.md) ｜ **开源免责与学术合规声明**：[DISCLAIMER.md](./DISCLAIMER.md)
 - **详细规范文档**：[references/redesign_and_storyline_protocol.md](./references/redesign_and_storyline_protocol.md)（存量 PPT 重排版与叙事线增删协议）、[references/editorial_grid_system.md](./references/editorial_grid_system.md)、[references/layout_archetypes.md](./references/layout_archetypes.md)、[references/color_cards_and_backdrops.md](./references/color_cards_and_backdrops.md)、[references/academic_humanizer_slides.md](./references/academic_humanizer_slides.md)、[references/beamer_and_data_typography.md](./references/beamer_and_data_typography.md)、[references/pm_and_thinkcell_diagrams.md](./references/pm_and_thinkcell_diagrams.md)

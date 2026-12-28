@@ -120,6 +120,7 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "meta_phrases",
     "source",
     "speaker_notes",
+    "narrative_brief",
     "dark_canvas",
     "backdrop_mode",
     "backdrop_photo",
