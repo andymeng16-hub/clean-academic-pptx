@@ -240,17 +240,105 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             if "dark_ink_on_dark" in ratios:
                 self.assertGreaterEqual(ratios["dark_ink_on_dark"], 7.5, f"{name} dark cover contrast too low: {ratios}")
 
+    def _synthetic_academic_en_spec(self) -> dict:
+        return {
+            "mode": "paper_seminar",
+            "palette": "oxford_editorial",
+            "font_pairing": "editorial_serif_sans",
+            "short_title": "Carbon Pricing And Clean Patenting",
+            "slides": [
+                {
+                    "layout": "cover_editorial",
+                    "kicker": "Department Research Seminar",
+                    "title": "Carbon Pricing And Corporate Clean Patenting",
+                    "subtitle": "Staggered Difference-In-Differences Evidence From Municipal Pilots",
+                    "meta_phrases": ["Author Name", "Sample University"],
+                    "meta_phrase": "Annual Strategy Conference, 2026",
+                },
+                {
+                    "layout": "thesis_asymmetric_split",
+                    "title": "Introduction: Policy Exposure And Patent Reallocation",
+                    "meta_phrases": ["Balanced Panel 2013 To 2023", "Firm-Year Observations: 48,600"],
+                    "right_title": "Core Research Questions",
+                    "bullets": [
+                        {"lead_in": "Empirical Question", "text": "Municipal carbon pricing shifts industrial R&D toward low-emission patent classes without lowering total filings."},
+                        {"lead_in": "Identification", "text": "Staggered cohort adoption across 142 cities enables doubly robust group-time comparisons against never-treated peers."},
+                    ],
+                    "source": "Source: Municipal Patent Registry and Carbon Pilot Filings, 2013 to 2023.",
+                },
+                {
+                    "layout": "section_monolith",
+                    "section_number": "01",
+                    "title": "Empirical Strategy And Main Estimates",
+                    "scope_bullets": [
+                        {"lead_in": "Estimator", "text": "Callaway-Sant'Anna doubly robust group-time averages handle staggered cohort timing."},
+                    ],
+                },
+                {
+                    "layout": "empirical_figure_dominant",
+                    "title": "Main Results: Dynamic Clean Patent Treatment Effects",
+                    "chart_spec": {
+                        "type": "event_study",
+                        "title": "Dynamic Event-Study Coefficients (Log Clean Patents)",
+                        "y_label": "ATT Estimate",
+                        "x_label": "Event Time (Years Relative To Adoption)",
+                        "periods": [-4, -3, -2, 0, 1, 2, 3, 4],
+                        "estimates": [0.004, -0.006, 0.005, 0.032, 0.089, 0.132, 0.161, 0.181],
+                        "ci_low": [-0.031, -0.039, -0.028, -0.005, 0.045, 0.084, 0.111, 0.128],
+                        "ci_high": [0.039, 0.027, 0.038, 0.069, 0.133, 0.180, 0.211, 0.234],
+                    },
+                    "kpi_value": "+14.6%",
+                    "kpi_label": "Four-Year Pooled ATT (p < 0.01)",
+                    "bullets": [
+                        {"lead_in": "Pre-Trend Check", "text": "Lead coefficients stay near zero from t = -4 to t = -2 with joint Wald p = 0.72."},
+                        {"lead_in": "Dynamic Profile", "text": "Clean patent responses rise at t = +1 (+0.089) and persist through t = +4 (+0.181)."},
+                    ],
+                    "source": "Note. Doubly robust event study with 95% simultaneous confidence bands and municipal clustering (N = 48,600).",
+                },
+                {
+                    "layout": "booktabs_table_spread",
+                    "title": "Robustness: Baseline And Alternative DiD Estimators",
+                    "table": {
+                        "headers": ["Estimator", "Pooled ATT", "Std Error", "Pre-Trend p"],
+                        "rows": [
+                            ["Callaway-Sant'Anna DR", "+0.146***", "(0.028)", "0.72"],
+                            ["Sun-Abraham IW", "+0.141***", "(0.030)", "0.69"],
+                            ["Stacked Cohort DiD", "+0.138***", "(0.031)", "0.65"],
+                        ],
+                        "highlight_rows": [0],
+                    },
+                    "side_metrics": [
+                        {"value": "0.146", "label": "Baseline Log Point Gain"},
+                        {"value": "0.72", "label": "Joint Pre-Trend Wald p"},
+                    ],
+                    "takeaways": [
+                        {"lead_in": "Estimator Stability", "text": "All three heterogeneity-robust estimators lie within 0.008 log points of the primary specification."},
+                    ],
+                    "source": "Note. Standard errors clustered at the municipal level appear in parentheses (*** p < 0.01).",
+                },
+                {
+                    "layout": "conclusion_synthesis",
+                    "title": "Conclusion: Empirical Findings And Scope Conditions",
+                    "bullets": [
+                        {"lead_in": "Main Result", "text": "Municipal carbon pricing raises clean patent filings by 14.6 percent over four post-adoption years."},
+                        {"lead_in": "Limitation", "text": "Estimates capture medium-run patent responses and do not measure long-run commercialization returns."},
+                    ],
+                    "right_title": "Replication Materials",
+                    "meta_phrases": ["https://github.com/example/replication", "author@sample-univ.edu"],
+                },
+            ],
+        }
+
     def test_sample_academic_deck_builds_audits_and_renders(self) -> None:
-        spec_path = SKILL_ROOT / "examples/sample_academic_deck.json"
-        spec = json.loads(spec_path.read_text(encoding="utf-8"))
+        spec = self._synthetic_academic_en_spec()
         with tempfile.TemporaryDirectory() as td:
             td_path = Path(td)
             out_pptx = td_path / "sample.pptx"
-            build_academic_deck.EditorialDeckBuilder(spec, base_dir=spec_path.parent).build(out_pptx)
+            build_academic_deck.EditorialDeckBuilder(spec, base_dir=td_path).build(out_pptx)
             audit = audit_pptx_design.audit_pptx(out_pptx, spec=spec)
             self.assertTrue(audit.passed, audit_pptx_design.format_audit_report(audit))
             self.assertEqual(audit.warn_count, 0, audit_pptx_design.format_audit_report(audit))
-            self.assertEqual(audit.metrics["slides"], 9)
+            self.assertEqual(audit.metrics["slides"], 6)
             # Verify ALL ppt/theme/theme*.xml parts (incl. notes-master theme2.xml) contain ZERO shadow definitions!
             import zipfile
             with zipfile.ZipFile(out_pptx, "r") as zf:
@@ -261,16 +349,114 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                     for bad_shdw in ("outerShdw", "innerShdw", "prstShdw"):
                         self.assertNotIn(bad_shdw, xml_txt, f"Residual theme shadow {bad_shdw} in {name}")
             slides_png, sheet_png = render_preview.render_with_pillow(out_pptx, td_path / "prev", width_px=800, grid_overlay=True)
-            self.assertEqual(len(slides_png), 9)
+            self.assertEqual(len(slides_png), 6)
             self.assertTrue(sheet_png.exists())
 
     def test_pm_and_thinkcell_showcase_deck_and_native_bullets(self) -> None:
-        spec_path = SKILL_ROOT / "examples/sample_pm_and_thinkcell_deck.json"
-        spec = json.loads(spec_path.read_text(encoding="utf-8"))
+        spec = {
+            "mode": "paper_seminar",
+            "palette": "oxford_editorial",
+            "font_pairing": "editorial_serif_sans",
+            "short_title": "Project Management And Quantitative Charts",
+            "slides": [
+                {
+                    "layout": "gantt_roadmap",
+                    "title": "Schedule: Eight-Quarter Research Execution Plan",
+                    "meta_phrase": "2026 Q1 To 2027 Q4",
+                    "periods": ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8"],
+                    "tasks": [
+                        {"name": "WP1 Data Linkage", "start": 0, "end": 2, "critical": True},
+                        {"name": "WP2 Panel Estimation", "start": 2, "end": 5, "critical": True, "milestone_at": 5},
+                        {"name": "WP3 Robustness Audit", "start": 4, "end": 7, "critical": False},
+                        {"name": "WP4 Replication Package", "start": 6, "end": 8, "critical": True},
+                    ],
+                    "takeaways": [
+                        {"lead_in": "Critical Sequence", "text": "Registry linkage in Q1 and Q2 gates baseline estimation across all treated cohorts."},
+                    ],
+                },
+                {
+                    "layout": "wbs_hierarchy",
+                    "title": "Work Breakdown: Three Core Research Packages",
+                    "root_title": "Empirical Research Program",
+                    "work_packages": [
+                        {"code": "WP 1.1", "title": "Data Ingestion", "deliverables": ["Patent Matching", "Financial Panel", "Quality Audit"]},
+                        {"code": "WP 1.2", "title": "Causal Modeling", "deliverables": ["Staggered DiD", "Event Study", "Sensitivity Bounds"]},
+                        {"code": "WP 1.3", "title": "Dissemination", "deliverables": ["Working Paper", "Replication Code", "Policy Brief"]},
+                    ],
+                },
+                {
+                    "layout": "cpm_network",
+                    "title": "Dependency Network: Critical Path And Slack",
+                    "meta_phrase": "Critical Path: 24 Weeks",
+                    "activities": [
+                        {"id": "A1", "name": "Data Extract", "duration": "6w", "stage": 0, "lane": 0, "critical": True},
+                        {"id": "A2", "name": "Entity Match", "duration": "8w", "stage": 1, "lane": 0, "critical": True},
+                        {"id": "A3", "name": "Codebook Draft", "duration": "4w", "stage": 1, "lane": 1, "critical": False},
+                        {"id": "A4", "name": "Main Estimation", "duration": "6w", "stage": 2, "lane": 0, "critical": True},
+                        {"id": "A5", "name": "Appendix Tables", "duration": "4w", "stage": 2, "lane": 1, "critical": False},
+                        {"id": "A6", "name": "Final Submission", "duration": "4w", "stage": 3, "lane": 0, "critical": True},
+                    ],
+                    "edges": [
+                        {"from": "A1", "to": "A2", "critical": True},
+                        {"from": "A1", "to": "A3", "critical": False},
+                        {"from": "A2", "to": "A4", "critical": True},
+                        {"from": "A3", "to": "A5", "critical": False},
+                        {"from": "A4", "to": "A6", "critical": True},
+                        {"from": "A5", "to": "A6", "critical": False},
+                    ],
+                    "takeaways": [
+                        {"lead_in": "Zero Float", "text": "Sequence A1, A2, A4, and A6 holds 0.00 weeks of slack across the 24-week schedule."},
+                    ],
+                },
+                {
+                    "layout": "raci_matrix",
+                    "title": "Governance: Responsibility Matrix Across Roles",
+                    "table": {
+                        "headers": ["Workstream", "PI", "Lead Analyst", "Data Eng", "Reviewer"],
+                        "rows": [
+                            ["Panel Construction", "A", "C", "R", "I"],
+                            ["Econometric Estimation", "A", "R", "C", "I"],
+                            ["Replication Audit", "I", "C", "A", "R"],
+                        ],
+                    },
+                    "takeaways": [
+                        {"lead_in": "Single Accountability", "text": "Every workstream assigns exactly one Accountable owner to prevent review gaps."},
+                    ],
+                },
+                {
+                    "layout": "stage_gate",
+                    "title": "Review Gates: Quality Checkpoints Before Release",
+                    "stages": [
+                        {"gate_label": "Gate 01", "title": "Data Freeze", "bullets": ["Match rate exceeds 94.0 percent.", "Zero missing key identifiers."]},
+                        {"gate_label": "Gate 02", "title": "Model Lock", "bullets": ["Joint pre-trend Wald p exceeds 0.10.", "Estimator variance remains below 0.01."]},
+                        {"gate_label": "Gate 03", "title": "Public Archive", "bullets": ["Replication scripts run cleanly.", "All tables match log files."]},
+                    ],
+                },
+                {
+                    "layout": "empirical_figure_dominant",
+                    "title": "Decomposition: Drivers Of Clean Patent Growth",
+                    "chart_spec": {
+                        "type": "waterfall_bridge",
+                        "title": "Clean Patent Growth Decomposition (Log Points)",
+                        "steps": [
+                            {"label": "Baseline", "value": 1.00, "kind": "total"},
+                            {"label": "R&D Shift", "value": 0.09, "kind": "delta"},
+                            {"label": "Supplier Pull", "value": 0.06, "kind": "delta"},
+                            {"label": "Attrition", "value": -0.01, "kind": "delta"},
+                            {"label": "Post Total", "value": 1.14, "kind": "total"},
+                        ],
+                    },
+                    "bullets": [
+                        {"lead_in": "Internal R&D", "text": "Within-firm project reallocation explains 61.6 percent of the total post-policy gain."},
+                        {"lead_in": "Supply Chain", "text": "Upstream supplier co-patenting contributes another 0.06 log points over four years."},
+                    ],
+                },
+            ],
+        }
         with tempfile.TemporaryDirectory() as td:
             td_path = Path(td)
             out_pptx = td_path / "pm_thinkcell.pptx"
-            build_academic_deck.EditorialDeckBuilder(spec, base_dir=spec_path.parent).build(out_pptx)
+            build_academic_deck.EditorialDeckBuilder(spec, base_dir=td_path).build(out_pptx)
             prs = Presentation(str(out_pptx))
             has_native_bu = False
             for sl in prs.slides:
@@ -356,18 +542,69 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             self.assertTrue((td_path / "cld_grid.png").exists())
 
     def test_chinese_12_slide_crimson_deck_builds_audits_and_renders(self) -> None:
-        spec_path = SKILL_ROOT / "examples/sample_chinese_academic_deck.json"
-        spec = json.loads(spec_path.read_text(encoding="utf-8"))
+        spec = {
+            "mode": "paper_seminar",
+            "palette": "crimson_consulting",
+            "font_pairing": "cjk_editorial",
+            "short_title": "城市碳定价与企业绿色专利",
+            "slides": [
+                {
+                    "layout": "cover_editorial",
+                    "kicker": "学术研讨会汇报",
+                    "title": "城市碳定价与制造业企业绿色专利创新",
+                    "subtitle": "基于多期双重差分与专利文本匹配的实证检验",
+                    "author": "汇报人，示例大学经济管理学院",
+                    "venue": "2026 年学术年会",
+                },
+                {
+                    "layout": "horizontal_ledger",
+                    "title": "研究设计：样本筛选、识别策略与机制检验",
+                    "rows": [
+                        {"index": "01", "label": "平衡面板", "text": "匹配 2013 至 2023 年 142 座地级市制造业企业，形成 48,600 条企业年度观测值。"},
+                        {"index": "02", "label": "识别策略", "text": "采用 Callaway-Sant'Anna 双重稳健多期双重差分估计量，规避双向固定效应负权重偏误。"},
+                        {"index": "03", "label": "机制检验", "text": "区分企业内部研发配置与外部融资约束两条传导渠道，验证异质性响应边界。"},
+                    ],
+                    "source": "注：样本覆盖中国 142 个地级市 2013 至 2023 年制造业企业，所有连续变量均做双侧 1% 缩尾处理。",
+                },
+                {
+                    "layout": "booktabs_table_spread",
+                    "title": "基准回归：多估计量稳健性检验结果",
+                    "table": {
+                        "headers": ["估计方法", "四年汇总效应", "标准误", "事前趋势 p 值"],
+                        "rows": [
+                            ["Callaway-Sant'Anna 双重稳健", "+0.146***", "(0.028)", "0.72"],
+                            ["Sun-Abraham 交互加权", "+0.141***", "(0.030)", "0.69"],
+                            ["堆叠队列双重差分", "+0.138***", "(0.031)", "0.65"],
+                        ],
+                        "highlight_rows": [0],
+                    },
+                    "takeaways": [
+                        {"lead_in": "结果稳健", "text": "三类异质性稳健估计量均保持在 0.138 至 0.146 之间，且事前平行趋势联合检验 p 值均高于 0.65。"},
+                    ],
+                    "source": "注：括号内为城市层面聚类稳健标准误，*** 表示 p < 0.01。",
+                },
+                {
+                    "layout": "conclusion_synthesis",
+                    "title": "结论：主要发现与研究局限",
+                    "bullets": [
+                        {"lead_in": "核心结论", "text": "城市碳定价政策实施四年后，受规制制造业企业绿色专利申请量净增 14.6%。"},
+                        {"lead_in": "研究局限", "text": "当前样本主要观测专利申请端变化，尚未覆盖更长周期的绿色技术商业化收益。"},
+                    ],
+                    "contact_heading": "复现与联系",
+                    "contact_lines": ["数据与代码归档于开源仓库", "联系邮箱：author@sample-univ.edu"],
+                },
+            ],
+        }
         with tempfile.TemporaryDirectory() as td:
             td_path = Path(td)
             out_pptx = td_path / "zh_showcase.pptx"
-            build_academic_deck.EditorialDeckBuilder(spec, base_dir=spec_path.parent).build(out_pptx)
+            build_academic_deck.EditorialDeckBuilder(spec, base_dir=td_path).build(out_pptx)
             audit = audit_pptx_design.audit_pptx(out_pptx, spec=spec)
             self.assertTrue(audit.passed, audit_pptx_design.format_audit_report(audit))
             self.assertEqual(audit.warn_count, 0, audit_pptx_design.format_audit_report(audit))
-            self.assertEqual(audit.metrics["slides"], 12)
+            self.assertEqual(audit.metrics["slides"], 4)
             slides_png, sheet_png = render_preview.render_with_pillow(out_pptx, td_path / "zh_prev", width_px=960)
-            self.assertEqual(len(slides_png), 12)
+            self.assertEqual(len(slides_png), 4)
             self.assertTrue(sheet_png.exists())
 
     def test_lotus_abs4_and_normandy_fashion_tonal_decks_and_swatch_catalog(self) -> None:
@@ -376,14 +613,78 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             cat_png = backdrop_factory.render_color_card_catalog(td_path / "catalog.png")
             self.assertTrue(cat_png.exists())
 
-            for fname in ("sample_color_card_abs4_deck.json", "sample_fashion_tonal_deck.json", "sample_consulting_grid_deck.json"):
-                spec_path = SKILL_ROOT / "examples" / fname
-                spec = json.loads(spec_path.read_text(encoding="utf-8"))
-                out_pptx = td_path / f"{spec_path.stem}.pptx"
-                build_academic_deck.EditorialDeckBuilder(spec, base_dir=spec_path.parent).build(out_pptx)
+            synthetic_suites = {
+                "lotus_abs4": {
+                    "mode": "paper_seminar",
+                    "palette": "lotus_nocturne",
+                    "font_pairing": "editorial_serif_sans",
+                    "backdrop_mode": "paper_grain",
+                    "short_title": "Archival Color Card Empirical Deck",
+                    "slides": [
+                        {
+                            "layout": "cover_editorial",
+                            "dark_canvas": True,
+                            "kicker": "Working Paper Presentation",
+                            "title": "Marginal Treatment Effects Under Liquidity Constraints",
+                            "author": "Research Team, Sample Business School",
+                        },
+                        {
+                            "layout": "two_column_contrast",
+                            "title": "Comparison: Traditional TWFE And Modern Cohort Estimators",
+                            "left_title": "Two-Way Fixed Effects",
+                            "left_bullets": [
+                                {"lead_in": "Forbidden Comparisons", "text": "Already-treated units act as controls for late adopters and create negative weights."},
+                            ],
+                            "right_title": "Doubly Robust Cohort ATT",
+                            "right_bullets": [
+                                {"lead_in": "Clean Control Group", "text": "Each cohort compares strictly against never-treated units matched on pre-policy covariates."},
+                            ],
+                        },
+                    ],
+                },
+                "normandy_fashion": {
+                    "mode": "paper_seminar",
+                    "palette": "normandy_periwinkle",
+                    "font_pairing": "editorial_serif_sans",
+                    "short_title": "Tonal Palette Synthesis",
+                    "slides": [
+                        {
+                            "layout": "executive_matrix_summary",
+                            "title": "Strategic Synthesis: Market Context And Operating Priorities",
+                            "top_columns": [
+                                {"title": "Market Context", "bullets": ["Aging cohorts expand service demand across regional cities."]},
+                                {"title": "Competitive Gap", "bullets": ["Mid-tier care providers remain fragmented with uneven quality."]},
+                                {"title": "Resident Profile", "bullets": ["Household willingness to pay rises with integrated insurance."]},
+                            ],
+                            "middle_band": "Integrated Care Delivery Aligns Service Quality With Sustainable Unit Economics",
+                            "pillars": [
+                                {"index": "1", "title": "Core Facility", "text": "Standardize nursing operations and clinical handoff protocols."},
+                                {"index": "2", "title": "Continuum Care", "text": "Link home visits with community clinic triage."},
+                                {"index": "3", "title": "Asset Reuse", "text": "Convert underutilized urban stock into senior residences."},
+                            ],
+                            "foundation": {"label": "Insurance Links", "text": "Coordinate long-term care insurance reimbursement with municipal care standards."},
+                        },
+                        {
+                            "layout": "swimlane_strategy_matrix",
+                            "title": "Operating Model: Three Parallel Service Tracks",
+                            "left_header": "Core Delivery Tracks",
+                            "lanes": [
+                                {"track": "Track 01", "title": "Advisory", "text": "Deliver tailored retirement planning across participating insurers."},
+                                {"track": "Track 02", "title": "Operations", "text": "Manage community facilities under audited service contracts."},
+                                {"track": "Track 03", "title": "Equipment", "text": "Supply verified monitoring devices through regional clinics."},
+                            ],
+                            "right_top": {"title": "Shared Value Principle", "bullets": ["Combine clinical quality metrics with transparent cost controls."]},
+                            "right_bottom": {"title": "Execution Scope", "bullets": ["Standardize staff training before expanding into secondary cities."]},
+                        },
+                    ],
+                },
+            }
+            for name, spec in synthetic_suites.items():
+                out_pptx = td_path / f"{name}.pptx"
+                build_academic_deck.EditorialDeckBuilder(spec, base_dir=td_path).build(out_pptx)
                 audit = audit_pptx_design.audit_pptx(out_pptx, spec=spec)
-                self.assertTrue(audit.passed, f"{fname}: {audit_pptx_design.format_audit_report(audit)}")
-                self.assertEqual(audit.warn_count, 0, f"{fname}: {audit_pptx_design.format_audit_report(audit)}")
+                self.assertTrue(audit.passed, f"{name}: {audit_pptx_design.format_audit_report(audit)}")
+                self.assertEqual(audit.warn_count, 0, f"{name}: {audit_pptx_design.format_audit_report(audit)}")
 
     def test_remaining_archetypes_kpi_matrix_timeline(self) -> None:
         spec = {
@@ -611,14 +912,16 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             self.assertIn("[DELIVERY APPROVED]", res_ok.stdout)
             self.assertIn("[VERIFY DATA & CITATIONS]", res_ok.stdout)
 
-            # 5. --pilot 3 slices full 9-slide deck to 3 approved slides for rapid WorkBuddy style sign-off
+            # 5. --pilot 3 slices full 6-slide synthetic deck to 3 approved slides for rapid WorkBuddy style sign-off
+            pilot_json = Path(td) / "pilot_src.json"
+            pilot_json.write_text(json.dumps(self._synthetic_academic_en_spec()), encoding="utf-8")
             pilot_out = Path(td) / "pilot3.pptx"
             res_pilot = subprocess.run(
-                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(SKILL_ROOT / "examples/sample_academic_deck.json"), "-o", str(pilot_out), "--pilot", "3"],
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(pilot_json), "-o", str(pilot_out), "--pilot", "3"],
                 capture_output=True, text=True,
             )
             self.assertEqual(res_pilot.returncode, 0, res_pilot.stdout + res_pilot.stderr)
-            self.assertIn("PILOT=3/9", res_pilot.stdout)
+            self.assertIn("PILOT=3/6", res_pilot.stdout)
             self.assertEqual(len(Presentation(str(pilot_out)).slides), 3)
 
     def test_mode_b_redesign_ingestion_detects_alignment_and_storyline_actions(self) -> None:

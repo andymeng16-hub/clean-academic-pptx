@@ -69,7 +69,8 @@ Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
 | Need | File |
 |---|---|
 | **Master 12×8 Grid Blueprints (ALL 23 Layouts + ALL 23 Charts + 6 Visual 16:9 PNGs)** | [references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md), [templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json), & [assets/grid_blueprints/blueprint_hero_figure_split.png](./assets/grid_blueprints/blueprint_hero_figure_split.png) (`scripts/render_grid_blueprints.py`) |
-| Copy-paste JSON schema & verified examples | [templates/deck_spec_schema.json](./templates/deck_spec_schema.json), [examples/sample_academic_deck.json](./examples/sample_academic_deck.json), [examples/sample_chinese_academic_deck.json](./examples/sample_chinese_academic_deck.json), [examples/sample_pm_and_thinkcell_deck.json](./examples/sample_pm_and_thinkcell_deck.json), [examples/sample_consulting_grid_deck.json](./examples/sample_consulting_grid_deck.json) |
+| Copy-paste JSON schema & coordinate registry | [templates/deck_spec_schema.json](./templates/deck_spec_schema.json), [templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json) |
+| Open-source & academic integrity disclaimer | [DISCLAIMER.md](./DISCLAIMER.md) |
 | Full Chinese manual (中文完整指南) | [SKILL_ZH.md](./SKILL_ZH.md) |
 | 12×8 2D grid coordinates & negative space budgets | [references/editorial_grid_system.md](./references/editorial_grid_system.md) |
 | 23 layout archetypes & deck rhythm guide | [references/layout_archetypes.md](./references/layout_archetypes.md) |
@@ -84,7 +85,7 @@ Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
 ## 3. Standard Execution Loop (4 Steps)
 
 1. **Plan & Select Archetypes**: Choose `mode` (`paper_seminar` or `grant_proposal`), ONE `palette`, ONE `font_pairing`, and distinct `layout` per slide (zero consecutive repeats).
-2. **Author `deck.json`**: Copy the structure of the closest example in `examples/` and stay strictly within the whitelisted keys and per-slot density budgets (`validate_deck_spec.py`).
+2. **Author `deck.json`**: Follow [templates/deck_spec_schema.json](./templates/deck_spec_schema.json) and [templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json), staying strictly within the whitelisted keys and per-slot density budgets (`validate_deck_spec.py`).
 3. **Run Mandatory 5-Gate Pipeline**:
    ```bash
    python3 scripts/run_strict_pipeline.py deck.json -o final_deck.pptx --auto-fix --preview-dir ./previews --grid-overlay
