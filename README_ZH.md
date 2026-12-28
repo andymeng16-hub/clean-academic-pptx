@@ -16,16 +16,16 @@
 
 ## 16:9 Swiss 12×8 网格可视化页面定位蓝图
 
-全套 23 种版式均直接锁定在 16:9 纯白画布（`#FFFFFF`）的 `12 列 × 8 行` 坐标网格上，精确规定 `R1` 居中大标题（`26.5–29 pt`）、**`R2.5`（`R2` 50% 中线，`1.91"`）内容起排线**、**`C8`–`C9` 之间 `2g = 0.40"` 双间隔通道**、左下加粗 **`Source:`**/**`Note.`** 与右下页码位置。
+全套 23 种版式均直接锁定在 16:9 纯白画布（`#FFFFFF`）的 `12 列 × 8 行` 坐标网格上，精确规定 `R1` 居中大标题（`28.0–32.0 pt`）、**`R2.5`（`R2` 50% 中线，`1.91"`）内容起排线**、**`C8`–`C9` 之间 `2g = 0.40"` 双间隔通道**、侧栏主副标题（`18.0 pt` / `12.5 pt`）、左下加粗 **`Source:`**/**`Note.`** 与右下页码位置。
 
-### 工程制图蓝图 A（`AEPPT-CAD-01`）— 16:9 尺寸链、欧几里得黄金圆与侧边副标题 2:1 详图（`DETAIL A`）
-![Engineering CAD Blueprint A — 16:9 Dimensions & Detail A 2:1](./assets/grid_blueprints/blueprint_engineering_page_cad.png)
+### 指南 01 — 16:9 幻灯片 12×8 网格定位、黄金分割与侧边副标题字号规范
+![16:9 Slide Grid Layout And Side-Rail Typography Specification](./assets/grid_blueprints/blueprint_slide_grid_spec.png)
 
-### 工程制图蓝图 C（`AEPPT-CAD-03`）— 16:9 页面排版几何作图法（欧几里得双圆 / 维拉尔三分 / 双圆相切 / 极心十字）
-![Engineering CAD Blueprint C — 16:9 Page Geometric Constructions](./assets/grid_blueprints/blueprint_engineering_page_constructions.png)
+### 指南 02 — 16:9 页面排版几何作图规范（欧几里得双圆、维拉尔三分、双圆相切、极心十字）
+![16:9 Slide Page Geometric Layout Guide](./assets/grid_blueprints/blueprint_page_geometry.png)
 
-### 工程制图蓝图 B（`AEPPT-CAD-02`）— 图表几何作图法（先画圆/定轴网 → 找交点/切点 → 描轮廓）
-![Engineering CAD Blueprint B — Geometric Chart Constructions](./assets/grid_blueprints/blueprint_engineering_chart_constructions.png)
+### 指南 03 — 图表与流程图几何作图规范（先画辅助圆与正交轴，再找交点与端口）
+![Chart And Diagram Geometric Drafting Guide](./assets/grid_blueprints/blueprint_chart_geometry.png)
 
 - **全套 23 种版式 16:9 网格图谱与主力页蓝图（另附 6 张高清图）**：
   - [主力分栏详图（`empirical_figure_dominant`）](./assets/grid_blueprints/blueprint_hero_figure_split.png) · [三线表＋右侧双指标详图（`booktabs_table_spread`）](./assets/grid_blueprints/blueprint_hero_table_metrics.png)
@@ -43,7 +43,7 @@
 |---|---|---|
 | **01｜开放式排版与纯净页脚** | 默认纯白 `#FFFFFF` 底色；全面禁用圆角矩形、侧边色条卡片、重复网格卡片、顶部页眉/运行页脚（**仅保留左下加粗前缀 `Source:`/`Note.` 与右下页码**，`R01-HEADER-CHROME`）以及任何形状、连线、图片或 Office 主题层阴影（自动清空 `ppt/theme/theme*.xml`，`R01-SHADOW` + `R01-THEME-SHADOW`）。 | `build_academic_deck.py` + `audit_pptx_design.py` |
 | **02｜零 AI Slop、零标题横线、零指标堆砌** | 禁用渐变、发光、玻璃拟态、装饰几何、胶囊标签、Emoji、线性图标泛滥、**标题下方横线（`R02-TITLE-UNDERLINE`）**、**3 个以上大字 KPI 堆砌（`R02-AI-KPI-STACK`）**及非图表页 `> 6` 条细线牢笼（`R02-LINE-CLUTTER`）。 | `validate_deck_spec.py` + `audit_pptx_design.py` |
-| **03｜横纵二维栅格、高清防拉糊与孤词防溢出** | 严格锁定 `C1..C12` × `R1..R8` 二维坐标；`R1` 垂直居中单行大标题（`26.5–29 pt`）、`R2.5` 起排、`C8`–`C9` 间留出 `2g = 0.40"` 呼吸通道；遵循 Duarte / WCAG 投影舒适字号（`R03-MIN-FONT`）、左右包络齐平（`R03-ENVELOPE-DRIFT`）、**图片防放大失真核检（`R03-IMAGE-UPSCALE >= 110 DPI`）**、**尾行单孤词并合检出（`R03-ORPHAN-LINE`）**与数学文本溢出检测（`R03-TEXT-OVERFLOW`）。 | `grid_engine.py` + `audit_pptx_design.py` |
+| **03｜横纵二维栅格、高清防拉糊与孤词防溢出** | 严格锁定 `C1..C12` × `R1..R8` 二维坐标；`R1` 垂直居中单行大标题（`28.0–32.0 pt`）、`R2.5` 起排、`C8`–`C9` 间留出 `2g = 0.40"` 呼吸通道，侧栏支持 `18.0 pt` 主标题＋`12.5 pt` 强调色副标题＋`15.0 pt` 正文；遵循投影舒适字号（`R03-MIN-FONT`）、左右包络齐平（`R03-ENVELOPE-DRIFT`）、**图片防放大失真核检（`R03-IMAGE-UPSCALE >= 110 DPI`）**、**尾行单孤词并合检出（`R03-ORPHAN-LINE`）**与数学文本溢出检测（`R03-TEXT-OVERFLOW`）。 | `grid_engine.py` + `audit_pptx_design.py` |
 | **04｜克制 WCAG 色板、数字无障碍与认知节奏** | 严格遵循单一主色 + 单一强调色 + 中性色且字体家族 `<= 2` 种（**17 套 WCAG 色板 + 6 套中英字配**）；吸收 UCSD / Mayer (2009) / Kosslyn (2007) 认知多媒体原则，全图自动写入 OOXML 读屏 **Alt Text（`R04-ALT-TEXT`）**，并支持可选 **`progressive_reveal`（点击逐条显现）** + **`dim_after_reveal`（已讲自动变灰）** 原生 `<p:timing>` 节奏控制。 | `design_tokens.py` + `build_academic_deck.py` |
 | **05｜23 种独立版式与 23 种出版级图表** | 禁止正文与章节页添加副标题（`R05-CONTENT-SUBTITLE`，仅封面允许），禁止连续两页版式重复（`R05-CONSECUTIVE-DUP`）。覆盖 12 种学术版式、5 种原生矢量项目管理版式（甘特图/WBS/CPM/RACI/阶段门控）、6 种多图与咨询矩阵版式，以及 **23 种内置 Matplotlib 图表**（ABS 4* 实证计量、think-cell 桥图/柱图、三圆 Venn、正交栅格因果回路图 `causal_loop_diagram`、哈维球评估矩阵 `harvey_ball_matrix`）。 | `build_academic_deck.py` + `chart_factory.py` |
 | **06｜去 AI 化中性学术语体与洁净标点** | 内置中英双语六层学术去 AI 化审查（支持 `paper_seminar` 与 `grant_proposal` 模式）；提倡直白中性的学术标题并硬拦截商业/工程隐喻（`R06-METAPHOR`）；强制二元文本格式（英文词组每个首字母大写＋原生 OOXML LaTeX Beamer 悬挂缩进长句）、小数前导 `0`（`0.04`）及零符号 `ST-06` 规范（禁用箭头、正文斜线、破折号、正文分号与句中冒号）。 | `audit_slide_text.py` + `run_strict_pipeline.py` |
@@ -86,7 +86,7 @@ python3 scripts/run_strict_pipeline.py path/to/deck.json \
 python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
   --out-dir /tmp/redesign_audit --mode paper_seminar
 
-# 重新渲染全部 9 张 ISO 工程制图 + 16:9 12×8 网格定位蓝图
+# 重新渲染全部 9 张 16:9 幻灯片网格与几何排版指南图
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
 # 静态完整性校验与 20 项端到端自动化测试
@@ -105,7 +105,7 @@ academic-editorial-ppt/
 ├── README.md / README_ZH.md               # 英文 / 中文项目总览说明
 ├── DISCLAIMER.md                          # 详细中英双语开源免责与学术合规声明
 ├── LICENSE                                # MIT 开源许可协议与致谢声明
-├── assets/grid_blueprints/                # 9 张预渲染 ISO 工程制图 + 16:9 Swiss 12×8 网格蓝图
+├── assets/grid_blueprints/                # 9 张预渲染 16:9 幻灯片网格与几何排版指南图
 ├── templates/
 │   ├── deck_spec_schema.json              # deck.json 声明式字段白名单 Schema
 │   └── grid_blueprint_registry.json       # 全部 23 版式 + 23 图表机器可读坐标注册表

@@ -1396,15 +1396,15 @@ class EditorialDeckBuilder:
         title_text = data["title"]
         w_len = sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text)
 
-        # Larger commanding slide title vertically centered in R1 (up to 29pt, exact single-line fit for Georgia Bold ~0.59em)
+        # Commanding 1-line slide title vertically centered in R1 (up to 32pt, exact single-line fit for Georgia Bold ~0.59em)
         t_cols = 10 if data.get("meta_phrase") else 12
         avail_w_pt = self.grid.span_width(t_cols) * 72.0
         fit_1line_pt = avail_w_pt / max(1.0, w_len * 0.59)
-        if fit_1line_pt >= 24.5:
-            t_sz = round(min(29.0, fit_1line_pt), 1)
+        if fit_1line_pt >= 25.5:
+            t_sz = round(min(32.0, fit_1line_pt), 1)
             t_rows = 1
         else:
-            t_sz = 26.5
+            t_sz = 28.0
             t_rows = 2
         b_row = 1 + t_rows
         self._add_textbox(
@@ -1640,7 +1640,7 @@ class EditorialDeckBuilder:
 
     def _render_two_column_contrast(self, slide, data: Dict[str, Any]) -> None:
         title_text = data["title"]
-        t_rows = self._title_row_span(title_text, 9, 26.0)
+        t_rows = self._title_row_span(title_text, 9, 28.0)
         b_row = 1 + t_rows
 
         self._add_textbox(
@@ -1648,7 +1648,7 @@ class EditorialDeckBuilder:
             self.grid.cell(1, 9, 1, t_rows),
             title_text,
             font_family=self.vs.fonts.display,
-            font_size=26.0,
+            font_size=28.0,
             bold=True,
             color_hex=self.vs.palette.primary,
             line_spacing=1.08,
@@ -2069,7 +2069,7 @@ class EditorialDeckBuilder:
         - Task Matrix strictly R3..R6 (with takeaways on R7-8) or R3..R8 (no takeaways)
         """
         title_text = data["title"]
-        t_sz = 19.5 if self._title_row_span(title_text, 9, 23.5) > 1 else 23.5
+        t_sz = 21.0 if self._title_row_span(title_text, 9, 25.5) > 1 else 25.5
         self._add_textbox(
             slide,
             self.grid.cell(1, 9, 1, 1),
@@ -2985,7 +2985,7 @@ class EditorialDeckBuilder:
           * R8: Optional spanning foundation/enabler row across C1-12
         """
         title_text = data["title"]
-        t_sz = 19.0 if self._title_row_span(title_text, 10, 23.0) > 1 else 23.0
+        t_sz = 20.5 if self._title_row_span(title_text, 10, 25.0) > 1 else 25.0
         self._add_textbox(
             slide,
             self.grid.cell(1, 10, 1, 1),
@@ -3113,7 +3113,7 @@ class EditorialDeckBuilder:
         - Right Lower (C7-12, R5-R8): Section Title + Optional Split (C7-9 Beamer Sequence | C10-12 3-Way Venn/Chart) or Full C7-12 Chart
         """
         title_text = data["title"]
-        t_sz = 19.0 if self._title_row_span(title_text, 10, 23.0) > 1 else 23.0
+        t_sz = 20.5 if self._title_row_span(title_text, 10, 25.0) > 1 else 25.0
         self._add_textbox(
             slide,
             self.grid.cell(1, 10, 1, 1),
@@ -3236,7 +3236,7 @@ class EditorialDeckBuilder:
           * R6-R8: Action pillars (R6 subheader + R7-R8 Beamer bullets)
         """
         title_text = data["title"]
-        t_sz = 19.0 if self._title_row_span(title_text, 10, 23.0) > 1 else 23.0
+        t_sz = 20.5 if self._title_row_span(title_text, 10, 25.0) > 1 else 25.0
         self._add_textbox(
             slide,
             self.grid.cell(1, 10, 1, 1),

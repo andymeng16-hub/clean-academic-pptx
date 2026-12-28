@@ -367,7 +367,7 @@ FONT_PAIRINGS: Dict[str, FontPairing] = {
 
 # Editorial Typographic Scale (Points) — International 16:9 Projection Standard
 # Calibrated to Duarte / Garr Reynolds / WCAG 6x viewing-distance guidelines:
-# Slide titles 26.5-29pt (R1 centered), side headings 18pt, side subheadings 12.5pt,
+# Slide titles 28-32pt (R1 centered), side headings 18pt, side subheadings 12.5pt,
 # comfortable body 15-16.5pt, tables 13-15pt, chart internal 11.5-15pt, notes/folio 10.5-11pt.
 TYPE_SCALE: Dict[str, float] = {
     "monolith_numeral": 88.0,
@@ -375,8 +375,8 @@ TYPE_SCALE: Dict[str, float] = {
     "cover_subtitle": 18.0,
     "kpi_number": 48.0,
     "section_title": 36.0,
-    "slide_title": 29.0,
-    "rail_title": 27.0,
+    "slide_title": 32.0,
+    "rail_title": 29.0,
     "column_header": 18.0,
     "side_heading": 18.0,
     "side_subheading": 12.5,

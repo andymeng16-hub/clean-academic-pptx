@@ -110,9 +110,9 @@ class TestEditorialGrid(unittest.TestCase):
         specs = render_grid_blueprints._build_all_23_specs(self.grid)
         self.assertEqual({s["id"] for s in specs}, validate_deck_spec.VALID_LAYOUTS)
         expected_files = [
-            "blueprint_engineering_page_cad.png",
-            "blueprint_engineering_page_constructions.png",
-            "blueprint_engineering_chart_constructions.png",
+            "blueprint_slide_grid_spec.png",
+            "blueprint_page_geometry.png",
+            "blueprint_chart_geometry.png",
             "blueprint_hero_figure_split.png",
             "blueprint_hero_table_metrics.png",
             "blueprint_sheet_01_academic_core.png",

@@ -358,7 +358,7 @@ def _build_all_23_specs(g: EditorialGrid) -> List[Dict[str, Any]]:
             "show_r2_mid": True,
             "show_2g_callout": True,
             "zones": [
-                {"rect": g.cell(1, 12, 1, 1), "role": "title", "label": "Single-Line Slide Title (R1 Vertically Centered, 26.5 To 29.0 pt, C1 To C12)"},
+                {"rect": g.cell(1, 12, 1, 1), "role": "title", "label": "Single-Line Slide Title (R1 Vertically Centered, 28.0 To 32.0 pt, C1 To C12)"},
                 {"rect": Rect(c1, g.row_mid(2), g.span_width(8) - cg, g.row_bottom(8) - g.row_mid(2)), "role": "figure", "label": "Main Empirical Exhibit Or Orthogonal Diagram", "details": ["C1 To C8 Minus One Gutter (7.73 in) By R2.5 To R8 (4.92 in)", "Starts At R2.5 (1.91 in), Chart Fonts 11.5 To 14.5 pt"]},
                 {"rect": Rect(c9, g.row_mid(2), g.span_width(4), g.row_mid(4) - g.row_mid(2) - rg), "role": "text", "label": "Side Block 1 Heading And Subheading", "details": ["C9 To C12, R2.5 To R4.3", "18 pt Head, 12.5 pt Sub, 15 pt Body"]},
                 {"rect": Rect(c9, g.row_mid(4), g.span_width(4), g.row_mid(6) - g.row_mid(4) - rg), "role": "text", "label": "Side Block 2 Or Bullets", "details": ["C9 To C12, R4.5 To R6.3", "0.50 pt Whisper Divider"]},
@@ -373,7 +373,7 @@ def _build_all_23_specs(g: EditorialGrid) -> List[Dict[str, Any]]:
             "show_2g_callout": True,
             "gap_2g_bottom_in": g.row_mid(6) - rg,
             "zones": [
-                {"rect": g.cell(1, 12, 1, 1), "role": "title", "label": "Single-Line Slide Title (R1 Vertically Centered, 26.5 To 29.0 pt, C1 To C12)"},
+                {"rect": g.cell(1, 12, 1, 1), "role": "title", "label": "Single-Line Slide Title (R1 Vertically Centered, 28.0 To 32.0 pt, C1 To C12)"},
                 {"rect": Rect(c1, g.row_mid(2), g.span_width(8) - cg, g.row_mid(6) - rg - g.row_mid(2)), "role": "table", "label": "Booktabs Three-Line Table", "details": ["C1 To C8 Minus One Gutter By R2.5 To R5.8 (Full C1 To C12 Without Side Metrics)", "15 pt And 14.5 pt Spacious, Zero Vertical Rules"]},
                 {"rect": Rect(c9, g.row_mid(2), g.span_width(4), g.row_mid(4) - g.row_mid(2) - rg), "role": "kpi", "label": "Side Metric 1 (83%)", "details": ["C9 To C12, R2.5 To R4.3", "38 pt And 14 pt Top Lock"]},
                 {"rect": Rect(c9, g.row_mid(4), g.span_width(4), g.row_mid(6) - rg - g.row_mid(4)), "role": "kpi", "label": "Side Metric 2 (89%)", "details": ["C9 To C12, R4.5 To R5.8", "Bottom Locked To Table"]},
@@ -683,7 +683,7 @@ def _draw_grid_spec_card(g: EditorialGrid, width_px: int = 1120) -> Image.Image:
     draw.text((col2_x, y), "2. Typography And Hard Bans", fill=ACCENT_RGB, font=f_sec)
     y2 = y + int(round(28 * s))
     rule_rows = [
-        ("Slide Title:", "26.5 To 29.0 pt Serif Bold Centered In R1"),
+        ("Slide Title:", "28.0 To 32.0 pt Serif Bold Centered In R1"),
         ("Side Heading:", "18.0 pt Heading, 12.5 pt Accent Subheading"),
         ("Side Body:", "15.0 pt Block Copy, 15.5 pt Beamer L1"),
         ("Chart Fonts:", "14.5 pt Title, 12.5 pt Axis, 11.5 pt Tick"),
@@ -780,36 +780,36 @@ def _cad_anchor(ax, x: float, y: float, tag: str, dx: float = 0.14, dy: float = 
     )
 
 
-def _render_engineering_page_cad(g: EditorialGrid, out_path: Path) -> Path:
+def _render_slide_grid_spec(g: EditorialGrid, out_path: Path) -> Path:
     """
-    Engineering Blueprint A (DWG AEPPT-CAD-01):
-    Open card-free Swiss Editorial CAD Sheet — strictly 1 Primary (#162B49) + 1 Accent (#B83A2D)
-    + Neutrals, zero boxed card borders, zero solid dark header banners, zero ST-06 symbols.
+    Slide Blueprint 01: 16:9 Slide Grid Layout And Side-Rail Typography Specification.
+    Strictly dogfoods Rules 01-06: pure white paper, 1 Primary + 1 Accent + Neutrals,
+    zero card frames, commanding editorial display title.
     """
     plt = _setup_cad_matplotlib()
     from matplotlib.patches import Arc, Rectangle
 
-    fig = plt.figure(figsize=(15.5, 10.6), dpi=180)
+    fig = plt.figure(figsize=(15.5, 10.8), dpi=180)
     bg = fig.add_axes([0.0, 0.0, 1.0, 1.0])
     bg.set_xlim(0, 100)
     bg.set_ylim(0, 100)
     bg.axis("off")
 
-    # Open editorial top title — ZERO outer box frame, ZERO title underline (Rule 01 & 02!)
+    # Commanding display title (enlarged to 23.5 pt Georgia Bold — unmistakable hierarchy!)
     bg.text(
-        3.2, 95.8,
-        "Engineering Blueprint A: 16:9 Swiss 12x8 Dimensions And Side Subheading Detail",
-        fontsize=15.0, fontweight="bold", color=PRIMARY_HEX, va="center",
+        3.2, 95.4,
+        "16:9 Slide Grid Layout And Side-Rail Typography Specification",
+        fontsize=23.5, fontweight="bold", color=PRIMARY_HEX, va="center",
         fontfamily="Georgia",
     )
     bg.text(
-        96.8, 95.8,
-        "AEPPT-CAD-01",
-        fontsize=10.5, fontweight="bold", color=ACCENT_HEX, ha="right", va="center",
+        96.8, 95.4,
+        "Guide 01",
+        fontsize=12.0, fontweight="bold", color=ACCENT_HEX, ha="right", va="center",
     )
 
     # --- TOP MAIN VIEW: 16:9 Slide (0..13.333 in x 0..7.5 in, y inverted) ---
-    ax = fig.add_axes([0.035, 0.365, 0.93, 0.555])
+    ax = fig.add_axes([0.035, 0.360, 0.93, 0.545])
     ax.set_xlim(-1.45, 14.75)
     ax.set_ylim(8.25, -1.25)
     ax.set_aspect("equal")
@@ -845,9 +845,9 @@ def _render_engineering_page_cad(g: EditorialGrid, out_path: Path) -> Path:
         ax.plot([0.42, sw + 0.04], [ym, ym], color=col_r, lw=1.1 if r_i == 2 else 0.7, ls="--", zorder=3)
         ax.text(c12_r + 0.08, ym - 0.06, f"R{r_i}.5", ha="left", va="bottom", fontsize=7.2, fontweight="bold", color=col_r, zorder=5)
 
-    # Title slot (R1 centered — whisper tint, single Primary outline)
+    # Title slot (R1 centered — whisper tint, single Primary outline, larger commanding title text)
     ax.add_patch(Rectangle((c1, r1_t), c12_r - c1, r1_b - r1_t, facecolor=TINT_HEX, edgecolor=PRIMARY_HEX, lw=1.2, zorder=4))
-    ax.text((c1 + c12_r) / 2.0, (r1_t + r1_b) / 2.0, "Slide Main Title (C1 To C12, R1 Vertically Centered, 26.5 To 29.0 pt Serif Bold)", ha="center", va="center", fontsize=8.4, fontweight="bold", color=PRIMARY_HEX, zorder=5)
+    ax.text((c1 + c12_r) / 2.0, (r1_t + r1_b) / 2.0, "Slide Main Title (C1 To C12, R1 Centered, 28.0 To 32.0 pt Serif Bold)", ha="center", va="center", fontsize=10.2, fontweight="bold", color=PRIMARY_HEX, fontfamily="Georgia", zorder=5)
 
     # Main Exhibit Zone (single Accent focal tint)
     ax.add_patch(Rectangle((c1, r2_m), c8_in - c1, r8_b - r2_m, facecolor=ACCENT_WASH_HEX, edgecolor=ACCENT_HEX, lw=1.4, zorder=4))
@@ -942,7 +942,7 @@ def _render_engineering_page_cad(g: EditorialGrid, out_path: Path) -> Path:
     ax_a.set_ylim(0, 6.2)
     ax_a.axis("off")
     ax_a.plot([0, 10], [6.05, 6.05], color=PRIMARY_HEX, lw=1.4)
-    ax_a.text(0.0, 5.55, "01   Detail A (2:1): Side Heading And Subheading Anatomy", fontsize=10.2, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
+    ax_a.text(0.0, 5.52, "01   Side Heading And Subheading Scale", fontsize=12.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
 
     bx0, bx1 = 0.15, 5.35
     ax_a.plot([0.0, 5.55], [4.92, 4.92], color=ACCENT_HEX, lw=0.95, ls="--")
@@ -974,7 +974,7 @@ def _render_engineering_page_cad(g: EditorialGrid, out_path: Path) -> Path:
     ax_b.set_ylim(0, 6.2)
     ax_b.axis("off")
     ax_b.plot([0, 10], [6.05, 6.05], color=PRIMARY_HEX, lw=1.4)
-    ax_b.text(0.0, 5.55, "02   Detail B: Chart Projection Fonts", fontsize=10.0, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
+    ax_b.text(0.0, 5.52, "02   Chart Projection Fonts", fontsize=12.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
     ax_b.plot([0, 10], [5.05, 5.05], color=PRIMARY_HEX, lw=0.75)
 
     rows_b = [
@@ -995,7 +995,7 @@ def _render_engineering_page_cad(g: EditorialGrid, out_path: Path) -> Path:
     ax_t.set_ylim(0, 6.2)
     ax_t.axis("off")
     ax_t.plot([0, 10], [6.05, 6.05], color=ACCENT_HEX, lw=1.4)
-    ax_t.text(0.0, 5.55, "03   Specification Ledger", fontsize=10.0, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
+    ax_t.text(0.0, 5.52, "03   Grid Constants", fontsize=12.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
     ax_t.plot([0, 10], [5.05, 5.05], color=HAIR_HEX, lw=0.75)
 
     tb_rows = [
@@ -1023,31 +1023,29 @@ def _render_engineering_page_cad(g: EditorialGrid, out_path: Path) -> Path:
     return out_path
 
 
-def _render_engineering_page_constructions(g: EditorialGrid, out_path: Path) -> Path:
+def _render_page_geometry_guide(g: EditorialGrid, out_path: Path) -> Path:
     """
-    Engineering Blueprint C (DWG AEPPT-CAD-03):
-    6-Panel 16:9 Page Geometric Construction Sheet — 100% open Swiss editorial layout
-    (ZERO dark banner cards, ZERO enclosing card borders, strictly Oxford Navy + Crimson + Neutrals,
-    zero ST-06 banned symbols!).
+    Slide Blueprint 02: 16:9 Slide Page Geometric Layout Guide.
+    6-Panel compass-and-straightedge slide layout guide in pure Oxford Editorial typography.
     """
     from matplotlib.patches import Arc, Circle, Rectangle
 
     plt = _setup_cad_matplotlib()
-    fig = plt.figure(figsize=(16.5, 11.2), dpi=180)
+    fig = plt.figure(figsize=(16.5, 11.4), dpi=180)
     bg = fig.add_axes([0.0, 0.0, 1.0, 1.0])
     bg.set_xlim(0, 100)
     bg.set_ylim(0, 100)
     bg.axis("off")
 
     bg.text(
-        2.6, 95.8,
-        "16:9 Page Geometric Constructions: Compass Circles, Diagonals And Grid Anchors",
-        fontsize=15.0, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia",
+        2.6, 95.3,
+        "16:9 Slide Page Geometric Layout Guide",
+        fontsize=24.0, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia",
     )
     bg.text(
-        97.4, 95.8,
-        "AEPPT-CAD-03",
-        fontsize=10.5, fontweight="bold", color=ACCENT_HEX, ha="right", va="center",
+        97.4, 95.3,
+        "Guide 02",
+        fontsize=12.0, fontweight="bold", color=ACCENT_HEX, ha="right", va="center",
     )
 
     sw, sh = g.spec.slide_width, g.spec.slide_height
@@ -1059,20 +1057,19 @@ def _render_engineering_page_constructions(g: EditorialGrid, out_path: Path) -> 
     def make_open_slide_panel(idx: int, num_str: str, title_txt: str, steps_txt: str):
         r, c = divmod(idx, 3)
         px0 = 0.026 + c * 0.324
-        py0 = 0.495 if r == 0 else 0.055
-        pw, ph = 0.300, 0.415
+        py0 = 0.488 if r == 0 else 0.052
+        pw, ph = 0.300, 0.410
 
-        # Open editorial header + single top anchor hairline ONLY (zero card border, zero dark banner!)
         hdr = fig.add_axes([px0, py0, pw, ph])
         hdr.set_xlim(0, 10)
         hdr.set_ylim(0, 10)
         hdr.axis("off")
         hdr.plot([0, 10], [9.90, 9.90], color=PRIMARY_HEX, lw=1.4)
-        hdr.text(0.0, 9.25, num_str, fontsize=11.0, fontweight="bold", color=ACCENT_HEX, va="center", fontfamily="Georgia")
-        hdr.text(0.95, 9.25, title_txt, fontsize=9.4, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
-        hdr.text(0.0, 0.72, steps_txt, fontsize=7.6, color=MUTED_HEX, va="center", linespacing=1.42)
+        hdr.text(0.0, 9.20, num_str, fontsize=13.0, fontweight="bold", color=ACCENT_HEX, va="center", fontfamily="Georgia")
+        hdr.text(1.05, 9.20, title_txt, fontsize=11.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
+        hdr.text(0.0, 0.72, steps_txt, fontsize=7.8, color=MUTED_HEX, va="center", linespacing=1.42)
 
-        ax = fig.add_axes([px0, py0 + 0.072, pw, ph - 0.132])
+        ax = fig.add_axes([px0, py0 + 0.072, pw, ph - 0.138])
         ax.set_xlim(-0.25, sw + 0.25)
         ax.set_ylim(sh + 0.35, -0.28)
         ax.set_aspect("equal")
@@ -1251,50 +1248,48 @@ def _render_engineering_page_constructions(g: EditorialGrid, out_path: Path) -> 
     return out_path
 
 
-def _render_engineering_chart_constructions(out_path: Path) -> Path:
+def _render_chart_geometry_guide(out_path: Path) -> Path:
     """
-    Engineering Blueprint B (DWG AEPPT-CAD-02):
-    6-Panel Compass-and-Straightedge Geometric Chart Construction Sheet — strictly dogfooded
-    (ZERO boxed card frames, ZERO solid dark header bars, ONLY Oxford Navy + Crimson + Neutrals,
-    zero ST-06 banned punctuation!).
+    Slide Blueprint 03: Chart And Diagram Geometric Drafting Guide.
+    6-Panel compass-and-straightedge chart drafting guide in pure Oxford Editorial typography.
     """
     import numpy as np
     from matplotlib.patches import Arc, Circle, Polygon, Rectangle, Wedge
 
     plt = _setup_cad_matplotlib()
-    fig = plt.figure(figsize=(16.5, 11.2), dpi=180)
+    fig = plt.figure(figsize=(16.5, 11.4), dpi=180)
     bg = fig.add_axes([0.0, 0.0, 1.0, 1.0])
     bg.set_xlim(0, 100)
     bg.set_ylim(0, 100)
     bg.axis("off")
 
     bg.text(
-        2.6, 95.8,
-        "Chart And Diagram Geometric Constructions: Circles, Axes And Anchor Ports",
-        fontsize=15.0, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia",
+        2.6, 95.3,
+        "Chart And Diagram Geometric Drafting Guide",
+        fontsize=24.0, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia",
     )
     bg.text(
-        97.4, 95.8,
-        "AEPPT-CAD-02",
-        fontsize=10.5, fontweight="bold", color=ACCENT_HEX, ha="right", va="center",
+        97.4, 95.3,
+        "Guide 03",
+        fontsize=12.0, fontweight="bold", color=ACCENT_HEX, ha="right", va="center",
     )
 
     def make_open_chart_panel(idx: int, num_str: str, title_txt: str, steps_txt: str):
         r, c = divmod(idx, 3)
         px0 = 0.026 + c * 0.324
-        py0 = 0.495 if r == 0 else 0.055
-        pw, ph = 0.300, 0.415
+        py0 = 0.488 if r == 0 else 0.052
+        pw, ph = 0.300, 0.410
 
         hdr = fig.add_axes([px0, py0, pw, ph])
         hdr.set_xlim(0, 10)
         hdr.set_ylim(0, 10)
         hdr.axis("off")
         hdr.plot([0, 10], [9.90, 9.90], color=PRIMARY_HEX, lw=1.4)
-        hdr.text(0.0, 9.25, num_str, fontsize=11.0, fontweight="bold", color=ACCENT_HEX, va="center", fontfamily="Georgia")
-        hdr.text(0.95, 9.25, title_txt, fontsize=9.4, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
-        hdr.text(0.0, 0.72, steps_txt, fontsize=7.6, color=MUTED_HEX, va="center", linespacing=1.42)
+        hdr.text(0.0, 9.20, num_str, fontsize=13.0, fontweight="bold", color=ACCENT_HEX, va="center", fontfamily="Georgia")
+        hdr.text(1.05, 9.20, title_txt, fontsize=11.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
+        hdr.text(0.0, 0.72, steps_txt, fontsize=7.8, color=MUTED_HEX, va="center", linespacing=1.42)
 
-        ax = fig.add_axes([px0 + 0.006, py0 + 0.072, pw - 0.012, ph - 0.132])
+        ax = fig.add_axes([px0 + 0.006, py0 + 0.072, pw - 0.012, ph - 0.138])
         ax.set_facecolor(PAPER_HEX)
         return ax
 
@@ -1554,10 +1549,10 @@ def render_all_blueprints(out_dir: Path) -> List[Path]:
     spec_map = {s["id"]: s for s in all_specs}
     written: List[Path] = []
 
-    # 0. Three Open-Typography Oxford Editorial Engineering Blueprints
-    written.append(_render_engineering_page_cad(g, out_dir / "blueprint_engineering_page_cad.png"))
-    written.append(_render_engineering_page_constructions(g, out_dir / "blueprint_engineering_page_constructions.png"))
-    written.append(_render_engineering_chart_constructions(out_dir / "blueprint_engineering_chart_constructions.png"))
+    # 0. Three Open-Typography Oxford Editorial Slide & Chart Layout Guides
+    written.append(_render_slide_grid_spec(g, out_dir / "blueprint_slide_grid_spec.png"))
+    written.append(_render_page_geometry_guide(g, out_dir / "blueprint_page_geometry.png"))
+    written.append(_render_chart_geometry_guide(out_dir / "blueprint_chart_geometry.png"))
 
     # 1. Two Full-Size 1600x900 16:9 Hero Blueprints
     for hero_id, fname in (
@@ -1587,24 +1582,24 @@ def render_all_blueprints(out_dir: Path) -> List[Path]:
         3: ("blueprint_sheet_03_pm_vectors.png", "16:9 Swiss 12x8 Blueprints: Sheet 3 Of 4, Project Management Layouts (13 To 17)"),
         4: ("blueprint_sheet_04_multipanel_consulting.png", "16:9 Swiss 12x8 Blueprints: Sheet 4 Of 4, Multi-Panel And Strategy Layouts (18 To 23)"),
     }
-    f_hdr = _load_font(True, 30, serif=True)
-    f_leg = _load_font(False, 16)
+    f_hdr = _load_font(True, 46, serif=True)
+    f_leg = _load_font(False, 18)
 
     for s_num, (fname, title_txt) in sheet_meta.items():
         group = [sp for sp in all_specs if sp["sheet"] == s_num]
         cols, rows = 2, (len(group) + 1) // 2
         tile_w = 1120
         tile_h = int(round(tile_w * 9.0 / 16.0))
-        pad_x, pad_y, top_bar = 44, 36, 118
+        pad_x, pad_y, top_bar = 44, 36, 138
         W = cols * tile_w + (cols + 1) * pad_x
         H = top_bar + rows * tile_h + (rows + 1) * pad_y
         canvas = Image.new("RGB", (W, H), PAPER_RGB)
         draw = ImageDraw.Draw(canvas)
-        draw.text((pad_x, 28), title_txt, fill=PRIMARY_RGB, font=f_hdr)
+        draw.text((pad_x, 26), title_txt, fill=PRIMARY_RGB, font=f_hdr)
 
         # Restrained Oxford Editorial Legend Strip (only Primary + Accent + Neutrals!)
         lx = pad_x
-        ly = 78
+        ly = 92
         for rkey, rlbl in (
             ("title", "Title In R1"),
             ("figure", "Focal Exhibit"),

@@ -18,14 +18,14 @@ Instead of letting an LLM improvise raw `python-pptx` coordinates—producing ro
 
 Every slide zone (`Title`, `Figure/Chart/CLD`, `Booktabs Table`, `Beamer Text / Side Blocks`, `KPI / Section Headers`, `Open Whitespace Voids`, **`2g = 0.40 in` split channel**, **`R2.5` half-row content start**, bold **`Source:`** prefix, and bottom-right page number) is explicitly locked onto a 16:9 `12×8` raster grid on pure **`#FFFFFF`** default paper.
 
-### Engineering CAD Blueprint A — 16:9 Dimensions, Euclidean Golden Overlay & Side-Rail Subheading (`DETAIL A 2:1`)
-![Engineering CAD Blueprint A — 16:9 Dimensions & Detail A 2:1](./assets/grid_blueprints/blueprint_engineering_page_cad.png)
+### Guide 01 — 16:9 Slide Grid Layout & Side-Rail Typography Specification
+![16:9 Slide Grid Layout And Side-Rail Typography Specification](./assets/grid_blueprints/blueprint_slide_grid_spec.png)
 
-### Engineering CAD Blueprint C — 16:9 Page-Layout Compass-and-Straightedge Geometric Constructions
-![Engineering CAD Blueprint C — 16:9 Page Geometric Constructions](./assets/grid_blueprints/blueprint_engineering_page_constructions.png)
+### Guide 02 — 16:9 Slide Page Geometric Layout Guide
+![16:9 Slide Page Geometric Layout Guide](./assets/grid_blueprints/blueprint_page_geometry.png)
 
-### Engineering CAD Blueprint B — Compass-and-Straightedge Geometric Chart Constructions
-![Engineering CAD Blueprint B — Geometric Chart Constructions](./assets/grid_blueprints/blueprint_engineering_chart_constructions.png)
+### Guide 03 — Chart & Diagram Geometric Drafting Guide
+![Chart And Diagram Geometric Drafting Guide](./assets/grid_blueprints/blueprint_chart_geometry.png)
 
 - **Hero Slide Blueprints & Full 23-Layout Visual Atlas (6 More Sheets)**:
   - [Hero Figure Split (`empirical_figure_dominant`)](./assets/grid_blueprints/blueprint_hero_figure_split.png) · [Hero Booktabs Table + Side Metrics (`booktabs_table_spread`)](./assets/grid_blueprints/blueprint_hero_table_metrics.png)
@@ -43,7 +43,7 @@ Every slide zone (`Title`, `Figure/Chart/CLD`, `Booktabs Table`, `Beamer Text / 
 |---|---|---|
 | **01 — Open Typography & Clean Chrome** | Pure `#FFFFFF` default paper. Zero rounded cards, side-accent stripes, repeated card grids, top headers/running footers (keeps **ONLY** bottom-left bold **`Source:`**/**`Note.`** and bottom-right page number; `R01-HEADER-CHROME`), and **zero shadows** on any shape, picture, connector, or Office XML theme (`ppt/theme/theme*.xml` stripped; `R01-SHADOW` + `R01-THEME-SHADOW`). | `build_academic_deck.py` + `audit_pptx_design.py` |
 | **02 — Zero AI Slop, Title Lines & KPI Stacks** | Zero gradients, glow, glassmorphism, decorative geometry, pill tags, emojis, icon spam, horizontal title underlines (`R02-TITLE-UNDERLINE`), `>= 3` stacked KPI dashboards (`R02-AI-KPI-STACK`), or `> 6` divider hairlines on non-diagram slides (`R02-LINE-CLUTTER`). | `validate_deck_spec.py` + `audit_pptx_design.py` |
-| **03 — True 2D X+Y Grid, Image DPI & Orphan Guard** | Locks all blocks horizontally (`C1..C12`) and vertically (`R1..R8`), centers 1-line display titles (`26.5–29 pt`) in `R1`, starts content at `R2.5` (`1.9115 in`) with a **`2g = 0.40 in`** breathing channel between `C8` exhibits and `C9` rails, enforces Duarte/WCAG projection legibility (`R03-MIN-FONT`), envelope alignment (`R03-ENVELOPE-DRIFT`), raster upscaling guard (`R03-IMAGE-UPSCALE < 110 DPI`), orphan single-word line detection (`R03-ORPHAN-LINE`), and overflow detection (`R03-TEXT-OVERFLOW`). | `grid_engine.py` + `audit_pptx_design.py` |
+| **03 — True 2D X+Y Grid, Image DPI & Orphan Guard** | Locks all blocks horizontally (`C1..C12`) and vertically (`R1..R8`), centers commanding 1-line display titles (`28.0–32.0 pt`) in `R1`, starts content at `R2.5` (`1.9115 in`) with a **`2g = 0.40 in`** breathing channel between `C8` exhibits and `C9` rails, supports side-rail subheadings (`18.0 pt` heading / `12.5 pt` accent subheading / `15.0 pt` body), enforces projection legibility (`R03-MIN-FONT`), envelope alignment (`R03-ENVELOPE-DRIFT`), raster upscaling guard (`R03-IMAGE-UPSCALE < 110 DPI`), orphan detection (`R03-ORPHAN-LINE`), and overflow detection (`R03-TEXT-OVERFLOW`). | `grid_engine.py` + `audit_pptx_design.py` |
 | **04 — Restrained WCAG Palette, Accessibility & Cognitive Pacing** | Strictly 1 Primary + 1 Accent + Neutrals and `<= 2` font families across **17 WCAG-checked palettes** and **6 EN/CJK font pairings**; automatically embeds OOXML screen-reader **Alt Text** (`alt_text` / `R04-ALT-TEXT`) on every figure; supports opt-in Mayer/Kosslyn **`progressive_reveal`** + **`dim_after_reveal`** (`<p:timing>` click-to-appear & dim previous bullet) for live/video talks alongside `speaker_notes`. | `design_tokens.py` + `build_academic_deck.py` |
 | **05 — 23 Independent Layouts & 23 Charts** | Bans content-slide subtitles (`R05-CONTENT-SUBTITLE`; allowed on `cover_editorial` only) and consecutive duplicate layouts (`R05-CONSECUTIVE-DUP`). Covers 12 academic layouts, 5 native-vector PM layouts (Gantt, WBS, CPM, RACI, Stage-Gate), 6 multi-panel & consulting strategy matrix layouts, and **23 publication-grade Matplotlib charts** (ABS 4* econometrics, think-cell bridges/bars, Venn, orthogonal grid-locked `causal_loop_diagram`, and `harvey_ball_matrix`). | `build_academic_deck.py` + `chart_factory.py` |
 | **06 — Humanized Academic Voice & Clean Punctuation** | Built-in 6-layer Academic Humanizer (EN + ZH, `paper_seminar` / `grant_proposal`), neutral section-signpost titles (bans consulting metaphors via `R06-METAPHOR`), strict binary text form (Every-Word-Capitalized nominal phrases + native OOXML LaTeX Beamer hanging bullets), mandatory leading zeros (`0.04`), and bans arrows (`->`/`→`), prose slashes, em/en dashes, prose semicolons, and mid-sentence colons (`ST-06`). | `audit_slide_text.py` + `run_strict_pipeline.py` |
@@ -87,7 +87,7 @@ python3 scripts/run_strict_pipeline.py path/to/deck.json \
 python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
   --out-dir /tmp/redesign_audit --mode paper_seminar
 
-# Regenerate all 9 visual 16:9 Swiss 12x8 + ISO CAD grid blueprint PNGs
+# Regenerate all 9 visual 16:9 slide grid & geometric layout blueprint PNGs
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
 # Validate repository integrity and run the full automated test suite (20 tests)
@@ -107,7 +107,7 @@ academic-editorial-ppt/
 ├── README.md / README_ZH.md               # Bilingual documentation
 ├── DISCLAIMER.md                          # Detailed bilingual open-source & academic disclaimer
 ├── LICENSE                                # MIT License + third-party attribution
-├── assets/grid_blueprints/                # 9 pre-rendered ISO CAD + 16:9 Swiss 12x8 blueprints
+├── assets/grid_blueprints/                # 9 pre-rendered 16:9 slide grid & geometric layout guides
 ├── templates/
 │   ├── deck_spec_schema.json              # Strict declarative JSON schema for deck.json
 │   └── grid_blueprint_registry.json       # Machine-readable coordinates for 23 layouts + 23 charts
