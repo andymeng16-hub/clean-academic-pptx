@@ -9,7 +9,7 @@ description: >-
   when executed by fast or low-reasoning LLMs (e.g. WorkBuddy).
 license: MIT
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   architecture: "Mode A (From Scratch) + Mode B (Existing PPTX Redesign: Alignment + Storyline ADD/DELETE/MERGE/SPLIT/REORDER Auditor) + WorkBuddy 5-Gate Pipeline (--pilot N + Citation Manifest) + True 2D X+Y 12x8 Swiss Grid & PwC Envelope Lock + 23 Archetypes + 23 Charts (incl. Grid-Locked CLD & PwC Harvey-Ball Matrix) + 17 WCAG Palettes + Anti-Metaphor & ST-06 Auditor (EN/ZH)"
   standards: "Swiss International Typographic Style, Editorial Design, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
 ---
@@ -68,7 +68,7 @@ Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
 
 | Need | File |
 |---|---|
-| **Master 12×8 Grid Blueprints (ALL 23 Layouts + ALL 23 Charts)** | [references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) & machine-readable [templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json) |
+| **Master 12×8 Grid Blueprints (ALL 23 Layouts + ALL 23 Charts + 6 Visual 16:9 PNGs)** | [references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md), [templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json), & [assets/grid_blueprints/blueprint_hero_figure_split.png](./assets/grid_blueprints/blueprint_hero_figure_split.png) (`scripts/render_grid_blueprints.py`) |
 | Copy-paste JSON schema & verified examples | [templates/deck_spec_schema.json](./templates/deck_spec_schema.json), [examples/sample_academic_deck.json](./examples/sample_academic_deck.json), [examples/sample_chinese_academic_deck.json](./examples/sample_chinese_academic_deck.json), [examples/sample_pm_and_thinkcell_deck.json](./examples/sample_pm_and_thinkcell_deck.json), [examples/sample_consulting_grid_deck.json](./examples/sample_consulting_grid_deck.json) |
 | Full Chinese manual (中文完整指南) | [SKILL_ZH.md](./SKILL_ZH.md) |
 | 12×8 2D grid coordinates & negative space budgets | [references/editorial_grid_system.md](./references/editorial_grid_system.md) |

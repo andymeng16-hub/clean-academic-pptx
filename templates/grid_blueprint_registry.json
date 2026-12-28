@@ -1,5 +1,13 @@
 {
-  "$schema_version": "2.8.0",
+  "$schema_version": "2.9.0",
+  "visual_blueprint_assets": [
+    "assets/grid_blueprints/blueprint_hero_figure_split.png",
+    "assets/grid_blueprints/blueprint_hero_table_metrics.png",
+    "assets/grid_blueprints/blueprint_sheet_01_academic_core.png",
+    "assets/grid_blueprints/blueprint_sheet_02_academic_analytical.png",
+    "assets/grid_blueprints/blueprint_sheet_03_pm_vectors.png",
+    "assets/grid_blueprints/blueprint_sheet_04_multipanel_consulting.png"
+  ],
   "description": "Canonical machine-readable 12x8 Swiss Grid Blueprint Registry specifying exact slide coordinates, typography, spacing, and standard chart drafting methods for ALL 23 layout archetypes and ALL 23 chart/diagram types in academic-editorial-ppt.",
   "canvas_and_grid": {
     "aspect_ratio": "16:9",

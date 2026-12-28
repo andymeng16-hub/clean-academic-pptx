@@ -1,6 +1,6 @@
 # Master Swiss Grid Blueprint & Standard Chart Drafting Bible (`grid_layout_and_chart_blueprints.md`)
 
-> **Single Source of Truth (`v2.8.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json)
+> **Single Source of Truth (`v2.9.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ Visual 16:9 Grid Blueprints: [assets/grid_blueprints/](../assets/grid_blueprints/) (`scripts/render_grid_blueprints.py`)
 >
 > 本规范用**严格 12×8 Swiss 栅格坐标法**永久固化了本 Skill 全部 **23 种页面版式** 与 **23 种图表/流程图** 的**标准定位坐标、字号层级、间距留白与标准制图方法**。任何模型（Antigravity / WorkBuddy / Codex / Claude）或人工排版均必须按此蓝图执行，严禁自由估算坐标或魔改图内结构。
 
@@ -36,20 +36,22 @@
 | `C11` | `10.8333` | `11.6500` | — | — | — | — |
 | `C12` | `11.8500` | `12.6667` | — | — | — | — |
 
-### Standard Split-Exhibit 12×8 Visual Map (`empirical_figure_dominant` / `booktabs_table_spread`)
+### Visual 16:9 Swiss 12×8 Grid Blueprints (全套 23 种页面 16:9 网格定位图)
 
-```text
-      C1   C2   C3   C4   C5   C6   C7   C8  |2g|  C9   C10  C11  C12
-R1  [========== 1-LINE TITLE (26.5-29pt, vertically centered) ==========]
-R2  .................. R2 50% Content Start (y = 1.91 in) ...............
-R3  |                                       |  | [ Block 1 / Metric 1  ]
-R4  |    MAIN EXHIBIT / TABLE / CLD         |  | ---- 0.5pt hairline ---
-R5  |    C1..C8 (-1 col_gutter = 7.73 in)   |  | [ Block 2 / Metric 2  ]
-R6  |    y = 1.91..6.83 in (or ..4.83 tbl)  |  | ---- 0.5pt hairline ---
-R7  |                                       |  | [ Block 3 / Takeaway  ]
-R8  |_______________________________________|  | [_____________________]
-FT  [Source: bold prefix + regular prose (C1..C10)      ]      [01 C11-12]
-```
+Every slide zone (Title, Figure/Chart/CLD, Booktabs Table, Beamer Text/Side Blocks, KPI/Section Headers, Whitespace Voids, `2g = 0.40 in` split channel, `R2.5` half-row rail, bold `Source:` prefix, and page number) is explicitly drawn directly onto the exact 16:9 `12×8` Swiss grid via [`scripts/render_grid_blueprints.py`](../scripts/render_grid_blueprints.py):
+
+- **Hero Split-Exhibit Blueprint (`empirical_figure_dominant`, 1600×900)**:
+  ![Hero Figure Split 16:9 Blueprint](../assets/grid_blueprints/blueprint_hero_figure_split.png)
+- **Hero Booktabs Table + Side Metrics Blueprint (`booktabs_table_spread`, 1600×900)**:
+  ![Hero Booktabs Table 16:9 Blueprint](../assets/grid_blueprints/blueprint_hero_table_metrics.png)
+- **Sheet 1 / 4 — Academic Core Layouts (01–06)**:
+  ![Sheet 1 Academic Core Blueprints](../assets/grid_blueprints/blueprint_sheet_01_academic_core.png)
+- **Sheet 2 / 4 — Academic Analytical Layouts (07–12)**:
+  ![Sheet 2 Academic Analytical Blueprints](../assets/grid_blueprints/blueprint_sheet_02_academic_analytical.png)
+- **Sheet 3 / 4 — Project Management Native Vector Layouts (13–17) + Spec Card**:
+  ![Sheet 3 PM Vector Blueprints](../assets/grid_blueprints/blueprint_sheet_03_pm_vectors.png)
+- **Sheet 4 / 4 — Multi-Panel & Consulting Matrix Layouts (18–23)**:
+  ![Sheet 4 Multi-Panel & Consulting Blueprints](../assets/grid_blueprints/blueprint_sheet_04_multipanel_consulting.png)
 
 ---
 

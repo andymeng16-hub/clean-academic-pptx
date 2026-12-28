@@ -40,6 +40,7 @@ import chart_factory      # noqa: E402
 import design_tokens      # noqa: E402
 import grid_engine        # noqa: E402
 import ingest_pptx_for_redesign  # noqa: E402
+import render_grid_blueprints  # noqa: E402
 import render_preview     # noqa: E402
 import validate_deck_spec # noqa: E402
 
@@ -104,6 +105,26 @@ class TestEditorialGrid(unittest.TestCase):
             self.assertIn(f"`{lid}`", md_txt)
         for cid in validate_deck_spec.VALID_CHART_TYPES:
             self.assertIn(f"`{cid}`", md_txt)
+
+    def test_visual_16x9_grid_blueprints_render_and_cover_all_23_layouts(self) -> None:
+        specs = render_grid_blueprints._build_all_23_specs(self.grid)
+        self.assertEqual({s["id"] for s in specs}, validate_deck_spec.VALID_LAYOUTS)
+        expected_files = [
+            "blueprint_hero_figure_split.png",
+            "blueprint_hero_table_metrics.png",
+            "blueprint_sheet_01_academic_core.png",
+            "blueprint_sheet_02_academic_analytical.png",
+            "blueprint_sheet_03_pm_vectors.png",
+            "blueprint_sheet_04_multipanel_consulting.png",
+        ]
+        bp_dir = SKILL_ROOT / "assets/grid_blueprints"
+        for fn in expected_files:
+            p = bp_dir / fn
+            self.assertTrue(p.exists(), f"Missing visual blueprint asset: {p}")
+            self.assertGreater(p.stat().st_size, 20_000)
+        with tempfile.TemporaryDirectory() as td:
+            rendered = render_grid_blueprints.render_all_blueprints(Path(td))
+            self.assertEqual(sorted(p.name for p in rendered), sorted(expected_files))
 
 
 class TestHumanizerAndTextFormat(unittest.TestCase):
