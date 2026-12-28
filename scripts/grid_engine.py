@@ -89,11 +89,11 @@ class GridSpec:
     slide_width: float = 13.333333  # 960 pt
     slide_height: float = 7.500000  # 540 pt
     margin_x: float = 0.666667      # 48 pt
-    folio_top: float = 0.305556     # 22 pt
-    folio_height: float = 0.250000  # 18 pt
-    header_rule_y: float = 0.611111 # 44 pt
-    content_top: float = 0.833333   # 60 pt
-    content_bottom: float = 6.833333 # 492 pt
+    folio_top: float = 0.180000     # Deprecated header band (stripped by Rule 01)
+    folio_height: float = 0.200000
+    header_rule_y: float = 0.420000 # Deprecated header rule ceiling (Rule 01)
+    content_top: float = 0.500000   # 36 pt — raised commanding editorial R1 title rail
+    content_bottom: float = 6.800000 # 489.6 pt — +0.30 in extra content room above footer
     footer_top: float = 7.027778    # 506 pt
     footer_height: float = 0.277778 # 20 pt
     cols: int = 12
@@ -269,18 +269,18 @@ class EditorialGrid:
     def golden_construction(self) -> Dict[str, Any]:
         """
         Exact Euclidean compass-and-straightedge Golden Section construction on the
-        12.00" x 6.00" (exact 2:1) printable Swiss grid frame:
-          - Circle C1 at B(right, top) with radius R1 = H_p (6.00") cuts diagonal AB at K.
+        12.00" printable horizontal span (using Euclid's perpendicular half-width R1 = W/2 = 6.00"):
+          - Circle C1 at B(right, y_ref) with radius R1 = W/2 (6.00") cuts diagonal AB at K.
           - Circle C2 at A(left, bottom) through K (R2 = |AK| = 6*(sqrt(5)-1) = 7.4164")
             swings to bottom edge at exact Golden Point G_phi (x = 8.0831", inside C8),
             which snaps cleanly to the C8(-1g) | 2g | C9 split channel.
         """
         import math
-        ax, ay = self.spec.margin_x, self.spec.content_bottom          # A: bottom-left (0.6667, 6.8333)
-        bx, by = self.spec.slide_width - self.spec.margin_x, self.spec.content_top  # B: top-right (12.6667, 0.8333)
+        ax, ay = self.spec.margin_x, self.spec.content_bottom          # A: bottom-left (0.6667, 6.8000)
+        r1 = self.grid_width * 0.5                                     # Euclid W/2 = 6.0000
+        bx, by = self.spec.slide_width - self.spec.margin_x, ay - r1   # B: exact 2:1 reference top-right (12.6667, 0.8000)
         dx, dy = bx - ax, by - ay                                      # (+12.0, -6.0)
         diag_len = math.hypot(dx, dy)                                  # 6*sqrt(5) = 13.416408
-        r1 = self.grid_height                                          # 6.0000
         ux, uy = -dx / diag_len, -dy / diag_len                        # unit vector B -> A
         kx, ky = bx + r1 * ux, by + r1 * uy                            # K intersection on AB
         r2 = diag_len - r1                                             # 7.416408 = 12 * 0.618034
@@ -302,18 +302,17 @@ class EditorialGrid:
     def harmonic_eye_points(self) -> Dict[str, Tuple[float, float]]:
         """
         Exact Baroque / Swiss reciprocal-diagonal eye points (perpendiculars dropped
-        from corners onto the main 2:1 printable diagonals). Notice NW (3.07, 2.03)
-        and NE (10.27, 2.03) sit directly on the R2.5 (1.91") content start rail!
+        from corners onto the main printable diagonals). Notice NW and NE sit directly
+        near the R2.5 content start rail!
         """
         w, h = self.grid_width, self.grid_height
         x0, y0 = self.spec.margin_x, self.spec.content_top
-        # Projection parameter t = h^2 / (w^2 + h^2) = 36 / 180 = 0.20 exactly!
         t = (h * h) / (w * w + h * h)
         return {
-            "NW": (round(x0 + w * t, 4), round(y0 + h * t, 4)),               # (3.0667, 2.0333) -> C3 x R2.5
-            "NE": (round(x0 + w * (1.0 - t), 4), round(y0 + h * t, 4)),       # (10.2667, 2.0333) -> C10 x R2.5
-            "SW": (round(x0 + w * t, 4), round(y0 + h * (1.0 - t), 4)),       # (3.0667, 5.6333) -> C3 x R7
-            "SE": (round(x0 + w * (1.0 - t), 4), round(y0 + h * (1.0 - t), 4)), # (10.2667, 5.6333) -> C10 x R7
+            "NW": (round(x0 + w * t, 4), round(y0 + h * t, 4)),
+            "NE": (round(x0 + w * (1.0 - t), 4), round(y0 + h * t, 4)),
+            "SW": (round(x0 + w * t, 4), round(y0 + h * (1.0 - t), 4)),
+            "SE": (round(x0 + w * (1.0 - t), 4), round(y0 + h * (1.0 - t), 4)),
         }
 
     def villard_divisions(self, n: int) -> Tuple[List[float], List[float]]:

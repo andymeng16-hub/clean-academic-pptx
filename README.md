@@ -3,7 +3,7 @@
 **Swiss 12×8 Editorial Grid, Publication-Grade Chart Engine, Academic Humanizer & 5-Gate Strict PPTX Skill (EN / ZH)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.15.0-B83A2D.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-2.16.0-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **中文完整说明**: [README_ZH.md](./README_ZH.md) ｜ **English Skill Entry**: [SKILL.md](./SKILL.md) ｜ **中文执行指南**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **Full Legal Disclaimer**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -106,7 +106,7 @@ python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
 # Regenerate all 9 visual 16:9 slide grid & geometric layout blueprint PNGs
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
-# Validate repository integrity and run the full automated test suite (23 tests)
+# Validate repository integrity and run the full automated test suite (24 tests)
 python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ```
 
@@ -154,7 +154,7 @@ academic-editorial-ppt/
 │   ├── render_grid_blueprints.py          # 16:9 architectural blueprint diagram generator
 │   └── validate_skill.py                  # Static hygiene, link & hardcoded-path validator
 └── tests/
-    └── test_skill_suite.py                # 23 end-to-end automated unit & adversarial tests
+    └── test_skill_suite.py                # 24 end-to-end automated unit & adversarial tests
 ```
 
 ---

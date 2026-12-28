@@ -3,7 +3,7 @@
 **Swiss 12×8 二维编辑网格 · 23 版式 + 23 出版级图表 · 六层学术去 AI 化 · 五道硬约束闸门（中英双语）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.15.0-B83A2D.svg)](./SKILL_ZH.md)
+[![Version](https://img.shields.io/badge/Version-2.16.0-B83A2D.svg)](./SKILL_ZH.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **English README**: [README.md](./README.md) ｜ **中文执行手册**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **English Entry**: [SKILL.md](./SKILL.md) ｜ **完整双语法律免责声明**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -105,7 +105,7 @@ python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
 # 重新渲染全部 9 张 16:9 幻灯片网格与几何排版指南图
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
-# 静态完整性校验与 23 项端到端自动化测试
+# 静态完整性校验与 24 项端到端自动化测试
 python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ```
 
@@ -130,7 +130,7 @@ academic-editorial-ppt/
 │   └── humanizer_slide_before_after.md    # 学术幻灯片去 AI 腔前后改写对照参考
 ├── scripts/                               # 13 个本地 Python 构建、制图、审计与预览脚本
 └── tests/
-    └── test_skill_suite.py                # 23 项端到端与对抗性反 AI Slop 自动化测试
+    └── test_skill_suite.py                # 24 项端到端与对抗性反 AI Slop 自动化测试
 ```
 
 ---

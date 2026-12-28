@@ -1,5 +1,5 @@
 {
-  "$schema_version": "2.12.0",
+  "$schema_version": "2.16.0",
   "visual_blueprint_assets": [
     "assets/grid_blueprints/blueprint_slide_grid_spec.png",
     "assets/grid_blueprints/blueprint_page_geometry.png",
@@ -20,10 +20,10 @@
       "grid_snap": "Snaps directly to C8(-1g) = 8.4000 in | 2g = 0.4000 in | C9 = 8.8000 in"
     },
     "harmonic_eye_points_in": {
-      "NW": [3.0667, 2.0333],
-      "NE": [10.2667, 2.0333],
-      "SW": [3.0667, 5.6333],
-      "SE": [10.2667, 5.6333]
+      "NW": [3.2595, 1.8612],
+      "NE": [10.0738, 1.8612],
+      "SW": [3.2595, 5.4388],
+      "SE": [10.0738, 5.4388]
     },
     "six_page_constructions": [
       "01_euclidean_golden_split (empirical_figure_dominant, booktabs_table_spread)",
@@ -59,8 +59,8 @@
     "slide_height_in": 7.5,
     "default_background_hex": "#FFFFFF",
     "margin_x_in": 0.6667,
-    "content_top_in": 0.8333,
-    "content_bottom_in": 6.8333,
+    "content_top_in": 0.5,
+    "content_bottom_in": 6.8,
     "footer_top_in": 7.0278,
     "footer_height_in": 0.2778,
     "cols": 12,
@@ -86,14 +86,14 @@
       "C12": [11.85, 12.6667]
     },
     "row_rails_in": {
-      "R1": {"top": 0.8333, "mid": 1.1427, "bottom": 1.4521},
-      "R2": {"top": 1.6021, "mid": 1.9115, "bottom": 2.2208},
-      "R3": {"top": 2.3708, "mid": 2.6802, "bottom": 2.9896},
-      "R4": {"top": 3.1396, "mid": 3.449, "bottom": 3.7583},
-      "R5": {"top": 3.9083, "mid": 4.2177, "bottom": 4.5271},
-      "R6": {"top": 4.6771, "mid": 4.9865, "bottom": 5.2958},
-      "R7": {"top": 5.4458, "mid": 5.7552, "bottom": 6.0646},
-      "R8": {"top": 6.2146, "mid": 6.524, "bottom": 6.8333}
+      "R1": {"top": 0.5, "mid": 0.8281, "bottom": 1.1563},
+      "R2": {"top": 1.3063, "mid": 1.6344, "bottom": 1.9625},
+      "R3": {"top": 2.1125, "mid": 2.4406, "bottom": 2.7688},
+      "R4": {"top": 2.9188, "mid": 3.2469, "bottom": 3.575},
+      "R5": {"top": 3.725, "mid": 4.0531, "bottom": 4.3813},
+      "R6": {"top": 4.5313, "mid": 4.8594, "bottom": 5.1875},
+      "R7": {"top": 5.3375, "mid": 5.6656, "bottom": 5.9938},
+      "R8": {"top": 6.1438, "mid": 6.4719, "bottom": 6.8}
     },
     "universal_chrome_rules": {
       "top_header": "BANNED (R01-HEADER-CHROME) — zero top header text, zero header rules, zero logos",

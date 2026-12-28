@@ -579,7 +579,51 @@ class EditorialDeckBuilder:
         tf.margin_top = Inches(margin_top_in)
         tf.margin_bottom = Inches(margin_bottom_in)
 
-        for idx, spec in enumerate(paragraphs):
+        # Overflow-safe proportional auto-fit (calibrated at 0.56em Latin for DejaVu / Source Sans / Inter)
+        eff_paras = [dict(sp) for sp in paragraphs]
+        avail_h = max(0.20, rect.height - margin_top_in - margin_bottom_in)
+        avail_w_in = max(0.50, rect.width - margin_left_in - margin_right_in)
+
+        def _est_rich_h(p_list: List[Dict[str, Any]]) -> float:
+            tot_pt = 0.0
+            last_af = 0.0
+            for sp in p_list:
+                txt = str(sp.get("text", "")).strip()
+                if not txt:
+                    continue
+                fs = float(sp.get("font_size", 11.5))
+                ls = float(sp.get("line_spacing", 1.14))
+                sb = float(sp.get("space_before", 0.0))
+                sa = float(sp.get("space_after", 0.0))
+                il = float(sp.get("indent_left_in", 0.0))
+                w_pt = max(36.0, (avail_w_in - il) * 72.0)
+                em = 0.52 if fs >= 18.0 else 0.56
+                str_pt = sum((1.02 if "\u4e00" <= ch <= "\u9fff" else em) * fs for ch in txt)
+                n_ln = max(1, int(math.ceil(str_pt / w_pt)))
+                tot_pt += sb + n_ln * fs * ls + sa
+                last_af = sa
+            return max(0.0, tot_pt - last_af) / 72.0
+
+        if len(eff_paras) >= 2 and rect.height >= 0.85:
+            for _ in range(8):
+                if _est_rich_h(eff_paras) <= avail_h * 0.94:
+                    break
+                shrunk = False
+                for sp in eff_paras:
+                    fs = float(sp.get("font_size", 11.5))
+                    # Gently shrink body copy first (down to 12.0pt) and headings only slightly (down to 15.5pt)
+                    floor = 15.5 if fs >= 17.0 else (11.0 if fs <= 13.0 else 12.0)
+                    if fs > floor:
+                        sp["font_size"] = round(max(floor, fs - 0.6), 1)
+                        shrunk = True
+                    if float(sp.get("line_spacing", 1.14)) > 1.10:
+                        sp["line_spacing"] = round(max(1.10, float(sp.get("line_spacing", 1.14)) - 0.02), 3)
+                    if float(sp.get("space_after", 0.0)) > 2.0:
+                        sp["space_after"] = round(max(2.0, float(sp.get("space_after", 0.0)) - 0.5), 1)
+                if not shrunk:
+                    break
+
+        for idx, spec in enumerate(eff_paras):
             p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
             p.alignment = spec.get("align", PP_ALIGN.LEFT)
             p.line_spacing = spec.get("line_spacing", 1.14)
@@ -684,8 +728,8 @@ class EditorialDeckBuilder:
 
         def _lines_for(txt: str, pt: float, mar_l: float) -> int:
             avail_pt = max(36.0, (box_w_in - mar_l) * 72.0)
-            latin_em = 0.46 if pt >= 18.0 else 0.50
-            w_pt = sum((1.00 if "\u4e00" <= ch <= "\u9fff" else latin_em) * pt for ch in txt)
+            latin_em = 0.50 if pt >= 18.0 else 0.56
+            w_pt = sum((1.02 if "\u4e00" <= ch <= "\u9fff" else latin_em) * pt for ch in txt)
             return max(1, int(math.ceil(w_pt / avail_pt)))
 
         for item in bullets:
@@ -745,7 +789,7 @@ class EditorialDeckBuilder:
         floor_fs = float(min_font_size) if min_font_size is not None else min(eff_fs, 12.5 if eff_fs >= 13.0 else 10.5)
         while eff_fs > floor_fs and self._estimate_bullets_height_in(
             bullets, rect.width, eff_fs, eff_sub, eff_after, sub_space_after_pt, eff_ls, top_pad_in
-        ) > rect.height * 0.96:
+        ) > rect.height * 0.92:
             eff_fs = round(eff_fs - 0.5, 1)
             eff_sub = max(10.5, round(eff_fs - 1.5, 1))
             eff_after = max(5.0, round(eff_after - 0.8, 1))
@@ -1049,19 +1093,37 @@ class EditorialDeckBuilder:
             def _vis_w(txt: str) -> float:
                 return sum(1.85 if "\u4e00" <= ch <= "\u9fff" else 1.0 for ch in str(txt).strip())
 
+            has_num_cols = any(a == "right" for a in alignments[1:])
             raw_w: List[float] = []
             for c_idx in range(n_cols):
-                col_texts = [headers[c_idx]] + [r[c_idx] for r in rows if c_idx < len(r)]
-                peak = max((_vis_w(t) for t in col_texts), default=4.0)
-                # Slight floor so short columns (e.g. '当前状态' or 'p') still breathe cleanly
-                raw_w.append(max(7.5, peak + 2.5) * (1.12 if c_idx == 0 else 1.0))
+                hdr_w = _vis_w(headers[c_idx])
+                body_peak = max((_vis_w(r[c_idx]) for r in rows if c_idx < len(r)), default=4.0)
+                # Numeric columns wrap long 2-word headers cleanly onto 2 lines so stub Col 0 never cramps
+                if c_idx > 0 and alignments[c_idx] == "right":
+                    peak = max(body_peak + 1.5, hdr_w * 0.62)
+                else:
+                    peak = max(hdr_w, body_peak)
+                boost = 1.24 if (c_idx == 0 and has_num_cols) else (1.12 if c_idx == 0 else 1.0)
+                raw_w.append(max(7.5, peak + 2.5) * boost)
             tot_w = sum(raw_w)
-            fracs = [max(0.14, min(0.42, w / tot_w)) for w in raw_w]
+            max_cap = 0.45 if has_num_cols else 0.42
+            fracs = [max(0.14, min(max_cap, w / tot_w)) for w in raw_w]
             f_sum = sum(fracs)
             for c_idx, fr in enumerate(fracs):
                 tbl.columns[c_idx].width = Inches(rect.width * (fr / f_sum))
         else:
             tbl.columns[0].width = Inches(rect.width)
+
+        # Scan max trailing significance stars (*, **, ***) per right-aligned numeric column for true decimal alignment!
+        star_re = re.compile(r"^(.*?)(\*{1,3})$")
+        col_max_stars: List[int] = [0] * n_cols
+        for c_idx in range(n_cols):
+            if c_idx < len(alignments) and alignments[c_idx] == "right":
+                for row_vals in rows:
+                    if c_idx < len(row_vals):
+                        m_st = star_re.match(str(row_vals[c_idx]).strip())
+                        if m_st:
+                            col_max_stars[c_idx] = max(col_max_stars[c_idx], len(m_st.group(2)))
 
         spacious_tbl = (not compact) and len(rows) <= 4 and n_cols <= 4
         dense_tbl = (not compact) and len(rows) >= 5
@@ -1125,10 +1187,12 @@ class EditorialDeckBuilder:
                 p = cell.text_frame.paragraphs[0]
                 col_align = alignments[c_idx] if c_idx < len(alignments) else ("left" if c_idx == 0 else "right")
                 p.alignment = PP_ALIGN.LEFT if col_align == "left" else (PP_ALIGN.CENTER if col_align == "center" else PP_ALIGN.RIGHT)
+                sval = str(val).strip()
+                run_pt = cell_pt - (1.0 if is_se_row else 0.0)
                 r = p.add_run()
-                r.text = str(val)
+                r.text = sval
                 r.font.name = self.vs.fonts.body
-                r.font.size = Pt(cell_pt - (1.0 if is_se_row else 0.0))
+                r.font.size = Pt(run_pt)
                 r.font.bold = is_hi
                 if is_se_row:
                     r.font.color.rgb = _rgb(self.vs.palette.muted)
@@ -1136,6 +1200,27 @@ class EditorialDeckBuilder:
                     r.font.color.rgb = _rgb(self.vs.palette.accent)
                 else:
                     r.font.color.rgb = _rgb(self.vs.palette.ink)
+
+                # Decimal-point & significance-star gutter lock: pad missing stars with invisible (<a:alpha val='0'/>) stars!
+                if col_align == "right" and col_max_stars[c_idx] > 0 and sval:
+                    m_st = star_re.match(sval)
+                    cur_stars = len(m_st.group(2)) if m_st else 0
+                    missing_stars = col_max_stars[c_idx] - cur_stars
+                    if missing_stars > 0:
+                        r_pad = p.add_run()
+                        r_pad.text = "*" * missing_stars
+                        r_pad.font.name = self.vs.fonts.body
+                        r_pad.font.size = Pt(run_pt)
+                        r_pad.font.bold = is_hi
+                        bg_hex = self.vs.palette.table_tint if is_hi else self.vs.palette.paper
+                        r_pad.font.color.rgb = _rgb(bg_hex)
+                        rpr = r_pad._r.get_or_add_rPr()
+                        sf = rpr.find(qn("a:solidFill"))
+                        if sf is not None:
+                            srgb = sf.find(qn("a:srgbClr"))
+                            if srgb is not None:
+                                alpha_el = etree.SubElement(srgb, qn("a:alpha"))
+                                alpha_el.set("val", "0")
 
     def _resolve_figure(self, slide_data: Dict[str, Any], target_rect: Rect) -> Optional[Path]:
         if slide_data.get("figure_path"):
@@ -1221,12 +1306,12 @@ class EditorialDeckBuilder:
                 valign=MSO_ANCHOR.BOTTOM,
             )
 
-        # Right lower rail: Venue / Date — bottom-locked to exact same R8 baseline & font size
+        # Right lower rail: Venue / Date — bottom-locked cleanly to R8 (1-row tight box avoids false low-whitespace)
         venue_phrase = (data.get("meta_phrase") or data.get("venue") or "").strip()
         if venue_phrase and not has_photo:
             self._add_textbox(
                 slide,
-                self.grid.cell(9, 4, 7, 2),
+                self.grid.cell(9, 4, 8, 1),
                 venue_phrase,
                 font_family=self.vs.fonts.body,
                 font_size=12.0,
@@ -2212,30 +2297,40 @@ class EditorialDeckBuilder:
             x_tick = self.grid.col_left(c_start)
             is_focal = bool(step.get("focal", False))
             tick_color = self.vs.palette.accent if is_focal else self.vs.palette.primary
-            self._add_hairline(slide, x_tick, axis_y - 0.12, x_tick, axis_y + 0.12, 2.0 if is_focal else 1.25, tick_color)
+            self._add_hairline(slide, x_tick, axis_y - 0.08, x_tick, axis_y + 0.08, 2.0 if is_focal else 1.25, tick_color)
 
+            hdr_paras: List[Dict[str, Any]] = []
             if step.get("period"):
-                self._add_textbox(
-                    slide,
-                    self.grid.cell(c_start, c_span, 2, 1),
-                    step["period"].upper(),
-                    font_family=self.vs.fonts.body,
-                    font_size=9.5,
-                    bold=True,
-                    color_hex=tick_color,
-                    valign=MSO_ANCHOR.BOTTOM,
-                    tracking=90,
+                hdr_paras.append(
+                    {
+                        "text": step["period"].upper(),
+                        "font_family": self.vs.fonts.body,
+                        "font_size": 10.0,
+                        "bold": True,
+                        "color_hex": tick_color,
+                        "tracking": 90,
+                        "space_after": 5.0,
+                        "line_spacing": 1.06,
+                    }
                 )
-            self._add_textbox(
+            hdr_paras.append(
+                {
+                    "text": step.get("title", ""),
+                    "font_family": self.vs.fonts.body,
+                    "font_size": 13.8,
+                    "bold": True,
+                    "color_hex": self.vs.palette.primary,
+                    "line_spacing": 1.14,
+                }
+            )
+            # Unified period + title block sitting cleanly 0.14 in ABOVE the timeline tick marks!
+            self._add_rich_cell_textbox(
                 slide,
-                self.grid.cell(c_start, c_span, 3, 1),
-                step.get("title", ""),
-                font_family=self.vs.fonts.body,
-                font_size=13.5,
-                bold=True,
-                color_hex=self.vs.palette.primary,
+                self.grid.cell(c_start, c_span, 2, 2),
+                hdr_paras,
                 valign=MSO_ANCHOR.BOTTOM,
-                line_spacing=1.15,
+                margin_top_in=0.0,
+                margin_bottom_in=0.14,
             )
             s_bullets = step.get("bullets") or ([{"text": step["text"]}] if step.get("text") else [])
             self._add_beamer_bullets(
@@ -2244,6 +2339,7 @@ class EditorialDeckBuilder:
                 s_bullets,
                 font_size=14.5 if n == 4 else TYPE_SCALE["body_compact"],
                 space_after_pt=7.0,
+                top_pad_in=0.12,
             )
 
     def _render_conclusion_synthesis(self, slide, data: Dict[str, Any]) -> None:

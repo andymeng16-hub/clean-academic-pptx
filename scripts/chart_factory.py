@@ -1653,6 +1653,8 @@ def render_forest_robustness(
             f"{format_decimal(est, decimals)} [{format_decimal(lo, decimals)}, {format_decimal(hi, decimals)}]",
             va="center", ha="left", fontsize=11.0,
             fontweight="bold" if is_f else "normal", color=col,
+            bbox={"facecolor": vs.palette.paper, "edgecolor": "none", "pad": 1.1, "alpha": 0.92},
+            zorder=6,
         )
 
     ax.set_yticks(ys)

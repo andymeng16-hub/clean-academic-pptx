@@ -9,7 +9,7 @@ description: >-
   when executed by fast or low-reasoning LLMs (e.g. WorkBuddy).
 license: MIT
 metadata:
-  version: "2.15.0"
+  version: "2.16.0"
   architecture: "Mode A (From Scratch) + Mode B (Existing PPTX Redesign: Alignment + Storyline Auditor) + WorkBuddy 5-Gate Pipeline + True 2D 12x8 Swiss Grid & PwC Envelope Lock + UCSD/Mayer/Kosslyn Multimedia Learning Controls (Auto OOXML Alt Text, >=110 DPI Upscale Guard, Opt-in Click Reveal & Dim) + 23 Archetypes + 23 Charts + 17 WCAG Palettes (EN/ZH)"
   standards: "Swiss International Typographic Style, Editorial Design, Mayer Multimedia Learning (2009), Kosslyn Clear and to the Point (2007), UCSD Multimedia Best Practices, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
 ---

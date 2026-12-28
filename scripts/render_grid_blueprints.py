@@ -198,7 +198,7 @@ def _draw_blueprint_slide(
                 r_col = ACCENT_RGB if is_primary_rail else MUTED_RGB
                 draw.text((px(g.col_right(12) + 0.12), ym - 10 * s if is_primary_rail else ym - 6 * s), r_lbl, fill=r_col, font=f_micro)
                 if is_primary_rail:
-                    draw.text((px(g.col_right(12) + 0.12), ym + 3 * s), "1.91\"", fill=r_col, font=f_micro)
+                    draw.text((px(g.col_right(12) + 0.12), ym + 3 * s), "1.63\"", fill=r_col, font=f_micro)
 
     # 3. Clean Top Margin Caption (strict ST-06: zero slashes, zero pipes)
     if show_top_ban:
@@ -359,7 +359,7 @@ def _build_all_23_specs(g: EditorialGrid) -> List[Dict[str, Any]]:
             "show_2g_callout": True,
             "zones": [
                 {"rect": g.cell(1, 12, 1, 1), "role": "title", "label": "Single-Line Slide Title (R1 Vertically Centered, 28.0 To 32.0 pt, C1 To C12)"},
-                {"rect": Rect(c1, g.row_mid(2), g.span_width(8) - cg, g.row_bottom(8) - g.row_mid(2)), "role": "figure", "label": "Main Empirical Exhibit Or Orthogonal Diagram", "details": ["C1 To C8 Minus One Gutter (7.73 in) By R2.5 To R8 (4.92 in)", "Starts At R2.5 (1.91 in), Chart Fonts 11.5 To 14.5 pt"]},
+                {"rect": Rect(c1, g.row_mid(2), g.span_width(8) - cg, g.row_bottom(8) - g.row_mid(2)), "role": "figure", "label": "Main Empirical Exhibit Or Orthogonal Diagram", "details": ["C1 To C8 Minus One Gutter (7.73 in) By R2.5 To R8 (5.17 in)", "Starts At R2.5 (1.63 in), Chart Fonts 11.5 To 14.5 pt"]},
                 {"rect": Rect(c9, g.row_mid(2), g.span_width(4), g.row_mid(4) - g.row_mid(2) - rg), "role": "text", "label": "Side Block 1 Heading And Subheading", "details": ["C9 To C12, R2.5 To R4.3", "18 pt Head, 12.5 pt Sub, 15 pt Body"]},
                 {"rect": Rect(c9, g.row_mid(4), g.span_width(4), g.row_mid(6) - g.row_mid(4) - rg), "role": "text", "label": "Side Block 2 Or Bullets", "details": ["C9 To C12, R4.5 To R6.3", "0.50 pt Whisper Divider"]},
                 {"rect": Rect(c9, g.row_mid(6), g.span_width(4), g.row_mid(8) - g.row_mid(6) - rg), "role": "text", "label": "Side Block 3 Or Bullets", "details": ["C9 To C12, R6.5 To R8.3", "Zero Orphan Tail Words"]},
@@ -670,9 +670,9 @@ def _draw_grid_spec_card(g: EditorialGrid, width_px: int = 1120) -> Image.Image:
         ("Outer Margin X:", "0.667 in Left And Right (12.00 in Width)"),
         ("Twelve Columns:", "0.817 in Width, 0.200 in Single Gutter"),
         ("Split Channel:", "0.400 in Double Gutter Between C8 And C9"),
-        ("Content Band Y:", "0.833 in (R1 Top) To 6.833 in (R8 Bottom)"),
-        ("Eight Rows:", "0.619 in Height, 0.150 in Row Gutter"),
-        ("Half-Row Rails:", "R2.5 1.912 in, R4.5 3.449 in, R6.5 4.987 in"),
+        ("Content Band Y:", "0.500 in (R1 Top) To 6.800 in (R8 Bottom)"),
+        ("Eight Rows:", "0.656 in Height, 0.150 in Row Gutter"),
+        ("Half-Row Rails:", "R2.5 1.634 in, R4.5 3.247 in, R6.5 4.859 in"),
         ("Footer Rail:", "y = 7.028 in, Bold Source And Page Number"),
     ]
     for k, v in geom_rows:
@@ -701,7 +701,7 @@ def _draw_grid_spec_card(g: EditorialGrid, width_px: int = 1120) -> Image.Image:
 
     by = height_px - int(round(56 * s))
     draw.line([(pad, by - int(round(10 * s))), (width_px - pad, by - int(round(10 * s)))], fill=HAIR_RGB, width=1)
-    draw.text((pad, by), "Source: Machine-Readable Coordinates Stored In templates/grid_blueprint_registry.json (v2.15.0).", fill=MUTED_RGB, font=f_body)
+    draw.text((pad, by), "Source: Machine-Readable Coordinates Stored In templates/grid_blueprint_registry.json (v2.16.0).", fill=MUTED_RGB, font=f_body)
     draw.line([(pad, height_px - int(round(16 * s))), (width_px - pad, height_px - int(round(16 * s)))], fill=PRIMARY_RGB, width=2)
     return img
 
@@ -860,7 +860,7 @@ def _render_slide_grid_spec(g: EditorialGrid, out_path: Path) -> Path:
     ax.add_patch(Rectangle((c1, r2_m), c8_in - c1, r8_b - r2_m, facecolor=ACCENT_WASH_HEX, edgecolor=ACCENT_HEX, lw=1.4, zorder=4))
     ax.text(
         (c1 + c8_in) / 2.0, (r2_m + r8_b) / 2.0,
-        "Main Empirical Exhibit Or Orthogonal Diagram\nWidth 7.73 in (C1 To C8 Minus 1g) By Height 4.92 in (R2.5 To R8)\nChart Fonts: Title 14.5 pt, Axis And Node 12.5 pt, Tick 11.5 pt",
+        "Main Empirical Exhibit Or Orthogonal Diagram\nWidth 7.73 in (C1 To C8 Minus 1g) By Height 5.17 in (R2.5 To R8)\nChart Fonts: Title 14.5 pt, Axis And Node 12.5 pt, Tick 11.5 pt",
         ha="center", va="center", fontsize=8.3, fontweight="bold", color=PRIMARY_HEX, linespacing=1.48,
         bbox={"boxstyle": "square,pad=0.25", "facecolor": ACCENT_WASH_HEX, "edgecolor": "none", "alpha": 0.90},
         zorder=6,
@@ -908,21 +908,21 @@ def _render_slide_grid_spec(g: EditorialGrid, out_path: Path) -> Path:
     _cad_dim_h(ax, c12_r, sw, -0.40, 0.0, "0.67\"", fs=7.5)
     _cad_dim_h(ax, 0.0, sw, -0.98, 0.0, "Total 16:9 Canvas Width 13.333 in (Printable 12.000 in)", color=PRIMARY_HEX, fs=8.4)
 
-    _cad_dim_v(ax, 0.0, r1_t, -0.45, 0.0, "0.83\"", fs=7.4)
-    _cad_dim_v(ax, r1_t, r1_b, -0.45, c1, "0.62\"", fs=7.4)
-    _cad_dim_v(ax, r2_m, r8_b, -0.45, c1, "4.92\" (R2.5 To R8)", color=PRIMARY_HEX, fs=8.0)
+    _cad_dim_v(ax, 0.0, r1_t, -0.45, 0.0, "0.50\"", fs=7.4)
+    _cad_dim_v(ax, r1_t, r1_b, -0.45, c1, "0.66\"", fs=7.4)
+    _cad_dim_v(ax, r2_m, r8_b, -0.45, c1, "5.17\" (R2.5 To R8)", color=PRIMARY_HEX, fs=8.0)
     _cad_dim_v(ax, 0.0, sh, -1.05, 0.0, "Total Canvas Height 7.500 in", color=PRIMARY_HEX, fs=8.2)
 
-    _cad_dim_v(ax, r2_m, r2_m + b_h, sw + 0.45, c12_r, "1.39\"", fs=7.4)
-    _cad_dim_v(ax, r4_m, r4_m + b_h, sw + 0.45, c12_r, "1.39\"", fs=7.4)
-    _cad_dim_v(ax, r6_m, r6_m + b_h, sw + 0.45, c12_r, "1.39\"", fs=7.4)
-    _cad_dim_v(ax, 0.0, r2_m, sw + 1.02, sw, "R2.5 = 1.91\"", color=ACCENT_HEX, fs=7.8)
+    _cad_dim_v(ax, r2_m, r2_m + b_h, sw + 0.45, c12_r, "1.46\"", fs=7.4)
+    _cad_dim_v(ax, r4_m, r4_m + b_h, sw + 0.45, c12_r, "1.46\"", fs=7.4)
+    _cad_dim_v(ax, r6_m, r6_m + b_h, sw + 0.45, c12_r, "1.46\"", fs=7.4)
+    _cad_dim_v(ax, 0.0, r2_m, sw + 1.02, sw, "R2.5 = 1.63\"", color=ACCENT_HEX, fs=7.8)
 
     # Coordinate Anchor Crosshairs + Subtle Primary/Muted Euclidean Golden Construction Overlay
-    _cad_anchor(ax, c1, r1_t, "P0 (0.67, 0.83)", dx=0.14, dy=-0.16, color=PRIMARY_HEX)
-    _cad_anchor(ax, c1, r2_m, "P1 (0.67, 1.91)", dx=0.14, dy=0.14, color=ACCENT_HEX)
-    _cad_anchor(ax, c8_in, r2_m, "P2 (8.40, 1.91)", dx=-0.16, dy=0.14, color=ACCENT_HEX)
-    _cad_anchor(ax, c9, r2_m, "P3 (8.80, 1.91)", dx=0.14, dy=0.14, color=PRIMARY_HEX)
+    _cad_anchor(ax, c1, r1_t, "P0 (0.67, 0.50)", dx=0.14, dy=-0.16, color=PRIMARY_HEX)
+    _cad_anchor(ax, c1, r2_m, "P1 (0.67, 1.63)", dx=0.14, dy=0.14, color=ACCENT_HEX)
+    _cad_anchor(ax, c8_in, r2_m, "P2 (8.40, 1.63)", dx=-0.16, dy=0.14, color=ACCENT_HEX)
+    _cad_anchor(ax, c9, r2_m, "P3 (8.80, 1.63)", dx=0.14, dy=0.14, color=PRIMARY_HEX)
     _cad_anchor(ax, c1, ft_t, "P4 (0.67, 7.03)", dx=0.14, dy=-0.30, color=PRIMARY_HEX)
 
     gc = g.golden_construction()
@@ -953,7 +953,7 @@ def _render_slide_grid_spec(g: EditorialGrid, out_path: Path) -> Path:
 
     bx0, bx1 = 0.15, 5.35
     ax_a.plot([0.0, 5.55], [4.92, 4.92], color=ACCENT_HEX, lw=0.95, ls="--")
-    ax_a.text(0.0, 5.04, "R2.5 Start (1.91 in)", fontsize=7.4, fontweight="bold", color=ACCENT_HEX)
+    ax_a.text(0.0, 5.04, "R2.5 Start (1.63 in)", fontsize=7.4, fontweight="bold", color=ACCENT_HEX)
 
     # Open typography specimen (zero enclosing boxes!)
     ax_a.text(bx0, 4.46, "Manage Boarding Interface", fontsize=13.0, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="PT Serif")
@@ -1006,12 +1006,12 @@ def _render_slide_grid_spec(g: EditorialGrid, out_path: Path) -> Path:
     ax_t.plot([0, 10], [5.05, 5.05], color=HAIR_HEX, lw=0.75)
 
     tb_rows = [
-        ("Version", "v2.15.0 (Oxford)"),
+        ("Version", "v2.16.0 (Oxford)"),
         ("Canvas", "13.333 By 7.500 in"),
         ("Paper", "#FFFFFF Pure White"),
         ("Grid", "12 Cols By 8 Rows"),
         ("Gutters", "0.20, 0.40, 0.15 in"),
-        ("Rails", "1.91, 3.45, 4.99 in"),
+        ("Rails", "1.63, 3.25, 4.86 in"),
     ]
     for i_t, (k, v) in enumerate(tb_rows):
         yy = 4.45 - i_t * 0.72

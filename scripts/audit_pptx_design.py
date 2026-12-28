@@ -213,9 +213,9 @@ def _estimate_textframe_height_in(tf, box_w_in: float) -> float:
             if not seg.strip():
                 n_lines += 1
                 continue
-            # Real PowerPoint Georgia/Helvetica proportional widths (~0.46*em for display titles, ~0.50*em for body, ~1.00*em for CJK)
-            latin_em = 0.46 if max_pt >= 18.0 else 0.50
-            seg_w_pt = sum((1.00 if "\u4e00" <= ch <= "\u9fff" else latin_em) * max_pt for ch in seg)
+            # Conservative proportional width calibrated to wider open-source fonts (DejaVu / Source Sans / Inter)
+            latin_em = 0.50 if max_pt >= 18.0 else 0.55
+            seg_w_pt = sum((1.02 if "\u4e00" <= ch <= "\u9fff" else latin_em) * max_pt for ch in seg)
             n_lines += max(1, int(math.ceil(seg_w_pt / avail_w_pt)))
 
         total_pt += n_lines * max_pt * ls + after_pt
@@ -406,11 +406,11 @@ def audit_pptx(
             if shape.shape_type == MSO_SHAPE_TYPE.LINE:
                 line_count += 1
                 is_horiz = height <= 0.05 and width >= 0.40
-                if is_horiz and top < 0.72:
+                if is_horiz and top < 0.45:
                     report.issues.append(
                         AuditIssue("ERROR", "R01-HEADER-CHROME", s_idx, f"Top header horizontal rule detected at y={top:.2f} in; remove all header rules and chrome.")
                     )
-                elif is_horiz and 0.72 <= top <= 1.72 and layout_name not in ("gantt_roadmap", "wbs_hierarchy", "timeline_process"):
+                elif is_horiz and 0.45 <= top <= 1.48 and layout_name not in ("gantt_roadmap", "wbs_hierarchy", "timeline_process"):
                     report.issues.append(
                         AuditIssue("ERROR", "R02-TITLE-UNDERLINE", s_idx, f"Horizontal rule directly beneath title detected at y={top:.2f} in; zero title underlines permitted.")
                     )
@@ -547,8 +547,8 @@ def audit_pptx(
 
             # Collect text geometry & typography metrics
             if shape.has_text_frame and txt:
-                # Flag any top header text chrome above content_top (keep ONLY bottom source + page number!)
-                if top < 0.68 and layout_name != "cover_editorial":
+                # Flag any top header text chrome above R1 content_top (0.50 in) — keep ONLY bottom source + page number!
+                if top < 0.44 and layout_name != "cover_editorial":
                     report.issues.append(
                         AuditIssue("ERROR", "R01-HEADER-CHROME", s_idx, f"Top header text '{txt[:30]}' at y={top:.2f} in; strip all headers/footers except bottom source and page number.")
                     )
@@ -588,10 +588,10 @@ def audit_pptx(
                     if first_sz >= 26.0 and len(first_txt) <= 14 and re.search(r"\d", first_txt):
                         big_kpi_boxes += 1
 
-                # Mathematical Text-Overflow Check (protects non-vision / WorkBuddy models from clipped text!)
+                # Mathematical Text-Overflow Check (protects non-vision / WorkBuddy models & wider OFL fonts from clipped text!)
                 if not is_chrome and height >= 0.40 and layout_name not in ("gantt_roadmap",):
                     est_h = _estimate_textframe_height_in(shape.text_frame, width)
-                    if est_h > height * 1.18 and (est_h - height) > 0.16:
+                    if est_h > height * 1.07 and (est_h - height) > 0.11:
                         trim_pct = min(60, max(10, int(round((1.0 - height / est_h) * 100))))
                         report.issues.append(
                             AuditIssue(
@@ -766,8 +766,8 @@ def audit_pptx(
 
         # R03: PwC-grade Split Envelope Top-Alignment Lock on figure/table-plus-rail slides
         if layout_name in ("empirical_figure_dominant", "booktabs_table_spread"):
-            left_body = [r for r in content_rects if r.left <= 1.2 and r.top >= 1.50 and r.height >= 1.6]
-            right_body = [r for r in content_rects if r.left >= 7.5 and r.top >= 1.50 and r.height >= 0.55]
+            left_body = [r for r in content_rects if r.left <= 1.2 and r.top >= 1.30 and r.height >= 1.6]
+            right_body = [r for r in content_rects if r.left >= 7.5 and r.top >= 1.30 and r.height >= 0.55]
             if left_body and right_body:
                 top_l = min(r.top for r in left_body)
                 top_r = min(r.top for r in right_body)

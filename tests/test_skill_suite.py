@@ -54,7 +54,7 @@ class TestEditorialGrid(unittest.TestCase):
         self.assertAlmostEqual(full.left, self.grid.spec.margin_x, places=4)
         self.assertAlmostEqual(full.right, self.grid.spec.slide_width - self.grid.spec.margin_x, places=4)
         self.assertAlmostEqual(full.width, 12.0, places=4)
-        self.assertAlmostEqual(full.height, 6.0, places=4)
+        self.assertAlmostEqual(full.height, 6.3, places=4)
 
     def test_asymmetric_splits_non_overlapping_and_grid_aligned(self) -> None:
         left = self.grid.cell(1, 4, 1, 8, label="left")
@@ -125,8 +125,8 @@ class TestEditorialGrid(unittest.TestCase):
         self.assertAlmostEqual(gc["phi_ratio"], 0.618034, places=4)
         self.assertAlmostEqual(gc["G_phi"][0], 8.0831, places=3)
         eyes = self.grid.harmonic_eye_points()
-        self.assertAlmostEqual(eyes["NE"][0], 10.2667, places=3)
-        self.assertAlmostEqual(eyes["NE"][1], 2.0333, places=3)
+        self.assertAlmostEqual(eyes["NE"][0], 10.0738, places=3)
+        self.assertAlmostEqual(eyes["NE"][1], 1.8612, places=3)
         vx, vy = self.grid.villard_divisions(3)
         self.assertEqual(len(vx), 2)
         self.assertEqual(len(vy), 2)
@@ -1315,6 +1315,73 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             for sl in prs.slides:
                 dashed = sl._element.xpath(".//a:prstDash[@val='dash']")
                 self.assertGreaterEqual(len(dashed), 1, "Expected dashed image_placeholder border on slide")
+
+    def test_booktabs_decimal_star_phantom_alignment_and_raised_title_rail(self) -> None:
+        spec = {
+            "mode": "paper_seminar",
+            "palette": "oxford_editorial",
+            "font_pairing": "editorial_serif_sans",
+            "slides": [
+                {
+                    "layout": "booktabs_table_spread",
+                    "title": "Institutional Count Regressions: Panel Estimates",
+                    "table": {
+                        "headers": ["Institution", "Certification Names", "Conservative Measurement"],
+                        "rows": [
+                            ["Green-manufacturing certification", "+0.514***", "+0.039"],
+                            ["Key pollutant discharge unit", "+0.048**", "+0.073***"],
+                            ["Emission-trading inclusion", "-0.139", "-0.034"],
+                        ],
+                        "highlight_rows": [1],
+                    },
+                    "side_metrics": [
+                        {"value": "+0.514***", "label": "Certification Names"},
+                        {"value": "+0.073***", "label": "Measurement Anchors"},
+                    ],
+                },
+                {
+                    "layout": "empirical_figure_dominant",
+                    "title": "External Outcomes And Side-Block Auto-Fit",
+                    "chart_spec": {
+                        "type": "forest_robustness",
+                        "baseline_ref": 0.0,
+                        "models": [
+                            {"label": "Inquiry Receipt: Citation", "est": -0.087, "ci_low": -0.192, "ci_high": 0.018, "focal": True},
+                            {"label": "Inquiry Receipt: Measurement", "est": -0.286, "ci_low": -0.472, "ci_high": -0.100, "focal": True},
+                        ],
+                    },
+                    "side_blocks": [
+                        {"title": "Exchange Scrutiny", "subhead": "Negative Link", "text": "Measurement share links negatively to inquiry receipt at -0.286 while citation share sits at -0.087."},
+                        {"title": "Market Valuation", "subhead": "Panel Pattern", "text": "Citation share is negative in the panel while measurement share stays imprecise across specifications."},
+                        {"title": "Formal Difference", "subhead": "Gap Confirmed", "text": "Cross-specification tests separate citation shares from measurement shares across both horizons."},
+                    ],
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            out_pptx = Path(td) / "decimal_align.pptx"
+            build_academic_deck.EditorialDeckBuilder(spec, base_dir=Path(td)).build(out_pptx)
+            audit = audit_pptx_design.audit_pptx(out_pptx, spec=spec)
+            self.assertTrue(audit.passed, audit_pptx_design.format_audit_report(audit))
+            self.assertEqual(audit.warn_count, 0, audit_pptx_design.format_audit_report(audit))
+
+            prs = Presentation(str(out_pptx))
+            # 1. Raised R1 title sits cleanly at y = 0.50 in
+            t_sh = next(sh for sh in prs.slides[0].shapes if sh.has_text_frame and "Institutional Count" in sh.text_frame.text)
+            self.assertAlmostEqual(t_sh.top / grid_engine.EMU_PER_INCH, 0.50, places=3)
+
+            # 2. Starred numeric columns append exact transparent (<a:alpha val='0'/>) phantom star runs for decimal alignment
+            tbl = next(sh.table for sh in prs.slides[0].shapes if sh.has_table)
+            # Row 1 col 1 ('+0.514***') has 0 missing stars -> 1 run; Row 2 col 1 ('+0.048**') has 1 phantom '*'; Row 3 col 1 ('-0.139') has 3 phantom '***'
+            self.assertEqual(len(tbl.cell(1, 1).text_frame.paragraphs[0].runs), 1)
+            r2_runs = tbl.cell(2, 1).text_frame.paragraphs[0].runs
+            self.assertEqual(len(r2_runs), 2)
+            self.assertEqual(r2_runs[1].text, "*")
+            self.assertEqual(r2_runs[1]._r.xpath(".//a:alpha/@val"), ["0"])
+            r3_runs = tbl.cell(3, 1).text_frame.paragraphs[0].runs
+            self.assertEqual(len(r3_runs), 2)
+            self.assertEqual(r3_runs[1].text, "***")
+            self.assertEqual(r3_runs[1]._r.xpath(".//a:alpha/@val"), ["0"])
 
     @staticmethod
     def grid_ref_r1() -> float:

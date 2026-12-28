@@ -167,14 +167,25 @@ def _extract_slide_bg(slide) -> Tuple[int, int, int]:
         return (250, 249, 246)
 
 
-def _extract_run_color(run, default=(28, 30, 33)) -> Tuple[int, int, int]:
+def _extract_run_color(run, default=(28, 30, 33)) -> Tuple[int, int, int, int]:
+    """Return (r, g, b, alpha_0_to_255) honoring OOXML <a:alpha val='0'/> for phantom star alignment."""
     try:
+        rpr = run._r.find(qn("a:rPr"))
+        alpha_byte = 255
+        if rpr is not None:
+            sf = rpr.find(qn("a:solidFill"))
+            if sf is not None:
+                srgb = sf.find(qn("a:srgbClr"))
+                if srgb is not None:
+                    al = srgb.find(qn("a:alpha"))
+                    if al is not None and al.get("val") is not None:
+                        alpha_byte = int(round((int(al.get("val")) / 100000.0) * 255))
         rgb = run.font.color.rgb
         if rgb is not None:
-            return (rgb[0], rgb[1], rgb[2])
+            return (rgb[0], rgb[1], rgb[2], alpha_byte)
     except Exception:
         pass
-    return default
+    return (default[0], default[1], default[2], 255)
 
 
 def _extract_line_color(shape, default=(180, 180, 180)) -> Tuple[int, int, int]:
@@ -334,7 +345,16 @@ def _render_text_frame(
         for l_idx, line_tokens in enumerate(lines):
             if cursor_y > box_bottom + line_h * 0.4:
                 break
-            line_w = sum(draw.textlength(t, font=f) for t, f, _ in line_tokens)
+            # Trim trailing space at wrapped line end so right-aligned 2-line table headers sit flush on the right edge
+            trimmed_tokens = list(line_tokens)
+            while trimmed_tokens and trimmed_tokens[-1][0].endswith(" "):
+                lt_txt, lt_f, lt_c = trimmed_tokens[-1]
+                lt_stripped = lt_txt.rstrip(" ")
+                if lt_stripped:
+                    trimmed_tokens[-1] = (lt_stripped, lt_f, lt_c)
+                    break
+                trimmed_tokens.pop()
+            line_w = sum(draw.textlength(t, font=f) for t, f, _ in trimmed_tokens)
             if p.alignment == PP_ALIGN.RIGHT:
                 draw_x = (x + w) - line_w
             elif p.alignment == PP_ALIGN.CENTER:
@@ -347,8 +367,9 @@ def _render_text_frame(
                 bu_font = _load_font(first_fam, True, bu_px)
                 draw.text((bullet_x, cursor_y), bu_char, font=bu_font, fill=bu_col)
 
-            for t, f, col in line_tokens:
-                draw.text((draw_x, cursor_y), t, font=f, fill=col)
+            for t, f, col in trimmed_tokens:
+                if len(col) < 4 or col[3] > 0:
+                    draw.text((draw_x, cursor_y), t, font=f, fill=col[:3])
                 draw_x += draw.textlength(t, font=f)
             cursor_y += line_h
         cursor_y += after_px
