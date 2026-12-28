@@ -257,8 +257,8 @@ class EditorialGrid:
 
     def valid_top_rails(self) -> List[float]:
         rails = [self.row_top(r) for r in range(1, self.spec.rows + 1)]
-        # Sanctioned 50% half-row editorial start rails (R2 50%, R4 50%, R6 50%)
-        rails.extend(self.row_mid(r) for r in (2, 4, 6))
+        # Sanctioned 50% half-row editorial start rails (R2.5, R3.5, R4.5, R5.5, R6.5)
+        rails.extend(self.row_mid(r) for r in (2, 3, 4, 5, 6))
         return rails
 
     def valid_bottom_rails(self) -> List[float]:

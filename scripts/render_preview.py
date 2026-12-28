@@ -162,11 +162,20 @@ def _wrap_runs_to_lines(
     curr_w = 0.0
 
     for text, font, color in tokens:
-        # Split preserving spaces; CJK chars split cleanly
+        # Split preserving spaces; CJK chars split cleanly while keeping CJK closing punctuation (Kinsoku) attached
+        cjk_no_start = set("。，、；：！？）》】」』”’.,;:!?)")
         chunks: List[str] = []
         buf = ""
         for ch in text:
-            if "\u4e00" <= ch <= "\u9fff":
+            if ch in cjk_no_start:
+                if buf:
+                    chunks.append(buf + ch)
+                    buf = ""
+                elif chunks:
+                    chunks[-1] += ch
+                else:
+                    chunks.append(ch)
+            elif "\u4e00" <= ch <= "\u9fff":
                 if buf:
                     chunks.append(buf)
                     buf = ""
@@ -199,6 +208,7 @@ def _render_text_frame(
     w: float,
     h: float,
     dpi: float,
+    default_anchor: MSO_ANCHOR = MSO_ANCHOR.TOP,
 ) -> None:
     # Two-pass layout: measure total height first to honor vertical_anchor (MIDDLE / BOTTOM)
     parsed_blocks = []
@@ -270,7 +280,7 @@ def _render_text_frame(
 
     # Remove trailing after_px for clean vertical centering
     content_h = max(0.0, total_text_h - parsed_blocks[-1][3])
-    anchor = getattr(tf, "vertical_anchor", MSO_ANCHOR.TOP)
+    anchor = getattr(tf, "vertical_anchor", None) or default_anchor
     if anchor == MSO_ANCHOR.MIDDLE and content_h < inner_h:
         cursor_y = inner_y + (inner_h - content_h) / 2.0
     elif anchor == MSO_ANCHOR.BOTTOM and content_h < inner_h:
@@ -310,10 +320,16 @@ def _draw_booktabs_table_preview(draw: ImageDraw.ImageDraw, shape, dpi: float) -
     col_ws = [(c.width / EMU_PER_INCH) * dpi for c in tbl.columns]
     total_h = (shape.height / EMU_PER_INCH) * dpi
     n_rows = len(tbl.rows)
-    row_h = total_h / max(1, n_rows)
+    raw_rh = [(r.height / EMU_PER_INCH) * dpi if getattr(r, "height", None) else 0.0 for r in tbl.rows]
+    if all(rh > 1.0 for rh in raw_rh) and sum(raw_rh) > 0:
+        scale_h = total_h / sum(raw_rh)
+        row_hs = [rh * scale_h for rh in raw_rh]
+    else:
+        row_hs = [total_h / max(1, n_rows)] * n_rows
 
+    ry = y0
     for r_idx, row in enumerate(tbl.rows):
-        ry = y0 + r_idx * row_h
+        row_h = row_hs[r_idx]
         cx = x0
         for c_idx, cell in enumerate(row.cells):
             cw = col_ws[c_idx]
@@ -338,8 +354,19 @@ def _draw_booktabs_table_preview(draw: ImageDraw.ImageDraw, shape, dpi: float) -
                                 col_rgb = _hex_to_rgba(srgb.get("val"))[:3]
                                 draw.line([(cx, y_line), (cx + cw, y_line)], fill=col_rgb, width=w_px)
 
-            _render_text_frame(draw, cell.text_frame, cx + 6, ry + row_h * 0.14, cw - 12, row_h * 0.78, dpi)
+            pad_l = 0 if c_idx == 0 else 6
+            _render_text_frame(
+                draw,
+                cell.text_frame,
+                cx + pad_l,
+                ry + 4,
+                cw - pad_l - 6,
+                max(8.0, row_h - 8),
+                dpi,
+                default_anchor=MSO_ANCHOR.MIDDLE,
+            )
             cx += cw
+        ry += row_h
 
 
 def _draw_grid_overlay(img: Image.Image, grid: EditorialGrid, dpi: float) -> Image.Image:

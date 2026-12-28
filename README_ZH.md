@@ -3,7 +3,7 @@
 **Swiss 12×8 二维编辑网格 · 23 版式 + 23 出版级图表 · 六层学术去 AI 化 · 五道硬约束闸门（中英双语）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.12.0-B83A2D.svg)](./SKILL_ZH.md)
+[![Version](https://img.shields.io/badge/Version-2.13.0-B83A2D.svg)](./SKILL_ZH.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **English README**: [README.md](./README.md) ｜ **中文执行手册**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **English Entry**: [SKILL.md](./SKILL.md) ｜ **开源免责完整声明**: [DISCLAIMER.md](./DISCLAIMER.md)

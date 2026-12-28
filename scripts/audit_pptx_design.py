@@ -274,9 +274,11 @@ def _detect_orphan_line(txt: str, box_w_in: float, mar_l_in: float, font_pt: flo
                 lines_s[-1] += ch
                 cur_w += cw
         if len(lines_s) >= 2:
-            tail = lines_s[-1].strip("。，、；：. ")
-            if 1 <= len(tail) <= 2 and _str_w(lines_s[-1]) < avail_pt * 0.16:
-                return lines_s[-1].strip()
+            raw_tail = lines_s[-1].strip()
+            tail = raw_tail.strip("。，、；：！？.,;:!?)）]】 ")
+            # Catch both lone trailing punctuation (e.g. '。') and 1-2 stranded CJK characters
+            if raw_tail and len(tail) <= 2 and _str_w(raw_tail) < avail_pt * 0.18:
+                return raw_tail
     return None
 
 

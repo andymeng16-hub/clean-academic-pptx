@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -413,6 +414,8 @@ class EditorialDeckBuilder:
         line_spacing: float = 1.15,
         tracking: int = 0,
         indent_left_in: float = 0.0,
+        margin_top_in: float = 0.0,
+        margin_bottom_in: float = 0.0,
     ):
         tb = slide.shapes.add_textbox(
             Inches(rect.left),
@@ -426,8 +429,8 @@ class EditorialDeckBuilder:
         tf.vertical_anchor = valign
         tf.margin_left = Inches(0.0)
         tf.margin_right = Inches(0.0)
-        tf.margin_top = Inches(0.0)
-        tf.margin_bottom = Inches(0.0)
+        tf.margin_top = Inches(margin_top_in)
+        tf.margin_bottom = Inches(margin_bottom_in)
 
         p = tf.paragraphs[0]
         p.alignment = align
@@ -489,6 +492,65 @@ class EditorialDeckBuilder:
             if spec.get("tracking"):
                 _set_run_tracking(run, int(spec["tracking"]))
         return tb
+
+    def _place_content_title(
+        self,
+        slide,
+        title_text: str,
+        *,
+        col_span: int = 12,
+        max_pt: float = 30.0,
+        min_1line_pt: float = 25.0,
+        two_line_pt: float = 26.5,
+        meta_phrase: Optional[str] = None,
+        meta_cols: int = 2,
+    ) -> Tuple[int, float]:
+        """
+        Unified Swiss Editorial Title Rail across all top-title content layouts:
+        - Single-line titles ALWAYS sit vertically centered in R1 (MSO_ANCHOR.MIDDLE)
+          at 25-30pt so slide titles NEVER jump vertically when advancing slides, and
+          true content starts consistently at R2.5 (grid.row_mid(2) = 1.9115 in).
+        - Genuine 2-line titles expand cleanly into R1..R2 (MSO_ANCHOR.TOP), starting
+          content at R3 (grid.row_top(3) = 2.3708 in).
+        Returns (t_rows, content_top_y).
+        """
+        clean_meta = (meta_phrase or "").strip()
+        t_cols = max(6, col_span - meta_cols) if clean_meta else col_span
+        eff_em = sum(1.02 if "\u4e00" <= c <= "\u9fff" else 0.56 for c in title_text)
+        avail_w_pt = self.grid.span_width(t_cols) * 72.0
+        fit_1line_pt = avail_w_pt / max(1.0, eff_em)
+        if fit_1line_pt >= min_1line_pt:
+            t_sz = round(min(max_pt, fit_1line_pt), 1)
+            t_rows = 1
+        else:
+            t_sz = two_line_pt
+            t_rows = 2
+
+        self._add_textbox(
+            slide,
+            self.grid.cell(1, t_cols, 1, t_rows),
+            title_text,
+            font_family=self.vs.fonts.display,
+            font_size=t_sz,
+            bold=True,
+            color_hex=self.vs.palette.primary,
+            line_spacing=1.08,
+            valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
+        )
+        if clean_meta:
+            self._add_textbox(
+                slide,
+                self.grid.cell(t_cols + 1, col_span - t_cols, 1, t_rows),
+                clean_meta,
+                font_family=self.vs.fonts.body,
+                font_size=11.0,
+                color_hex=self.vs.palette.muted,
+                align=PP_ALIGN.RIGHT,
+                valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.BOTTOM,
+            )
+
+        content_top_y = self.grid.row_mid(2) if t_rows == 1 else self.grid.row_top(3)
+        return t_rows, content_top_y
 
     def _title_row_span(self, title: str, col_span: int, font_size: float = 24.0) -> int:
         """
@@ -700,6 +762,8 @@ class EditorialDeckBuilder:
         font_size: float = 13.0,
         color_hex: Optional[str] = None,
         space_after_pt: float = 7.0,
+        valign: MSO_ANCHOR = MSO_ANCHOR.TOP,
+        align: PP_ALIGN = PP_ALIGN.LEFT,
     ):
         tb = slide.shapes.add_textbox(
             Inches(rect.left), Inches(rect.top), Inches(rect.width), Inches(rect.height)
@@ -707,12 +771,15 @@ class EditorialDeckBuilder:
         _disable_shadow(tb)
         tf = tb.text_frame
         tf.word_wrap = True
+        tf.vertical_anchor = valign
         tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0.0)
+        n_p = len(phrases)
         for idx, phrase in enumerate(phrases):
             p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
+            p.alignment = align
             p.space_before = Pt(0)
-            p.space_after = Pt(space_after_pt)
-            p.line_spacing = 1.15
+            p.space_after = Pt(0.0 if idx == n_p - 1 else space_after_pt)
+            p.line_spacing = 1.18
             _set_paragraph_indent(p, 0.0, 0.0)
             r = p.add_run()
             r.text = phrase
@@ -810,13 +877,47 @@ class EditorialDeckBuilder:
             tracking=80,
         )
 
+    @staticmethod
+    def _infer_booktabs_col_alignments(
+        n_cols: int,
+        rows: Sequence[Sequence[str]],
+        explicit_alignments: Sequence[str],
+    ) -> List[str]:
+        """
+        Editorial Booktabs column alignment solver:
+        - Col 0 (stub) defaults to LEFT.
+        - Subsequent columns auto-detect numeric/statistical content (>= 60% numeric,
+          SE in parentheses, percentages, p-values, stars, or dashes) -> RIGHT-aligned;
+          qualitative text columns (Chinese or English prose/labels) -> LEFT-aligned!
+        """
+        num_re = re.compile(
+            r"^(?:[\(\[\{]?\s*[+\-−±<>≤≥~≈$€£¥]?\s*\d[\d,]*(?:\.\d+)?\s*"
+            r"(?:[%‰x×]|pp|bp|M|B|K|k|m|b|万|亿|年|月|天|元)?\s*[\)\]\}]?\s*\*{0,3}"
+            r"|[—–\-]|n\.?a\.?|N/A)$"
+        )
+        resolved: List[str] = []
+        for c_idx in range(n_cols):
+            if c_idx < len(explicit_alignments) and explicit_alignments[c_idx]:
+                resolved.append(str(explicit_alignments[c_idx]).lower())
+                continue
+            if c_idx == 0:
+                resolved.append("left")
+                continue
+            vals = [str(r[c_idx]).strip() for r in rows if c_idx < len(r) and str(r[c_idx]).strip()]
+            if not vals:
+                resolved.append("left")
+                continue
+            num_hits = sum(1 for v in vals if num_re.match(v))
+            resolved.append("right" if (num_hits / len(vals)) >= 0.60 else "left")
+        return resolved
+
     def _add_booktabs_table(self, slide, rect: Rect, table_spec: Dict[str, Any], compact: bool = False) -> None:
         headers: List[str] = table_spec["headers"]
         rows: List[List[str]] = table_spec["rows"]
         col_widths_frac: Optional[List[float]] = table_spec.get("col_widths")
         highlight_rows = set(table_spec.get("highlight_rows") or [])
         summary_divider_before: Optional[int] = table_spec.get("summary_divider_before")
-        alignments = table_spec.get("alignments") or []
+        alignments = self._infer_booktabs_col_alignments(len(headers), rows, table_spec.get("alignments") or [])
 
         n_rows = 1 + len(rows)
         n_cols = len(headers)
@@ -835,21 +936,28 @@ class EditorialDeckBuilder:
             if style_id is not None:
                 tbl_pr.remove(style_id)
 
-        # Column widths
+        # Column widths: explicit fractions, else smart content-weighted proportional widths
         if col_widths_frac and len(col_widths_frac) == n_cols:
             s = sum(col_widths_frac)
             for c_idx, frac in enumerate(col_widths_frac):
                 tbl.columns[c_idx].width = Inches(rect.width * (frac / s))
+        elif n_cols > 1:
+            def _vis_w(txt: str) -> float:
+                return sum(1.85 if "\u4e00" <= ch <= "\u9fff" else 1.0 for ch in str(txt).strip())
+
+            raw_w: List[float] = []
+            for c_idx in range(n_cols):
+                col_texts = [headers[c_idx]] + [r[c_idx] for r in rows if c_idx < len(r)]
+                peak = max((_vis_w(t) for t in col_texts), default=4.0)
+                # Slight floor so short columns (e.g. '当前状态' or 'p') still breathe cleanly
+                raw_w.append(max(7.5, peak + 2.5) * (1.12 if c_idx == 0 else 1.0))
+            tot_w = sum(raw_w)
+            fracs = [max(0.14, min(0.42, w / tot_w)) for w in raw_w]
+            f_sum = sum(fracs)
+            for c_idx, fr in enumerate(fracs):
+                tbl.columns[c_idx].width = Inches(rect.width * (fr / f_sum))
         else:
-            # Editorial default: slightly wider stub column 0
-            if n_cols > 1:
-                stub_w = rect.width * 0.34
-                other_w = (rect.width - stub_w) / (n_cols - 1)
-                tbl.columns[0].width = Inches(stub_w)
-                for c_idx in range(1, n_cols):
-                    tbl.columns[c_idx].width = Inches(other_w)
-            else:
-                tbl.columns[0].width = Inches(rect.width)
+            tbl.columns[0].width = Inches(rect.width)
 
         spacious_tbl = (not compact) and len(rows) <= 4 and n_cols <= 4
         dense_tbl = (not compact) and len(rows) >= 5
@@ -868,7 +976,7 @@ class EditorialDeckBuilder:
         for c_idx, text in enumerate(headers):
             cell = tbl.cell(0, c_idx)
             _set_cell_fill(cell, None)
-            _set_cell_margins(cell, left_in=0.06 if c_idx == 0 else 0.08, right_in=0.06, top_in=0.06, bottom_in=0.06)
+            _set_cell_margins(cell, left_in=0.0 if c_idx == 0 else 0.08, right_in=0.06, top_in=0.06, bottom_in=0.06)
             _set_cell_border(cell, "lnL", None, None)
             _set_cell_border(cell, "lnR", None, None)
             _set_cell_border(cell, "lnT", 1.5, self.vs.palette.primary)
@@ -894,7 +1002,7 @@ class EditorialDeckBuilder:
                 _set_cell_fill(cell, self.vs.palette.table_tint if is_hi else None)
                 _set_cell_margins(
                     cell,
-                    left_in=0.06 if c_idx == 0 else 0.08,
+                    left_in=0.0 if c_idx == 0 else 0.08,
                     right_in=0.06,
                     top_in=0.02 if is_se_row else 0.05,
                     bottom_in=0.05 if is_se_row else 0.04,
@@ -995,30 +1103,32 @@ class EditorialDeckBuilder:
                 line_spacing=1.25,
             )
 
-        # Left lower rail: Author & Affiliation (separated purely by whitespace — zero divider line)
-        author_lines = data.get("meta_phrases") or []
+        # Left lower rail: Author & Affiliation — bottom-locked to R8 baseline (matching right rail!)
+        author_lines = data.get("meta_phrases") or ([data["author"]] if data.get("author") else [])
         if author_lines:
             self._add_phrase_list(
                 slide,
                 self.grid.cell(1, 6 if has_photo else 7, 7, 2),
                 author_lines,
-                font_size=12.5,
+                font_size=12.0,
                 color_hex=meta_hex if dark else None,
-                space_after_pt=5.0,
+                space_after_pt=4.0,
+                valign=MSO_ANCHOR.BOTTOM,
             )
 
-        # Right lower rail: Venue / Date
-        venue_phrase = (data.get("meta_phrase") or "").strip()
+        # Right lower rail: Venue / Date — bottom-locked to exact same R8 baseline & font size
+        venue_phrase = (data.get("meta_phrase") or data.get("venue") or "").strip()
         if venue_phrase and not has_photo:
             self._add_textbox(
                 slide,
                 self.grid.cell(9, 4, 7, 2),
                 venue_phrase,
                 font_family=self.vs.fonts.body,
-                font_size=11.5,
+                font_size=12.0,
                 color_hex=meta_hex,
                 align=PP_ALIGN.RIGHT,
-                line_spacing=1.3,
+                valign=MSO_ANCHOR.BOTTOM,
+                line_spacing=1.18,
             )
         elif venue_phrase and has_photo:
             self._add_textbox(
@@ -1026,10 +1136,11 @@ class EditorialDeckBuilder:
                 self.grid.cell(6, 3, 7, 2),
                 venue_phrase,
                 font_family=self.vs.fonts.body,
-                font_size=10.5,
+                font_size=11.0,
                 color_hex=meta_hex,
                 align=PP_ALIGN.RIGHT,
-                line_spacing=1.3,
+                valign=MSO_ANCHOR.BOTTOM,
+                line_spacing=1.18,
             )
 
     def _render_section_monolith(self, slide, data: Dict[str, Any]) -> None:
@@ -1099,24 +1210,26 @@ class EditorialDeckBuilder:
             line_spacing=1.15,
         )
 
-        # Optional concise metadata phrase(s) anchored low in left rail (pure whitespace below title — zero underline)
+        # Optional concise metadata phrase(s) bottom-anchored cleanly onto R8 baseline in left rail
         if data.get("meta_phrases"):
             self._add_phrase_list(
                 slide,
                 self.grid.cell(1, 4, 6, 3),
                 data["meta_phrases"],
                 font_size=11.5,
-                space_after_pt=6.0,
+                space_after_pt=5.0,
+                valign=MSO_ANCHOR.BOTTOM,
             )
         elif data.get("meta_phrase"):
             self._add_textbox(
                 slide,
-                self.grid.cell(1, 4, 6, 2),
+                self.grid.cell(1, 4, 6, 3),
                 data["meta_phrase"],
                 font_family=self.vs.fonts.body,
                 font_size=11.5,
                 color_hex=self.vs.palette.muted,
-                line_spacing=1.28,
+                valign=MSO_ANCHOR.BOTTOM,
+                line_spacing=1.22,
             )
 
         # Open Col 5 negative-space channel separates Left (C1-4) from Right (C6-12) without a vertical wall line!
@@ -1145,7 +1258,10 @@ class EditorialDeckBuilder:
                         "line_spacing": 1.06,
                     }
                 )
-            self._add_rich_cell_textbox(slide, self.grid.cell(6, 7, 1, 1), hdr_paras, valign=MSO_ANCHOR.TOP)
+            # Subtle 0.08 in optical cap-line pad aligns 18pt Sans header flush with 29pt Serif left rail title
+            self._add_rich_cell_textbox(
+                slide, self.grid.cell(6, 7, 1, 1), hdr_paras, valign=MSO_ANCHOR.TOP, margin_top_in=0.08
+            )
             bullet_rect = self.grid.cell(6, 7, 2, 7)
         else:
             bullet_rect = self.grid.cell(6, 7, 1, 8)
@@ -1160,33 +1276,10 @@ class EditorialDeckBuilder:
 
     def _render_empirical_figure_dominant(self, slide, data: Dict[str, Any]) -> None:
         mirror = bool(data.get("mirror", False))
-        title_text = data["title"]
-        w_len = sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text)
-
-        # Larger commanding slide title vertically centered in R1 (up to 29pt, exact single-line fit for Georgia Bold ~0.59em)
-        avail_w_pt = self.grid.span_width(12) * 72.0
-        fit_1line_pt = avail_w_pt / max(1.0, w_len * 0.59)
-        if fit_1line_pt >= 24.5:
-            t_sz = round(min(29.0, fit_1line_pt), 1)
-            t_rows = 1
-        else:
-            t_sz = 26.5
-            t_rows = 2
-        b_row = 1 + t_rows
-        self._add_textbox(
-            slide,
-            self.grid.cell(1, 12, 1, t_rows),
-            title_text,
-            font_family=self.vs.fonts.display,
-            font_size=t_sz,
-            bold=True,
-            color_hex=self.vs.palette.primary,
-            line_spacing=1.08,
-            valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
+        t_rows, content_top_y = self._place_content_title(
+            slide, data["title"], col_span=12, max_pt=30.0, min_1line_pt=24.5, two_line_pt=26.5
         )
-
-        # True content starts cleanly at R2 50% midpoint (1.91 in) for generous top air under R1 title
-        content_top_y = self.grid.row_mid(2) if t_rows == 1 else self.grid.row_top(b_row)
+        b_row = 1 + t_rows
         content_bot_y = self.grid.row_bottom(8)
         content_h = content_bot_y - content_top_y
 
@@ -1393,42 +1486,17 @@ class EditorialDeckBuilder:
         )
 
     def _render_booktabs_table_spread(self, slide, data: Dict[str, Any]) -> None:
-        title_text = data["title"]
-        w_len = sum(2.0 if "\u4e00" <= c <= "\u9fff" else 1.0 for c in title_text)
-
-        # Commanding 1-line slide title vertically centered in R1 (up to 32pt, exact single-line fit for Georgia Bold ~0.59em)
-        t_cols = 10 if data.get("meta_phrase") else 12
-        avail_w_pt = self.grid.span_width(t_cols) * 72.0
-        fit_1line_pt = avail_w_pt / max(1.0, w_len * 0.59)
-        if fit_1line_pt >= 25.5:
-            t_sz = round(min(32.0, fit_1line_pt), 1)
-            t_rows = 1
-        else:
-            t_sz = 28.0
-            t_rows = 2
-        b_row = 1 + t_rows
-        self._add_textbox(
+        t_rows, _ = self._place_content_title(
             slide,
-            self.grid.cell(1, t_cols, 1, t_rows),
-            title_text,
-            font_family=self.vs.fonts.display,
-            font_size=t_sz,
-            bold=True,
-            color_hex=self.vs.palette.primary,
-            line_spacing=1.08,
-            valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.TOP,
+            data["title"],
+            col_span=12,
+            max_pt=30.0,
+            min_1line_pt=25.0,
+            two_line_pt=26.5,
+            meta_phrase=data.get("meta_phrase"),
+            meta_cols=2,
         )
-        if data.get("meta_phrase"):
-            self._add_textbox(
-                slide,
-                self.grid.cell(11, 2, 1, t_rows),
-                data["meta_phrase"],
-                font_family=self.vs.fonts.body,
-                font_size=11.0,
-                color_hex=self.vs.palette.muted,
-                align=PP_ALIGN.RIGHT,
-                valign=MSO_ANCHOR.MIDDLE if t_rows == 1 else MSO_ANCHOR.BOTTOM,
-            )
+        b_row = 1 + t_rows
 
         table_spec = data["table"]
         side_metrics: List[Dict[str, Any]] = (data.get("side_metrics") or [])[:2]
@@ -1639,25 +1707,22 @@ class EditorialDeckBuilder:
         )
 
     def _render_two_column_contrast(self, slide, data: Dict[str, Any]) -> None:
-        title_text = data["title"]
-        t_rows = self._title_row_span(title_text, 9, 28.0)
+        t_rows, content_top_y = self._place_content_title(slide, data["title"], col_span=12, max_pt=30.0)
         b_row = 1 + t_rows
+        has_sub = bool(data.get("left_subtitle") or data.get("right_subtitle"))
+        bot_y = self.grid.row_bottom(8)
 
-        self._add_textbox(
-            slide,
-            self.grid.cell(1, 9, 1, t_rows),
-            title_text,
-            font_family=self.vs.fonts.display,
-            font_size=28.0,
-            bold=True,
-            color_hex=self.vs.palette.primary,
-            line_spacing=1.08,
-        )
+        if t_rows == 1:
+            hdr_top = content_top_y  # R2.5 (1.9115 in) — generous air below R1 centered title
+            bu_top = self.grid.row_mid(3) if has_sub else self.grid.row_top(3)
+            hdr_h = bu_top - hdr_top
+        else:
+            hdr_top = self.grid.row_top(b_row)
+            bu_top = self.grid.row_top(b_row + 1)
+            hdr_h = self.grid.row_height
+        bu_h = bot_y - bu_top
 
-        top_y = self.grid.row_top(b_row)
         # Asymmetric 5 : 6 open split (Cols 1-5 vs Cols 7-12; Col 6 is open breath — zero vertical wall line)
-
-        # Left column header (+ optional 12.5pt side subheading) strictly on R[b_row], bullets strictly on R[b_row+1..8]
         l_paras = [
             {
                 "text": data.get("left_title", "Prior Literature"),
@@ -1665,7 +1730,7 @@ class EditorialDeckBuilder:
                 "font_size": TYPE_SCALE["side_heading"],
                 "bold": True,
                 "color_hex": self.vs.palette.muted,
-                "space_after": 2.0 if data.get("left_subtitle") else 0.0,
+                "space_after": 3.0 if data.get("left_subtitle") else 0.0,
                 "line_spacing": 1.06,
             }
         ]
@@ -1681,16 +1746,23 @@ class EditorialDeckBuilder:
                     "line_spacing": 1.06,
                 }
             )
-        self._add_rich_cell_textbox(slide, self.grid.cell(1, 5, b_row, 1), l_paras, valign=MSO_ANCHOR.MIDDLE)
+        self._add_rich_cell_textbox(
+            slide,
+            Rect(self.grid.col_left(1), hdr_top, self.grid.span_width(5), hdr_h),
+            l_paras,
+            valign=MSO_ANCHOR.TOP,
+            margin_top_in=0.0,
+        )
         self._add_beamer_bullets(
             slide,
-            self.grid.cell(1, 5, b_row + 1, 9 - (b_row + 1)),
+            Rect(self.grid.col_left(1), bu_top, self.grid.span_width(5), bu_h),
             data.get("left_bullets") or [],
             font_size=TYPE_SCALE["body_compact"],
             space_after_pt=10.0,
+            top_pad_in=0.04 if not has_sub else 0.0,
         )
 
-        # Right focal column header (+ optional 12.5pt side subheading) strictly on R[b_row], bullets strictly on R[b_row+1..8]
+        # Right focal column header + bullets share EXACT same hdr_top, bu_top, and body font size!
         r_paras = [
             {
                 "text": data.get("right_title", "This Study"),
@@ -1698,7 +1770,7 @@ class EditorialDeckBuilder:
                 "font_size": TYPE_SCALE["side_heading"],
                 "bold": True,
                 "color_hex": self.vs.palette.accent,
-                "space_after": 2.0 if data.get("right_subtitle") else 0.0,
+                "space_after": 3.0 if data.get("right_subtitle") else 0.0,
                 "line_spacing": 1.06,
             }
         ]
@@ -1714,53 +1786,76 @@ class EditorialDeckBuilder:
                     "line_spacing": 1.06,
                 }
             )
-        self._add_rich_cell_textbox(slide, self.grid.cell(7, 6, b_row, 1), r_paras, valign=MSO_ANCHOR.MIDDLE)
+        self._add_rich_cell_textbox(
+            slide,
+            Rect(self.grid.col_left(7), hdr_top, self.grid.span_width(6), hdr_h),
+            r_paras,
+            valign=MSO_ANCHOR.TOP,
+            margin_top_in=0.0,
+        )
         self._add_beamer_bullets(
             slide,
-            self.grid.cell(7, 6, b_row + 1, 9 - (b_row + 1)),
+            Rect(self.grid.col_left(7), bu_top, self.grid.span_width(6), bu_h),
             data.get("right_bullets") or [],
-            font_size=TYPE_SCALE["body_l1"],
+            font_size=TYPE_SCALE["body_compact"],
             space_after_pt=10.0,
+            top_pad_in=0.04 if not has_sub else 0.0,
         )
 
     def _render_horizontal_ledger(self, slide, data: Dict[str, Any]) -> None:
         rows: List[Dict[str, Any]] = data.get("rows") or []
         n = max(1, min(4, len(rows)))
-        t_rows = 1 if n == 4 else 2
-
-        self._add_textbox(
+        t_rows, _ = self._place_content_title(
             slide,
-            self.grid.cell(1, 9, 1, t_rows),
             data["title"],
-            font_family=self.vs.fonts.display,
-            font_size=26.0,
-            bold=True,
-            color_hex=self.vs.palette.primary,
-            line_spacing=1.08,
+            col_span=12,
+            max_pt=30.0,
+            meta_phrase=data.get("meta_phrase"),
+            meta_cols=3,
         )
-        if data.get("meta_phrase"):
-            self._add_textbox(
-                slide,
-                self.grid.cell(10, 3, 1, t_rows),
-                data["meta_phrase"],
-                font_family=self.vs.fonts.body,
-                font_size=11.5,
-                color_hex=self.vs.palette.muted,
-                align=PP_ALIGN.RIGHT,
-                valign=MSO_ANCHOR.BOTTOM,
-            )
+        rg = self.grid.spec.row_gutter
 
-        # Exact integer 2D row bands (R3..R4, R5..R6, R7..R8 for 3 rows!)
-        band_map = {
-            1: [(3, 6)],
-            2: [(3, 3), (6, 3)],
-            3: [(3, 2), (5, 2), (7, 2)],
-            4: [(2, 2), (4, 2), (6, 2), (8, 1)],
-        }[n]
+        # Equal-pitch 2D grid row bands starting cleanly at R2.5 (1-line title) or R3 (2-line title)
+        if t_rows == 1 and n <= 3:
+            if n == 1:
+                bands = [(self.grid.row_mid(2), self.grid.row_bottom(8) - self.grid.row_mid(2), None)]
+                closing_y = self.grid.row_bottom(8)
+            elif n == 2:
+                y0, y1 = self.grid.row_mid(2), self.grid.row_mid(5)
+                bands = [
+                    (y0, y1 - y0 - rg, None),
+                    (y1, self.grid.row_bottom(8) - y1, y1 - rg * 0.5),
+                ]
+                closing_y = self.grid.row_bottom(8)
+            else:
+                # 3 perfectly equal 2-row pitch bands (1.3875 in each): R2.5, R4.5, R6.5!
+                y0, y1, y2 = self.grid.row_mid(2), self.grid.row_mid(4), self.grid.row_mid(6)
+                band_h = y1 - y0 - rg
+                bands = [
+                    (y0, band_h, None),
+                    (y1, band_h, y1 - rg * 0.5),
+                    (y2, band_h, y2 - rg * 0.5),
+                ]
+                closing_y = y2 + band_h + rg * 0.5
+        else:
+            band_map = {
+                1: [(3, 6)],
+                2: [(3, 3), (6, 3)],
+                3: [(3, 2), (5, 2), (7, 2)],
+                4: [(2, 2), (4, 2), (6, 2), (8, 1)] if t_rows == 1 else [(3, 2), (5, 1), (6, 1), (7, 2)],
+            }[n]
+            bands = [
+                (
+                    self.grid.row_top(rs),
+                    self.grid.span_height(rsp),
+                    self.grid.gutter_y(rs - 1) if idx > 0 else None,
+                )
+                for idx, (rs, rsp) in enumerate(band_map)
+            ]
+            closing_y = self.grid.row_bottom(8)
 
-        for idx, (row, (r_start, r_span)) in enumerate(zip(rows[:n], band_map)):
-            if idx > 0:
-                rule_y = self.grid.gutter_y(r_start - 1)
+        for idx, (row, (by, bh, rule_y)) in enumerate(zip(rows[:n], bands)):
+            if rule_y is not None:
                 self._add_hairline(
                     slide,
                     self.grid.col_left(1),
@@ -1771,136 +1866,148 @@ class EditorialDeckBuilder:
                     hex_color=self.vs.palette.hairline,
                 )
 
+            # TOP-align all 3 columns onto ONE razor-straight horizontal baseline (optical cap-height matched!)
+            top_pad = 0.14 if n <= 3 else 0.08
+            idx_pad = max(0.02, top_pad - 0.09)
             index_str = str(row.get("index", f"{idx + 1:02d}"))
             self._add_textbox(
                 slide,
-                self.grid.cell(1, 1, r_start, r_span),
+                Rect(self.grid.col_left(1), by, self.grid.span_width(1), bh),
                 index_str,
                 font_family=self.vs.fonts.display,
-                font_size=TYPE_SCALE["ledger_index"],
+                font_size=TYPE_SCALE["ledger_index"] if n <= 3 else 20.0,
                 bold=False,
                 color_hex=self.vs.palette.accent,
-                valign=MSO_ANCHOR.MIDDLE,
+                valign=MSO_ANCHOR.TOP,
+                margin_top_in=idx_pad,
             )
             self._add_textbox(
                 slide,
-                self.grid.cell(2, 3, r_start, r_span),
+                Rect(self.grid.col_left(2), by, self.grid.span_width(3), bh),
                 row.get("label", ""),
                 font_family=self.vs.fonts.body,
-                font_size=TYPE_SCALE["ledger_label"],
+                font_size=TYPE_SCALE["ledger_label"] if n <= 3 else 15.0,
                 bold=True,
                 color_hex=self.vs.palette.primary,
                 line_spacing=1.18,
-                valign=MSO_ANCHOR.MIDDLE,
+                valign=MSO_ANCHOR.TOP,
+                margin_top_in=top_pad,
             )
             row_bullets = row.get("bullets") or ([{"text": row["text"]}] if row.get("text") else [])
             self._add_beamer_bullets(
                 slide,
-                self.grid.cell(5, 8, r_start, r_span),
+                Rect(self.grid.col_left(5), by, self.grid.span_width(8), bh),
                 row_bullets,
                 font_size=TYPE_SCALE["body_l1"] if n <= 3 else 14.5,
                 space_after_pt=7.0,
+                top_pad_in=top_pad,
             )
 
         self._add_hairline(
             slide,
             self.grid.col_left(1),
-            self.grid.row_bottom(8),
+            closing_y,
             self.grid.col_right(12),
-            self.grid.row_bottom(8),
+            closing_y,
             pt_width=1.0,
             hex_color=self.vs.palette.primary,
         )
 
     def _render_kpi_metric_lead(self, slide, data: Dict[str, Any]) -> None:
-        self._add_textbox(
-            slide,
-            self.grid.cell(1, 10, 1, 2),
-            data["title"],
-            font_family=self.vs.fonts.display,
-            font_size=26.0,
-            bold=True,
-            color_hex=self.vs.palette.primary,
-            line_spacing=1.08,
-        )
+        t_rows, content_top_y = self._place_content_title(slide, data["title"], col_span=12, max_pt=30.0)
+        b_row = 1 + t_rows
+        rg = self.grid.spec.row_gutter
+        bot_y = self.grid.row_bottom(8)
 
         metrics: List[Dict[str, Any]] = data.get("metrics") or []
         # Cap hero display callouts at <= 2 (ban 3-4 stacked AI dashboard stat dumps) and omit inter-KPI cage lines!
         n_m = max(1, min(2, len(metrics)))
-        m_bands = {1: [(3, 6)], 2: [(3, 3), (6, 3)]}[n_m]
-
-        # Pure open typography for hero metric (zero horizontal line below title, zero divider lines)
-
-        for idx, (m, (r_start, r_span)) in enumerate(zip(metrics[:n_m], m_bands)):
-            self._add_textbox(
-                slide,
-                self.grid.cell(1, 5, r_start, 1),
-                str(m.get("value", "")),
-                font_family=self.vs.fonts.display,
-                font_size=46.0 if n_m == 1 else 42.0,
-                bold=True,
-                color_hex=self.vs.palette.accent if idx == 0 else self.vs.palette.primary,
-                line_spacing=1.0,
+        if t_rows == 1:
+            m_rects = (
+                [Rect(self.grid.col_left(1), content_top_y, self.grid.span_width(5), bot_y - content_top_y)]
+                if n_m == 1
+                else [
+                    Rect(self.grid.col_left(1), self.grid.row_mid(2), self.grid.span_width(5), self.grid.row_mid(5) - self.grid.row_mid(2) - rg),
+                    Rect(self.grid.col_left(1), self.grid.row_mid(5), self.grid.span_width(5), bot_y - self.grid.row_mid(5)),
+                ]
             )
-            self._add_textbox(
-                slide,
-                self.grid.cell(1, 5, r_start + 1, 1),
-                m.get("label", ""),
-                font_family=self.vs.fonts.body,
-                font_size=15.0,
-                bold=True,
-                color_hex=self.vs.palette.primary,
-            )
+        else:
+            m_bands = {1: [(3, 6)], 2: [(3, 3), (6, 3)]}[n_m]
+            m_rects = [self.grid.cell(1, 5, rs, rsp) for rs, rsp in m_bands]
+
+        for idx, (m, m_rect) in enumerate(zip(metrics[:n_m], m_rects)):
+            m_paras = [
+                {
+                    "text": str(m.get("value", "")),
+                    "font_family": self.vs.fonts.display,
+                    "font_size": 46.0 if n_m == 1 else 42.0,
+                    "bold": True,
+                    "color_hex": self.vs.palette.accent if idx == 0 else self.vs.palette.primary,
+                    "line_spacing": 1.0,
+                    "space_after": 6.0,
+                },
+                {
+                    "text": m.get("label", ""),
+                    "font_family": self.vs.fonts.body,
+                    "font_size": 15.5,
+                    "bold": True,
+                    "color_hex": self.vs.palette.primary,
+                    "line_spacing": 1.15,
+                    "space_after": 4.0 if m.get("note") else 0.0,
+                },
+            ]
             if m.get("note"):
-                self._add_textbox(
-                    slide,
-                    self.grid.cell(1, 5, r_start + 2, 1),
-                    m["note"],
-                    font_family=self.vs.fonts.body,
-                    font_size=12.5,
-                    color_hex=self.vs.palette.muted,
+                m_paras.append(
+                    {
+                        "text": m["note"],
+                        "font_family": self.vs.fonts.body,
+                        "font_size": 12.5,
+                        "color_hex": self.vs.palette.muted,
+                        "line_spacing": 1.18,
+                    }
                 )
+            self._add_rich_cell_textbox(slide, m_rect, m_paras, valign=MSO_ANCHOR.TOP, margin_top_in=0.0)
 
         if data.get("right_title"):
+            hdr_top = content_top_y if t_rows == 1 else self.grid.row_top(b_row)
+            bu_top = self.grid.row_top(3) if t_rows == 1 else self.grid.row_top(b_row + 1)
             self._add_textbox(
                 slide,
-                self.grid.cell(7, 6, 3, 1),
+                Rect(self.grid.col_left(7), hdr_top, self.grid.span_width(6), bu_top - hdr_top),
                 data["right_title"],
                 font_family=self.vs.fonts.body,
                 font_size=TYPE_SCALE["column_header"],
                 bold=True,
                 color_hex=self.vs.palette.primary,
+                valign=MSO_ANCHOR.TOP,
             )
-            b_rect = self.grid.cell(7, 6, 4, 5)
+            b_rect = Rect(self.grid.col_left(7), bu_top, self.grid.span_width(6), bot_y - bu_top)
         else:
-            b_rect = self.grid.cell(7, 6, 3, 6)
+            b_rect = Rect(self.grid.col_left(7), content_top_y, self.grid.span_width(6), bot_y - content_top_y)
 
         self._add_beamer_bullets(
             slide, b_rect, data.get("bullets") or [], font_size=TYPE_SCALE["body_l1"], space_after_pt=11.0
         )
 
     def _render_matrix_framework(self, slide, data: Dict[str, Any]) -> None:
-        self._add_textbox(
-            slide,
-            self.grid.cell(1, 10, 1, 1),
-            data["title"],
-            font_family=self.vs.fonts.display,
-            font_size=26.0,
-            bold=True,
-            color_hex=self.vs.palette.primary,
-        )
+        t_rows, _ = self._place_content_title(slide, data["title"], col_span=12, max_pt=30.0)
         if data.get("x_axis_label"):
+            x_lbl_rect = (
+                Rect(self.grid.col_left(2), self.grid.row_mid(2), self.grid.span_width(11), self.grid.row_top(3) - self.grid.row_mid(2))
+                if t_rows == 1
+                else self.grid.cell(2, 11, 2, 1)
+            )
             self._add_textbox(
                 slide,
-                self.grid.cell(2, 11, 2, 1),
+                x_lbl_rect,
                 data["x_axis_label"].upper(),
                 font_family=self.vs.fonts.body,
-                font_size=11.0,
+                font_size=12.0,
                 bold=True,
                 color_hex=self.vs.palette.muted,
                 align=PP_ALIGN.CENTER,
-                valign=MSO_ANCHOR.BOTTOM,
-                tracking=110,
+                valign=MSO_ANCHOR.MIDDLE,
+                tracking=90,
             )
         if data.get("y_axis_label"):
             self._add_textbox(
@@ -1908,10 +2015,12 @@ class EditorialDeckBuilder:
                 self.grid.cell(1, 1, 3, 6),
                 data["y_axis_label"],
                 font_family=self.vs.fonts.body,
-                font_size=11.0,
+                font_size=10.5,
                 bold=True,
                 color_hex=self.vs.palette.muted,
+                align=PP_ALIGN.RIGHT,
                 valign=MSO_ANCHOR.MIDDLE,
+                line_spacing=1.22,
             )
 
         # Intersecting 2D grid crosshair: vertical at Col 7 midpoint, horizontal at gutter_y(5)
@@ -1920,40 +2029,51 @@ class EditorialDeckBuilder:
         self._add_hairline(slide, cx, self.grid.row_top(3), cx, self.grid.row_bottom(8), 0.75, self.vs.palette.primary)
         self._add_hairline(slide, self.grid.col_left(2), cy, self.grid.col_right(12), cy, 0.75, self.vs.palette.primary)
 
-        # Four open quadrants strictly on integer grid cells: (C2-6 | C8-12) x (R3-5 | R6-8)
+        # Four open quadrants with 100% symmetric spacing around the crosshair: (C2-6 | C8-12) x (R3-5 | R6-8)
         quad_cells = [(2, 5, 3), (8, 5, 3), (2, 5, 6), (8, 5, 6)]
         quads = data.get("quadrants") or []
+        q_w_pt = self.grid.span_width(5) * 72.0
+        any_2line_q = any(
+            sum(1.02 if "\u4e00" <= ch <= "\u9fff" else 0.55 for ch in str(q.get("title", ""))) * 16.5 > q_w_pt
+            for q in quads[:4]
+        )
         for q, (cs, sp, rs) in zip(quads[:4], quad_cells):
             is_focal = bool(q.get("focal", False))
+            q_top = self.grid.row_top(rs)
+            q_bot = self.grid.row_bottom(rs + 2)
+            if any_2line_q:
+                hdr_rect = self.grid.cell(cs, sp, rs, 1)
+                bu_rect = self.grid.cell(cs, sp, rs + 1, 2)
+                bu_pad = 0.04
+            else:
+                # Top-half heading (row_top -> row_mid) + bottom-aligned bullets starting at row_mid (0.00 overlap, 100% symmetric!)
+                mid_y = self.grid.row_mid(rs)
+                hdr_rect = Rect(self.grid.col_left(cs), q_top, self.grid.span_width(sp), mid_y - q_top)
+                bu_rect = Rect(self.grid.col_left(cs), mid_y, self.grid.span_width(sp), q_bot - mid_y)
+                bu_pad = 0.14
             self._add_textbox(
                 slide,
-                self.grid.cell(cs, sp, rs, 1),
+                hdr_rect,
                 q.get("title", ""),
                 font_family=self.vs.fonts.body,
-                font_size=16.0,
+                font_size=16.5,
                 bold=True,
                 color_hex=self.vs.palette.accent if is_focal else self.vs.palette.primary,
-                valign=MSO_ANCHOR.MIDDLE,
+                valign=MSO_ANCHOR.TOP,
+                margin_top_in=0.08,
             )
             q_bullets = q.get("bullets") or ([{"text": q["text"]}] if q.get("text") else [])
             self._add_beamer_bullets(
                 slide,
-                self.grid.cell(cs, sp, rs + 1, 2),
+                bu_rect,
                 q_bullets,
                 font_size=14.5,
                 space_after_pt=6.0,
+                top_pad_in=bu_pad,
             )
 
     def _render_timeline_process(self, slide, data: Dict[str, Any]) -> None:
-        self._add_textbox(
-            slide,
-            self.grid.cell(1, 10, 1, 1),
-            data["title"],
-            font_family=self.vs.fonts.display,
-            font_size=26.0,
-            bold=True,
-            color_hex=self.vs.palette.primary,
-        )
+        self._place_content_title(slide, data["title"], col_span=12, max_pt=30.0)
 
         milestones: List[Dict[str, Any]] = data.get("milestones") or []
         n = max(1, min(4, len(milestones)))
@@ -2001,50 +2121,55 @@ class EditorialDeckBuilder:
             )
 
     def _render_conclusion_synthesis(self, slide, data: Dict[str, Any]) -> None:
-        # Left wide editorial conclusion column (Cols 1-7)
-        self._add_textbox(
-            slide,
-            self.grid.cell(1, 7, 1, 2),
-            data["title"],
-            font_family=self.vs.fonts.display,
-            font_size=30.0,
-            bold=True,
-            color_hex=self.vs.palette.primary,
-            line_spacing=1.1,
-        )
+        # Unified R1-centered 1-line title + R2.5 content start (zero jump vs. preceding slides!)
+        t_rows, content_top_y = self._place_content_title(slide, data["title"], col_span=12, max_pt=30.0)
+        bot_y = self.grid.row_bottom(8)
 
-        # Open typography takeaways directly below title (zero horizontal underline below title)
+        # Left wide editorial takeaways (Cols 1-7, R2.5..R8 when 1-line title, else R3..R8)
         self._add_beamer_bullets(
             slide,
-            self.grid.cell(1, 7, 3, 6),
+            Rect(self.grid.col_left(1), content_top_y, self.grid.span_width(7), bot_y - content_top_y),
             data.get("takeaways") or data.get("bullets") or [],
             font_size=TYPE_SCALE["body_l1"],
             space_after_pt=12.0,
         )
 
-        # Right rail (Cols 9-12): Upper Rows 1-4 intentional void, Lower Rows 5-8 contact/replication metadata (open Col 8 void, no vertical wall)
-
-        if data.get("right_title"):
-            self._add_textbox(
+        # Right rail (Cols 9-12, R5..R8): unified single textbox bottom-locked to R8 (zero detached heading gulf!)
+        r_heading = (data.get("right_title") or data.get("contact_heading") or "").strip()
+        r_lines = list(data.get("meta_phrases") or data.get("contact_lines") or [])
+        if r_heading or r_lines:
+            rail_paras: List[Dict[str, Any]] = []
+            if r_heading:
+                rail_paras.append(
+                    {
+                        "text": r_heading,
+                        "font_family": self.vs.fonts.body,
+                        "font_size": 14.0,
+                        "bold": True,
+                        "color_hex": self.vs.palette.primary,
+                        "space_after": 8.0 if r_lines else 0.0,
+                        "line_spacing": 1.12,
+                    }
+                )
+            for idx, line in enumerate(r_lines):
+                rail_paras.append(
+                    {
+                        "text": str(line),
+                        "font_family": self.vs.fonts.body,
+                        "font_size": 12.0,
+                        "bold": False,
+                        "color_hex": self.vs.palette.muted,
+                        "space_after": 0.0 if idx == len(r_lines) - 1 else 5.0,
+                        "line_spacing": 1.20,
+                    }
+                )
+            self._add_rich_cell_textbox(
                 slide,
-                self.grid.cell(9, 4, 5, 1),
-                data["right_title"],
-                font_family=self.vs.fonts.body,
-                font_size=13.5,
-                bold=True,
-                color_hex=self.vs.palette.primary,
-            )
-            meta_rect = self.grid.cell(9, 4, 6, 3)
-        else:
-            meta_rect = self.grid.cell(9, 4, 5, 4)
-
-        if data.get("meta_phrases"):
-            self._add_phrase_list(
-                slide,
-                meta_rect,
-                data["meta_phrases"],
-                font_size=11.5,
-                space_after_pt=7.0,
+                self.grid.cell(9, 4, 5, 4),
+                rail_paras,
+                valign=MSO_ANCHOR.BOTTOM,
+                margin_top_in=0.0,
+                margin_bottom_in=0.0,
             )
 
     # =========================================================================

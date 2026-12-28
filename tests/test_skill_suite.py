@@ -1108,6 +1108,154 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             self.assertIn("R04-ALT-TEXT", bad_codes)
             self.assertIn("R03-IMAGE-UPSCALE", bad_codes)
 
+    def test_cross_slide_alignment_ledger_booktabs_matrix_and_orphan_punctuation(self) -> None:
+        from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+
+        spec = {
+            "mode": "paper_seminar",
+            "palette": "crimson_consulting",
+            "font_pairing": "cjk_editorial",
+            "slides": [
+                {
+                    "layout": "cover_editorial",
+                    "kicker": "研究议程",
+                    "title": "公交电力化的问题复杂度与主要约束",
+                    "subtitle": "车队替换经济效益与充电调度",
+                    "meta_phrases": ["研究笔记整理", "2026 年 12 月"],
+                    "meta_phrase": "工作稿，待补充实证数据",
+                },
+                {
+                    "layout": "horizontal_ledger",
+                    "title": "分析框架：成本、退出与调度三个维度",
+                    "rows": [
+                        {"index": "01", "label": "电动梯队成本", "text": "比较购置、电池更换与充电设施投入的完整成本序列。"},
+                        {"index": "02", "label": "柴油梯队退出", "text": "核算提前退役带来的残值损失、处置费用与合同调整成本。"},
+                        {"index": "03", "label": "充电调度约束", "text": "识别线路班次、充电窗口、场站容量与电网接入之间的匹配约束。"},
+                    ],
+                },
+                {
+                    "layout": "two_column_contrast",
+                    "title": "成本边界：电动化增量成本与柴油退出成本",
+                    "left_title": "电动梯队增量成本",
+                    "left_subtitle": "新增与持续投入",
+                    "left_bullets": [{"lead_in": "购置与电池", "text": "车辆购置、动力电池更换与质保安排构成资本支出。"}],
+                    "right_title": "柴油梯队退出成本",
+                    "right_subtitle": "提前退出的代价",
+                    "right_bullets": [{"lead_in": "残值损失", "text": "未到折旧年限的柴油车辆提前退出产生账面损失。"}],
+                },
+                {
+                    "layout": "booktabs_table_spread",
+                    "title": "证据缺口：评估所需数据与当前状态",
+                    "table": {
+                        "headers": ["评估环节", "核心变量", "数据需求", "当前状态"],
+                        "rows": [
+                            ["电动梯队成本", "购置、能耗、维保", "全生命周期车辆台账", "待补充"],
+                            ["柴油梯队退出", "残值、处置、合同", "资产折旧与处置记录", "待补充"],
+                        ],
+                    },
+                },
+                {
+                    "layout": "matrix_framework",
+                    "title": "约束结构：技术、经济、制度与运行",
+                    "x_axis_label": "约束属性：技术条件到制度安排",
+                    "y_axis_label": "约束层级：车辆到电网",
+                    "quadrants": [
+                        {"title": "经济成本约束", "text": "车辆购置与柴油退出成本决定财务可行性。"},
+                        {"title": "技术系统约束", "text": "充电功率与配电容量决定技术可行性。"},
+                        {"title": "运行调度约束", "text": "班次时刻与充电窗口决定车队可用率。"},
+                        {"title": "制度合同约束", "text": "采购规则与车辆处置要求决定实施节奏。"},
+                    ],
+                },
+                {
+                    "layout": "booktabs_table_spread",
+                    "title": "基准回归：定量系数右对齐验证",
+                    "table": {
+                        "headers": ["估计方法", "汇总效应", "标准误", "事前 p 值"],
+                        "rows": [
+                            ["双重稳健", "+0.146***", "(0.028)", "0.72"],
+                            ["交互加权", "+0.141***", "(0.030)", "0.69"],
+                        ],
+                    },
+                },
+                {
+                    "layout": "conclusion_synthesis",
+                    "title": "结论：核心判断与后续工作",
+                    "bullets": [{"lead_in": "整体效益", "text": "电动梯队经济效益需要覆盖全生命周期成本。"}],
+                    "right_title": "后续数据补充",
+                    "meta_phrases": ["电动梯队成本台账", "柴油退出与处置记录"],
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            out_pptx = Path(td) / "align_check.pptx"
+            build_academic_deck.EditorialDeckBuilder(spec, base_dir=Path(td)).build(out_pptx)
+            audit = audit_pptx_design.audit_pptx(out_pptx, spec=spec)
+            self.assertTrue(audit.passed, audit_pptx_design.format_audit_report(audit))
+            self.assertEqual(audit.warn_count, 0, audit_pptx_design.format_audit_report(audit))
+
+            prs = Presentation(str(out_pptx))
+            # 1. Cover bottom-left and bottom-right metadata both lock to BOTTOM anchor
+            cover_bottom_anchors = [
+                sh.text_frame.vertical_anchor
+                for sh in prs.slides[0].shapes
+                if sh.has_text_frame and ("研究笔记整理" in sh.text_frame.text or "工作稿" in sh.text_frame.text)
+            ]
+            self.assertEqual(cover_bottom_anchors, [MSO_ANCHOR.BOTTOM, MSO_ANCHOR.BOTTOM])
+
+            # 2. All top-title content slides (Slides 2..7) share IDENTICAL R1 top & MIDDLE anchor!
+            for s_idx in range(1, 7):
+                t_shapes = [
+                    sh for sh in prs.slides[s_idx].shapes
+                    if sh.has_text_frame and any(r.font.size and r.font.size.pt >= 25.0 for p in sh.text_frame.paragraphs for r in p.runs)
+                ]
+                self.assertEqual(len(t_shapes), 1)
+                self.assertEqual(t_shapes[0].text_frame.vertical_anchor, MSO_ANCHOR.MIDDLE)
+                self.assertAlmostEqual(t_shapes[0].top / grid_engine.EMU_PER_INCH, self.grid_ref_r1(), places=3)
+
+            # 3. horizontal_ledger: index '01', label '电动梯队成本', and row-1 bullet share IDENTICAL top & TOP anchor
+            s_ledger = prs.slides[1]
+            row1_boxes = [
+                sh for sh in s_ledger.shapes
+                if sh.has_text_frame and (
+                    sh.text_frame.text.strip() in ("01", "电动梯队成本")
+                    or "完整成本序列" in sh.text_frame.text
+                )
+            ]
+            self.assertEqual(len(row1_boxes), 3)
+            self.assertEqual(len({sh.top for sh in row1_boxes}), 1)
+            for sh in row1_boxes:
+                self.assertEqual(sh.text_frame.vertical_anchor, MSO_ANCHOR.TOP)
+
+            # 4. Qualitative Chinese Booktabs table auto-LEFT-aligns all 4 columns; Numeric table auto-RIGHT-aligns cols 1..3
+            qual_tbl = next(sh.table for sh in prs.slides[3].shapes if sh.has_table)
+            for c_i in range(4):
+                self.assertEqual(qual_tbl.cell(0, c_i).text_frame.paragraphs[0].alignment, PP_ALIGN.LEFT)
+                self.assertEqual(qual_tbl.cell(1, c_i).text_frame.paragraphs[0].alignment, PP_ALIGN.LEFT)
+            num_tbl = next(sh.table for sh in prs.slides[5].shapes if sh.has_table)
+            self.assertEqual(num_tbl.cell(1, 0).text_frame.paragraphs[0].alignment, PP_ALIGN.LEFT)
+            for c_i in range(1, 4):
+                self.assertEqual(num_tbl.cell(1, c_i).text_frame.paragraphs[0].alignment, PP_ALIGN.RIGHT)
+
+            # 5. conclusion_synthesis right rail combines heading + list into ONE bottom-locked textbox
+            s_conc = prs.slides[6]
+            rail_boxes = [sh for sh in s_conc.shapes if sh.has_text_frame and "后续数据补充" in sh.text_frame.text]
+            self.assertEqual(len(rail_boxes), 1)
+            self.assertIn("电动梯队成本台账", rail_boxes[0].text_frame.text)
+            self.assertEqual(rail_boxes[0].text_frame.vertical_anchor, MSO_ANCHOR.BOTTOM)
+
+            # 6. Orphan detector catches lone trailing CJK punctuation '。' stranded on final wrapped line
+            orphan = audit_pptx_design._detect_orphan_line(
+                "比较购置、电池更换、能源消耗、维护保养与充电设施投入的完整成本序列。",
+                box_w_in=7.84,
+                mar_l_in=0.20,
+                font_pt=17.3,
+            )
+            self.assertEqual(orphan, "。")
+
+    @staticmethod
+    def grid_ref_r1() -> float:
+        return grid_engine.EditorialGrid().row_top(1)
+
 
 if __name__ == "__main__":
     unittest.main()
