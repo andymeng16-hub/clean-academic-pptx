@@ -1252,6 +1252,50 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             )
             self.assertEqual(orphan, "。")
 
+    def test_optional_dashed_image_placeholder_and_side_figure_slot(self) -> None:
+        spec = {
+            "mode": "paper_seminar",
+            "palette": "crimson_consulting",
+            "font_pairing": "editorial_serif_sans",
+            "slides": [
+                {
+                    "layout": "cover_editorial",
+                    "kicker": "Research Seminar",
+                    "title": "Bus Electrification Economics",
+                    "subtitle": "Fleet Replacement And Charging Scheduling",
+                    "meta_phrases": ["Research Team", "December 2026"],
+                    "meta_phrase": "Working Draft",
+                    "image_placeholder": "Optional Electric Bus Depot Photo",
+                },
+                {
+                    "layout": "thesis_asymmetric_split",
+                    "title": "Core Question: Fleet Economics",
+                    "meta_phrases": ["Unit: Full Fleet", "Scope: Life Cycle"],
+                    "image_placeholder": "Optional Context Diagram",
+                    "right_title": "Key Dimensions",
+                    "bullets": [{"lead_in": "Fleet Scope", "text": "Evaluate electric adoption at full depot scale rather than single-bus price."}],
+                },
+                {
+                    "layout": "conclusion_synthesis",
+                    "title": "Conclusion: Findings And Next Steps",
+                    "bullets": [{"lead_in": "Main Result", "text": "Life-cycle costs and charging windows jointly govern fleet replacement timing."}],
+                    "image_placeholder": "Optional Depot Photo Or QR Code",
+                    "right_title": "Follow-Up Inputs",
+                    "meta_phrases": ["Fleet Cost Ledger", "Depot Load Records"],
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            out_pptx = Path(td) / "ph_demo.pptx"
+            build_academic_deck.EditorialDeckBuilder(spec, base_dir=Path(td)).build(out_pptx)
+            audit = audit_pptx_design.audit_pptx(out_pptx, spec=spec)
+            self.assertTrue(audit.passed, audit_pptx_design.format_audit_report(audit))
+            self.assertEqual(audit.warn_count, 0, audit_pptx_design.format_audit_report(audit))
+            prs = Presentation(str(out_pptx))
+            for sl in prs.slides:
+                dashed = sl._element.xpath(".//a:prstDash[@val='dash']")
+                self.assertGreaterEqual(len(dashed), 1, "Expected dashed image_placeholder border on slide")
+
     @staticmethod
     def grid_ref_r1() -> float:
         return grid_engine.EditorialGrid().row_top(1)

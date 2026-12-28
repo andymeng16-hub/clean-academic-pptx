@@ -9,7 +9,7 @@ description: >-
   when executed by fast or low-reasoning LLMs (e.g. WorkBuddy).
 license: MIT
 metadata:
-  version: "2.13.0"
+  version: "2.14.0"
   architecture: "Mode A (From Scratch) + Mode B (Existing PPTX Redesign: Alignment + Storyline Auditor) + WorkBuddy 5-Gate Pipeline + True 2D 12x8 Swiss Grid & PwC Envelope Lock + UCSD/Mayer/Kosslyn Multimedia Learning Controls (Auto OOXML Alt Text, >=110 DPI Upscale Guard, Opt-in Click Reveal & Dim) + 23 Archetypes + 23 Charts + 17 WCAG Palettes (EN/ZH)"
   standards: "Swiss International Typographic Style, Editorial Design, Mayer Multimedia Learning (2009), Kosslyn Clear and to the Point (2007), UCSD Multimedia Best Practices, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
 ---
@@ -25,6 +25,7 @@ Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
    - **STRIP ALL HEADERS & FOOTERS FIRST & PURE WHITE DEFAULT**: Keep **ONLY** bottom-left `source` / `Note.` (bold prefix **`Source:`** / **`Note.`** + regular text) and bottom-right slide page number (`01`, `02`, ...) on a pure crisp `#FFFFFF` default canvas — zero top headers, zero header banners/logos, zero running footers (`R01-HEADER-CHROME`).
    - **R1-CENTERED LARGER TITLES, R2 50% CONTENT START & 2-GUTTER SPLIT BREATHING**: Commanding 1-line display titles (`28–32 pt`, vertically centered in `R1`), true content starting at the `R2` 50% midpoint (`row_mid(2)`), and a 2-gutter (`0.40 in`) breathing channel between left exhibits (`C1..C8`) and right rails (`C9..C12`).
    - **ZERO HORIZONTAL LINE UNDER TITLES** (`R02-TITLE-UNDERLINE`) and **ZERO SHADOWS ON ANY SHAPE, CONNECTOR, CHART, PICTURE, OR THEME** (`R01-SHADOW`, `R01-THEME-SHADOW`).
+   - **CONSCIOUS NEGATIVE SPACE & OPT-IN IMAGE FRAMES**: Side voids on `cover_editorial`, `thesis_asymmetric_split`, and `conclusion_synthesis` are intentional breathing room (never fill them with decorative slop). Only when the user wants a real photo, diagram, or QR code in a side zone, attach `backdrop_photo` / `side_figure_path`, or set `"image_placeholder": "..."` to render an unfilled, zero-shadow dashed hairline guide box locked to exact grid coordinates.
 2. **MANDATORY COMMANDS (MODE A FROM SCRATCH & MODE B EXISTING PPTX REDESIGN)**:
    ```bash
    # Mode B ONLY (when given an EXISTING .pptx): extract media/text + audit 2D alignment + diagnose Storyline ADD/DELETE/MERGE/SPLIT/REORDER FIRST!

@@ -136,6 +136,8 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "side_metrics",
     "side_blocks",
     "figure_path",
+    "side_figure_path",
+    "image_placeholder",
     "figure_caption",
     "alt_text",
     "progressive_reveal",

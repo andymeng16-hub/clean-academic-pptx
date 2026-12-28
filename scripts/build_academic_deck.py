@@ -375,6 +375,110 @@ class EditorialDeckBuilder:
             y_t = self.grid.row_top(r)
             self._add_hairline(slide, self.grid.col_left(1), y_t, self.grid.col_right(12), y_t, 0.35, self.vs.palette.hairline)
 
+    def _add_image_placeholder(
+        self,
+        slide,
+        rect: Rect,
+        placeholder: Any,
+        grid_tag: str,
+    ):
+        """
+        Render a clean, zero-fill, dashed hairline architectural image-slot guide
+        (opt-in via `image_placeholder`) so authors know the exact grid-locked box
+        for dropping in a photo, diagram, or QR code inside PowerPoint/Keynote.
+        """
+        box = slide.shapes.add_shape(
+            MSO_SHAPE.RECTANGLE,
+            Inches(rect.left),
+            Inches(rect.top),
+            Inches(rect.width),
+            Inches(rect.height),
+        )
+        box.fill.background()  # Explicit <a:noFill/> — zero card fill!
+        box.line.color.rgb = _rgb(self.vs.palette.muted)
+        box.line.width = Pt(0.9)
+        ln = box._element.find(f".//{qn('a:ln')}")
+        if ln is not None:
+            old_dash = ln.find(qn("a:prstDash"))
+            if old_dash is not None:
+                ln.remove(old_dash)
+            dash = etree.SubElement(ln, qn("a:prstDash"))
+            dash.set("val", "dash")
+        _disable_shadow(box)
+
+        if isinstance(placeholder, dict):
+            hint = str(placeholder.get("label") or placeholder.get("text") or "").strip()
+        elif isinstance(placeholder, str):
+            hint = placeholder.strip()
+        else:
+            hint = ""
+
+        is_zh = any("\u4e00" <= ch <= "\u9fff" for ch in hint)
+        kicker_txt = "插图预留框（可选）" if is_zh else "OPTIONAL IMAGE FRAME"
+        if not hint:
+            hint = "可在此处拖入实拍图、框架图或二维码" if is_zh else "Drop Photo, Diagram, Or QR Code Here"
+        dim_txt = (
+            f"{grid_tag}，尺寸 {rect.width:.2f} × {rect.height:.2f} in"
+            if is_zh
+            else f"{grid_tag}, {rect.width:.2f} By {rect.height:.2f} in"
+        )
+
+        tf = box.text_frame
+        tf.word_wrap = True
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        tf.margin_left = tf.margin_right = Inches(0.18)
+        tf.margin_top = tf.margin_bottom = Inches(0.12)
+
+        spec_lines = [
+            (kicker_txt, 9.5, True, self.vs.palette.accent, 80 if not is_zh else 0, 0.0),
+            (hint, 11.5, False, self.vs.palette.primary, 0, 5.0),
+            (dim_txt, 9.0, False, self.vs.palette.muted, 0, 4.0),
+        ]
+        for idx, (txt, sz, bld, col, trk, sb) in enumerate(spec_lines):
+            p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
+            p.alignment = PP_ALIGN.CENTER
+            p.line_spacing = 1.18
+            p.space_before = Pt(sb)
+            p.space_after = Pt(0)
+            _set_paragraph_indent(p, 0.0, 0.0)
+            r = p.add_run()
+            r.text = txt
+            r.font.name = self.vs.fonts.body
+            r.font.size = Pt(sz)
+            r.font.bold = bld
+            r.font.color.rgb = _rgb(col)
+            if trk:
+                _set_run_tracking(r, trk)
+        return box
+
+    def _place_side_media_or_placeholder(
+        self,
+        slide,
+        data: Dict[str, Any],
+        rect: Rect,
+        grid_tag: str,
+    ) -> bool:
+        """Place an optional `side_figure_path` photo/figure OR an opt-in dashed `image_placeholder` frame."""
+        if data.get("side_figure_path"):
+            p = Path(data["side_figure_path"])
+            if not p.is_absolute():
+                p = (self.base_dir / p).resolve()
+            if p.exists():
+                pic = slide.shapes.add_picture(
+                    str(p),
+                    Inches(rect.left),
+                    Inches(rect.top),
+                    width=Inches(rect.width),
+                    height=Inches(rect.height),
+                )
+                _disable_shadow(pic)
+                _set_picture_alt_text(pic, _infer_figure_alt_text(data))
+                return True
+        if data.get("image_placeholder"):
+            self._add_image_placeholder(slide, rect, data["image_placeholder"], grid_tag)
+            return True
+        return False
+
     def _add_hairline(
         self,
         slide,
@@ -1055,9 +1159,10 @@ class EditorialDeckBuilder:
     def _render_cover_editorial(self, slide, data: Dict[str, Any]) -> None:
         dark = bool(data.get("dark_canvas", False))
         has_photo = bool(data.get("backdrop_photo"))
-        title_cols = 8 if has_photo else 9
-        sub_cols = 7 if has_photo else 8
-        rule_right_col = 8 if has_photo else 12
+        has_ph = (not has_photo) and bool(data.get("image_placeholder"))
+        title_cols = 8 if (has_photo or has_ph) else 9
+        sub_cols = 7 if (has_photo or has_ph) else 8
+        rule_right_col = 8 if (has_photo or has_ph) else 12
 
         title_col_hex = (self.vs.palette.dark_ink or self.vs.palette.paper) if dark else self.vs.palette.primary
         accent_hex = (self.vs.palette.dark_accent or self.vs.palette.accent) if dark else self.vs.palette.accent
@@ -1143,6 +1248,17 @@ class EditorialDeckBuilder:
                 line_spacing=1.18,
             )
 
+        # Optional right-side dashed image slot aligned to R2 cover display title top (4:3 editorial ratio)
+        if has_ph:
+            ph_rows = 4 if venue_phrase else 5
+            ph_tag = "C9 To C12, R2 To R5" if venue_phrase else "C9 To C12, R2 To R6"
+            self._add_image_placeholder(
+                slide,
+                self.grid.cell(9, 4, 2, ph_rows),
+                data["image_placeholder"],
+                ph_tag,
+            )
+
     def _render_section_monolith(self, slide, data: Dict[str, Any]) -> None:
         dark = bool(data.get("dark_canvas", False))
         title_hex = (self.vs.palette.dark_ink or self.vs.palette.paper) if dark else self.vs.palette.primary
@@ -1198,10 +1314,11 @@ class EditorialDeckBuilder:
             )
 
     def _render_thesis_asymmetric_split(self, slide, data: Dict[str, Any]) -> None:
-        # Left editorial thesis rail (Cols 1-4)
+        has_side_slot = bool(data.get("side_figure_path") or data.get("image_placeholder"))
+        # Left editorial thesis rail (Cols 1-4; shrinks cleanly to R1..R3 when optional R4..R6 image slot is active)
         self._add_textbox(
             slide,
-            self.grid.cell(1, 4, 1, 4),
+            self.grid.cell(1, 4, 1, 3 if has_side_slot else 4),
             data["title"],
             font_family=self.vs.fonts.display,
             font_size=TYPE_SCALE["rail_title"],
@@ -1210,11 +1327,17 @@ class EditorialDeckBuilder:
             line_spacing=1.15,
         )
 
+        if has_side_slot:
+            self._place_side_media_or_placeholder(
+                slide, data, self.grid.cell(1, 4, 4, 3), "C1 To C4, R4 To R6"
+            )
+
         # Optional concise metadata phrase(s) bottom-anchored cleanly onto R8 baseline in left rail
+        meta_row_start, meta_row_span = (7, 2) if has_side_slot else (6, 3)
         if data.get("meta_phrases"):
             self._add_phrase_list(
                 slide,
-                self.grid.cell(1, 4, 6, 3),
+                self.grid.cell(1, 4, meta_row_start, meta_row_span),
                 data["meta_phrases"],
                 font_size=11.5,
                 space_after_pt=5.0,
@@ -1223,7 +1346,7 @@ class EditorialDeckBuilder:
         elif data.get("meta_phrase"):
             self._add_textbox(
                 slide,
-                self.grid.cell(1, 4, 6, 3),
+                self.grid.cell(1, 4, meta_row_start, meta_row_span),
                 data["meta_phrase"],
                 font_family=self.vs.fonts.body,
                 font_size=11.5,
@@ -1321,6 +1444,9 @@ class EditorialDeckBuilder:
             )
             _disable_shadow(pic)
             _set_picture_alt_text(pic, _infer_figure_alt_text(data))
+        elif data.get("image_placeholder"):
+            fig_tag = "C1 To C12, R2.5 To R8" if not has_side_rail else ("C5 To C12, R2.5 To R8" if mirror else "C1 To C8, R2.5 To R8")
+            self._add_image_placeholder(slide, fig_rect, data["image_placeholder"], fig_tag)
 
         if not has_side_rail:
             return
@@ -2134,9 +2260,22 @@ class EditorialDeckBuilder:
             space_after_pt=12.0,
         )
 
-        # Right rail (Cols 9-12, R5..R8): unified single textbox bottom-locked to R8 (zero detached heading gulf!)
+        # Right rail (Cols 9-12): optional upper image/placeholder (R2.5..R5) + bottom-locked metadata (R6..R8 or R5..R8)
+        has_side_slot = bool(data.get("side_figure_path") or data.get("image_placeholder"))
         r_heading = (data.get("right_title") or data.get("contact_heading") or "").strip()
         r_lines = list(data.get("meta_phrases") or data.get("contact_lines") or [])
+        if has_side_slot:
+            slot_bot = self.grid.row_bottom(5) if (r_heading or r_lines) else bot_y
+            slot_rect = Rect(
+                self.grid.col_left(9),
+                content_top_y,
+                self.grid.span_width(4),
+                slot_bot - content_top_y,
+                label="conclusion_side_slot",
+            )
+            slot_tag = "C9 To C12, R2.5 To R5" if (r_heading or r_lines) else "C9 To C12, R2.5 To R8"
+            self._place_side_media_or_placeholder(slide, data, slot_rect, slot_tag)
+
         if r_heading or r_lines:
             rail_paras: List[Dict[str, Any]] = []
             if r_heading:
@@ -2165,7 +2304,7 @@ class EditorialDeckBuilder:
                 )
             self._add_rich_cell_textbox(
                 slide,
-                self.grid.cell(9, 4, 5, 4),
+                self.grid.cell(9, 4, 6 if has_side_slot else 5, 3 if has_side_slot else 4),
                 rail_paras,
                 valign=MSO_ANCHOR.BOTTOM,
                 margin_top_in=0.0,

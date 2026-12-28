@@ -210,6 +210,12 @@ def _render_text_frame(
     dpi: float,
     default_anchor: MSO_ANCHOR = MSO_ANCHOR.TOP,
 ) -> None:
+    # Honor OOXML text_frame left/right/top/bottom margins for faithful PowerPoint geometry
+    ml_px = ((tf.margin_left / EMU_PER_INCH) * dpi) if getattr(tf, "margin_left", None) else 0.0
+    mr_px = ((tf.margin_right / EMU_PER_INCH) * dpi) if getattr(tf, "margin_right", None) else 0.0
+    x = x + ml_px
+    w = max(20.0, w - ml_px - mr_px)
+
     # Two-pass layout: measure total height first to honor vertical_anchor (MIDDLE / BOTTOM)
     parsed_blocks = []
     total_text_h = 0.0
@@ -460,6 +466,35 @@ def render_with_pillow(
                                 draw.polygon(pts, fill=fill_rgb, outline=(250, 249, 246))
                             else:
                                 draw.rectangle([x, y, x + w, y + h], fill=fill_rgb)
+                    # Render crisp dashed or solid outline on unfilled placeholder frames (e.g. image_placeholder)
+                    ln = sp_pr.find(qn("a:ln"))
+                    if ln is not None:
+                        ln_sf = ln.find(qn("a:solidFill"))
+                        if ln_sf is not None:
+                            ln_rgb_el = ln_sf.find(qn("a:srgbClr"))
+                            if ln_rgb_el is not None and ln_rgb_el.get("val"):
+                                o_col = _hex_to_rgba(ln_rgb_el.get("val"))[:3]
+                                o_w = max(1, int(round((int(ln.get("w", "11430")) / 12700.0) * dpi / 72.0)))
+                                is_dash = ln.find(qn("a:prstDash")) is not None
+                                if is_dash:
+                                    dash_len, gap_len = max(6, int(8 * dpi / 120.0)), max(4, int(6 * dpi / 120.0))
+                                    step = dash_len + gap_len
+                                    # Top & bottom dashed edges
+                                    px_i = x
+                                    while px_i < x + w:
+                                        x_end = min(x + w, px_i + dash_len)
+                                        draw.line([(px_i, y), (x_end, y)], fill=o_col, width=o_w)
+                                        draw.line([(px_i, y + h), (x_end, y + h)], fill=o_col, width=o_w)
+                                        px_i += step
+                                    # Left & right dashed edges
+                                    py_i = y
+                                    while py_i < y + h:
+                                        y_end = min(y + h, py_i + dash_len)
+                                        draw.line([(x, py_i), (x, y_end)], fill=o_col, width=o_w)
+                                        draw.line([(x + w, py_i), (x + w, y_end)], fill=o_col, width=o_w)
+                                        py_i += step
+                                else:
+                                    draw.rectangle([x, y, x + w, y + h], outline=o_col, width=o_w)
                 if shape.has_text_frame:
                     _render_text_frame(draw, shape.text_frame, x, y, w, h, dpi)
 
