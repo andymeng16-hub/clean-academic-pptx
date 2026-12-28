@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Automated Test Suite for swiss-slide-grid (tests/test_skill_suite.py)
+Automated Test Suite for clean-academic-pptx (tests/test_skill_suite.py)
 
 Verifies:
-1. Swiss 12x8 Editorial Grid math, baseline snapping, overlap detection, negative space
+1. 12x8 Editorial Grid math, baseline snapping, overlap detection, negative space
 2. Academic Humanizer, Binary Text-Form, Leading-Zero, Semicolon, & ABS 4* Caption Linter (Rule 06)
 3. All 16 palettes (6 Academic + 6 Nature Cards + 4 Fashion Tonal Cards) WCAG AA/AAA legibility
 4. All 5 showcase decks (Academic 9p, PM/think-cell 10p, Chinese Crimson 12p, Lotus ABS4 4p, Normandy Fashion 4p)

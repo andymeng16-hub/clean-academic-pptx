@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-16:9 Swiss 12x8 Grid & Geometric Construction Blueprint Generator (render_grid_blueprints.py)
+16:9 12x8 Grid & Geometric Construction Blueprint Generator (render_grid_blueprints.py)
 
-Strictly dogfoods ALL 6 rules of `swiss-slide-grid`:
+Strictly dogfoods ALL 6 rules of `clean-academic-pptx`:
   - Rule 01: Open card-free typography, zero solid dark banner boxes, zero repeated card frames,
              zero shadows, pure #FFFFFF paper, hairline rules and whitespace hierarchy only.
   - Rule 02: Zero AI slop, zero decorative fills, zero gradients.
-  - Rule 03: True 12x8 Swiss grid alignment, exact inch dimensioning, comfortable legible labels.
+  - Rule 03: True 12x8 grid alignment, exact inch dimensioning, comfortable legible labels.
   - Rule 04: Strictly 1 Primary (#162B49) + 1 Accent (#B83A2D) + Neutrals (#1B1F24, #5F6670,
              #D6DCE3, #F4F6F9) from `oxford_editorial` and <= 2 font families.
   - Rule 05: Independent clean structure for each architectural view.
@@ -141,7 +141,7 @@ def _draw_blueprint_slide(
     show_top_ban: bool = True,
     detailed: bool = True,
 ) -> Image.Image:
-    """Render one 16:9 architectural Swiss grid blueprint in pure Oxford Editorial palette."""
+    """Render one 16:9 architectural 12x8 grid blueprint in pure Oxford Editorial palette."""
     dpi = width_px / g.spec.slide_width
     height_px = int(round(g.spec.slide_height * dpi))
     img = Image.new("RGB", (width_px, height_px), PAPER_RGB)
@@ -160,7 +160,7 @@ def _draw_blueprint_slide(
     # 1. Hairline 16:9 Slide Perimeter
     draw.rectangle([0, 0, width_px - 1, height_px - 1], outline=HAIR_RGB, width=max(1, int(round(1.5 * s))))
 
-    # 2. Whisper-Neutral 12x8 Swiss Grid Column & Row Rails (zero extra rainbow hues)
+    # 2. Whisper-Neutral 12x8 Grid Column & Row Rails (zero extra rainbow hues)
     col_fill = (249, 250, 252)
     col_line = (224, 229, 236)
     row_line = (232, 235, 240)
@@ -664,7 +664,7 @@ def _build_all_23_specs(g: EditorialGrid) -> List[Dict[str, Any]]:
 
 
 def _draw_grid_spec_card(g: EditorialGrid, width_px: int = 1120) -> Image.Image:
-    """Open Swiss typographic specification block (zero card box, pure hairline anchor rules)."""
+    """Open editorial typographic specification block (zero card box, pure hairline anchor rules)."""
     dpi = width_px / g.spec.slide_width
     height_px = int(round(g.spec.slide_height * dpi))
     img = Image.new("RGB", (width_px, height_px), PAPER_RGB)
@@ -679,7 +679,7 @@ def _draw_grid_spec_card(g: EditorialGrid, width_px: int = 1120) -> Image.Image:
     pad = int(round(32 * s))
     # Single crisp top Booktabs anchor line only (zero outer card border!)
     draw.line([(pad, int(round(16 * s))), (width_px - pad, int(round(16 * s)))], fill=PRIMARY_RGB, width=2)
-    draw.text((pad, int(round(28 * s))), "Swiss 12x8 Grid Constants And Hard Constraints", fill=PRIMARY_RGB, font=f_title)
+    draw.text((pad, int(round(28 * s))), "12x8 Grid Constants And Hard Constraints", fill=PRIMARY_RGB, font=f_title)
     draw.line([(pad, int(round(62 * s))), (width_px - pad, int(round(62 * s)))], fill=HAIR_RGB, width=1)
 
     col1_x = pad
@@ -1046,7 +1046,7 @@ def _render_slide_grid_spec(g: EditorialGrid, out_path: Path) -> Path:
 
     # Minimal clean folio footer (Rule 01: bold Source: prefix + regular text + page #)
     bg.text(3.2, 1.8, "Source:", fontsize=8.0, fontweight="bold", color=PRIMARY_HEX, va="center")
-    bg.text(7.2, 1.8, "Swiss 12x8 Editorial Grid Engine (grid_engine.py) And Design Tokens (design_tokens.py).", fontsize=8.0, color=MUTED_HEX, va="center")
+    bg.text(7.2, 1.8, "12x8 Editorial Grid Engine (grid_engine.py) And Design Tokens (design_tokens.py).", fontsize=8.0, color=MUTED_HEX, va="center")
     bg.text(96.8, 1.8, "01", fontsize=8.6, fontweight="bold", color=PRIMARY_HEX, ha="right", va="center")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1611,10 +1611,10 @@ def render_all_blueprints(out_dir: Path) -> List[Path]:
 
     # 2. Four 2x3 Architectural Blueprint Atlas Sheets (zero slashes/dashes, strictly Oxford Editorial)
     sheet_meta = {
-        1: ("blueprint_sheet_01_academic_core.png", "16:9 Swiss 12x8 Blueprints: Sheet 1 Of 4, Academic Core Layouts (01 To 06)"),
-        2: ("blueprint_sheet_02_academic_analytical.png", "16:9 Swiss 12x8 Blueprints: Sheet 2 Of 4, Academic Analytical Layouts (07 To 12)"),
-        3: ("blueprint_sheet_03_pm_vectors.png", "16:9 Swiss 12x8 Blueprints: Sheet 3 Of 4, Project Management Layouts (13 To 17)"),
-        4: ("blueprint_sheet_04_multipanel_consulting.png", "16:9 Swiss 12x8 Blueprints: Sheet 4 Of 4, Multi-Panel And Research-Report Layouts (18 To 25)"),
+        1: ("blueprint_sheet_01_academic_core.png", "16:9 12x8 Grid Blueprints: Sheet 1 Of 4, Academic Core Layouts (01 To 06)"),
+        2: ("blueprint_sheet_02_academic_analytical.png", "16:9 12x8 Grid Blueprints: Sheet 2 Of 4, Academic Analytical Layouts (07 To 12)"),
+        3: ("blueprint_sheet_03_pm_vectors.png", "16:9 12x8 Grid Blueprints: Sheet 3 Of 4, Project Management Layouts (13 To 17)"),
+        4: ("blueprint_sheet_04_multipanel_consulting.png", "16:9 12x8 Grid Blueprints: Sheet 4 Of 4, Multi-Panel And Research-Report Layouts (18 To 25)"),
     }
     f_hdr = _load_font(True, 46, serif=True)
     f_leg = _load_font(False, 18)
@@ -1679,7 +1679,7 @@ def render_all_blueprints(out_dir: Path) -> List[Path]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate 16:9 Swiss 12x8 Grid Blueprint PNGs for all 25 layouts.")
+    parser = argparse.ArgumentParser(description="Generate 16:9 12x8 Grid Blueprint PNGs for all 25 layouts.")
     parser.add_argument(
         "--out-dir",
         type=Path,
@@ -1688,7 +1688,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     paths = render_all_blueprints(args.out_dir)
-    print(f"[OK] Rendered {len(paths)} dogfooded 16:9 Swiss 12x8 Blueprint PNG(s) -> {args.out_dir}")
+    print(f"[OK] Rendered {len(paths)} dogfooded 16:9 12x8 Grid Blueprint PNG(s) -> {args.out_dir}")
     for p in paths:
         print(f"  - {p.name}")
     return 0

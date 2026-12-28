@@ -2,12 +2,12 @@
 """
 Strict OOXML, Geometry, Visual System & Rhythm Auditor (audit_pptx_design.py)
 
-Audits any .pptx presentation against Rules 01-06 of swiss-slide-grid:
+Audits any .pptx presentation against Rules 01-06 of clean-academic-pptx:
 - R01: Zero left-accent cards, zero rounded rectangles, zero repeated card grids,
        zero floating drop shadows, zero filled boxes around text.
 - R02: Zero gradients, zero glow/softEdge/reflection, zero glassmorphism alpha,
        zero decorative geometry, zero capsule tags, zero emoji/icon slop.
-- R03: 12x8 Swiss grid rail alignment, zero bounding-box collisions, conscious
+- R03: 12x8 grid rail alignment, zero bounding-box collisions, conscious
        negative-space floor, high-tension title/body typographic contrast.
 - R04: Strict color restraint (locked 1 Primary + 1 Accent + Neutrals, or <=2
        chromatic hue families on unannotated external decks) and <= 2 font families.
@@ -464,7 +464,7 @@ def audit_pptx(
                     except Exception:
                         pass
 
-                    # 2D X+Y Swiss grid check on primary figure blocks (exclude right-bleed cover photo panel)
+                    # 2D X+Y grid check on primary figure blocks (exclude right-bleed cover photo panel)
                     is_bleed_panel = (top <= 0.02 and height >= grid.spec.slide_height * 0.96)
                     if not is_bleed_panel and layout_name not in ("equation_derivation",):
                         x_ok, y_ok, x_err, y_err = grid.is_2d_grid_aligned(rect, tol_in=0.10)
@@ -556,7 +556,7 @@ def audit_pptx(
                 is_chrome = (top < grid.spec.header_rule_y) or (top >= grid.spec.footer_top - 0.06)
                 if not is_chrome:
                     content_rects.append(rect)
-                    # True 2D Swiss Grid Check (Horizontal X columns AND Vertical Y rows) across ALL 20 archetypes
+                    # True 2D Grid Check (Horizontal X columns AND Vertical Y rows) across ALL archetypes
                     # Exempt ONLY tiny quantitative bar-end micro-labels inside Gantt timelines (height <= 0.44 in)
                     is_gantt_micro = (layout_name == "gantt_roadmap" and height <= 0.44)
                     if not is_gantt_micro:

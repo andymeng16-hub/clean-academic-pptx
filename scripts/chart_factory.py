@@ -925,7 +925,7 @@ def render_risk_matrix(
     fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
     _clean_axes(ax, vs, y_grid=False, x_grid=False)
 
-    # 4x4 Swiss hairline risk grid; subtle tint ONLY in upper-right critical exposure quadrant
+    # 4x4 hairline risk grid; subtle tint ONLY in upper-right critical exposure quadrant
     for v in (0.25, 0.50, 0.75, 1.00):
         ax.axhline(v, color=vs.palette.hairline, linewidth=0.6, zorder=1)
         ax.axvline(v, color=vs.palette.hairline, linewidth=0.6, zorder=1)
@@ -1805,7 +1805,7 @@ def render_causal_loop_diagram(
     out_path: Path,
 ) -> Path:
     """
-    PwC / Swiss Grid-Locked System Dynamics Causal Loop Diagram (CLD).
+    Grid-Locked System Dynamics Causal Loop Diagram (CLD).
 
     Supports BOTH:
     - Exact orthogonal `(col, row, col_span)` grid coordinates (`grid_cols`, `grid_rows`):

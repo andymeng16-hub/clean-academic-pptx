@@ -1,12 +1,12 @@
-# Master Swiss Grid Blueprint & Standard Chart Drafting Bible (`grid_layout_and_chart_blueprints.md`)
+# Master 12×8 Grid Blueprint & Standard Chart Drafting Bible (`grid_layout_and_chart_blueprints.md`)
 
 > **Single Source of Truth (`v3.0.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ 16:9 Slide Grid & Geometric Layout Guides: [assets/grid_blueprints/](../assets/grid_blueprints/) (`scripts/render_grid_blueprints.py`)
 >
-> 本规范用**严格 12×8 Swiss 栅格坐标法**永久固化了本 Skill 全部 **25 种页面版式** 与 **25 种图表/流程图** 的**标准定位坐标、五级方框语义语法、字号层级、间距留白与标准制图方法**。任何模型（Antigravity / WorkBuddy / Codex / Claude）或人工排版均必须按此蓝图执行，严禁自由估算坐标或魔改图内结构。
+> 本规范用**严格 12×8 二维栅格坐标法**永久固化了本 Skill 全部 **25 种页面版式** 与 **25 种图表/流程图** 的**标准定位坐标、五级方框语义语法、字号层级、间距留白与标准制图方法**。任何模型（Antigravity / WorkBuddy / Codex / Claude）或人工排版均必须按此蓝图执行，严禁自由估算坐标或魔改图内结构。
 
 ---
 
-## 1. Master 16:9 Canvas & 12×8 Swiss Grid Coordinate Table (基准画布与全局坐标表)
+## 1. Master 16:9 Canvas & 12×8 Grid Coordinate Table (基准画布与全局坐标表)
 
 - **Canvas**: `13.3333 in × 7.5000 in` (`960 pt × 540 pt`, `16:9`) ｜ **Default Paper**: Pure White **`#FFFFFF`**
 - **Horizontal Margins**: `margin_x = 0.6667 in` (`48 pt`) ｜ **Printable Width**: `12.0000 in`

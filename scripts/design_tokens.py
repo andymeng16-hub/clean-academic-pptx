@@ -156,8 +156,8 @@ PALETTES: Dict[str, Palette] = {
         hairline="#DCD6D0",
         table_tint="#F6F3F0",
     ),
-    "swiss_cobalt": Palette(
-        name="swiss_cobalt",
+    "cobalt_amber": Palette(
+        name="cobalt_amber",
         primary="#143A66",
         accent="#B05B1B",
         paper="#FFFFFF",
@@ -355,8 +355,8 @@ FONT_PAIRINGS: Dict[str, FontPairing] = {
         display="Source Serif 4",
         body="Source Sans 3",
     ),
-    "swiss_sans": FontPairing(
-        name="swiss_sans",
+    "clean_sans": FontPairing(
+        name="clean_sans",
         display="Inter",
         body="Inter",
     ),

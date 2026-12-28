@@ -1,10 +1,10 @@
-# `swiss-slide-grid`（瑞士 12×8 网格学术与咨询 PPT 开源技能包）
+# `clean-academic-pptx`（去 AI 味学术与研报 PPTX 生成与重排工具）
 
-**Swiss 12×8 二维编辑网格 · 25 版式 + 25 出版级图表与研报流程图 · 插画描边去 AI 味 · 六层学术去 AI 化 · 五道硬约束闸门（中英双语）**
+**12×8 二维栅格排版 · 25 版式 + 25 出版级图表与研报流程图 · 插画描边去 AI 味 · 六层学术去 AI 化 · 五道硬约束闸门（中英双语）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
 [![Version](https://img.shields.io/badge/Version-3.0.0-B83A2D.svg)](./SKILL_ZH.md)
-[![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
+[![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **English README**: [README.md](./README.md) ｜ **中文执行手册**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **English Entry**: [SKILL.md](./SKILL.md) ｜ **AI 贡献与问题解决记录**: [AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **完整双语法律免责声明**: [DISCLAIMER.md](./DISCLAIMER.md)
 
@@ -24,7 +24,7 @@
 
 ---
 
-`swiss-slide-grid` 是一套面向**学术研讨会、学位答辩、求职试讲、基金评审、项目管理汇报与咨询战略简报**的开源确定性 PPTX 排版引擎与智能体技能包，同时支持**从零新建（模式 A）**与**存量 `.pptx` 深度重排与叙事线诊断（模式 B）**。
+`clean-academic-pptx` 是一套面向**学术研讨会、学位答辩、求职试讲、基金评审、项目管理汇报与咨询战略简报**的开源确定性 PPTX 排版引擎与智能体技能包，同时支持**从零新建（模式 A）**与**存量 `.pptx` 深度重排与叙事线诊断（模式 B）**。
 
 项目彻底禁止大模型自由手写 `python-pptx` 坐标（从而根治圆角卡片、悬浮阴影、标题横线、字号截断与 AI 腔），强制所有模型（包括 Antigravity、WorkBuddy、Claude Code、Codex 或轻量本地模型）仅输出白名单声明式 `deck.json`，再由内置**五道物理闸门（`run_strict_pipeline.py`）**严格核检——只要存在任一 `ERROR` 或 `WARN` 即自动隔离销毁临时文件，直到 **0 错误 / 0 警告** 才放行交付。
 
@@ -32,13 +32,13 @@
 
 ## 用已有内容做排版
 
-Swiss Slide Grid 更适合把现成的大纲、文稿或旧 PPT 排成可投影的演示稿。提供逐页大纲、要保留的文字以及原始图表或数据，明确哪些页可以调整。工具负责网格、字号、表格、图表摆放和版面校验。
+`clean-academic-pptx` 更适合把现成的大纲、文稿或旧 PPT 排成可投影的演示稿。提供逐页大纲、要保留的文字以及原始图表或数据，明确哪些页可以调整。工具负责网格、字号、表格、图表摆放和版面校验。
 
 如果手里只有论文、数据表或主题，先整理研究问题、主线和逐页讲述顺序，再用本工具排版。能生成 PPT 或通过版面检查，只代表排版和程序检查通过。研究判断、论证取舍与转场需要在定稿前另行复核。
 
 已有 PPT 的改版可以先限定范围，例如「保留页序、标题、数值和来源，只调整对齐、字号和图文比例」。要求图表可直接改数时，尽量同时提供原始工作簿。
 
-## 16:9 Swiss 12×8 网格可视化页面定位蓝图
+## 16:9 12×8 栅格可视化页面定位蓝图
 
 全套 25 种版式均直接锁定在 16:9 纯白画布（`#FFFFFF`）的 `12 列 × 8 行` 坐标网格上，精确规定 `R1` 居中大标题（`28.0–32.0 pt`，起排 `0.50"`）、**`R2.5`（`R2` 50% 中线，`1.63"`）内容起排线**、**`C8`–`C9` 之间 `2g = 0.40"` 双间隔通道**、侧栏主副标题（`18.0 pt` / `12.5 pt`）、左下加粗 **`Source:`**/**`Note.`** 与右下页码位置。
 
@@ -79,18 +79,18 @@ Swiss Slide Grid 更适合把现成的大纲、文稿或旧 PPT 排成可投影�
 ### 1. 安装环境依赖（Python 3.9+）
 
 ```bash
-git clone https://github.com/andymeng16-hub/swiss-slide-grid.git
-cd swiss-slide-grid
+git clone https://github.com/andymeng16-hub/clean-academic-pptx.git
+cd clean-academic-pptx
 pip install python-pptx Pillow matplotlib lxml numpy
 ```
 
 ### 2. 挂载为智能体 Skill（Antigravity / WorkBuddy / Claude Code / Codex）
 
-直接克隆到您所用智能体平台的全局 Skill 目录（例如 Antigravity 的 `~/.gemini/config/skills/swiss-slide-grid`）：
+直接克隆到您所用智能体平台的全局 Skill 目录（例如 Antigravity 的 `~/.gemini/config/skills/clean-academic-pptx`）：
 
 ```bash
-git clone https://github.com/andymeng16-hub/swiss-slide-grid.git \
-  ~/.gemini/config/skills/swiss-slide-grid
+git clone https://github.com/andymeng16-hub/clean-academic-pptx.git \
+  ~/.gemini/config/skills/clean-academic-pptx
 ```
 
 ### 3. 通过五道硬约束闸门生成或重排 PPT（CLI）
@@ -110,7 +110,7 @@ python3 scripts/run_strict_pipeline.py path/to/deck.json \
 python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
   --out-dir /tmp/redesign_audit --mode paper_seminar
 
-# 可选：将高光渐变 AI 插画自动描边重绘为色板一致的瑞士扁平线稿
+# 可选：将高光渐变 AI 插画自动描边重绘为色板一致的扁平线稿
 python3 scripts/redraw_illustration_lineart.py glossy_input.png \
   -o redrawn_lineart.png --palette grant_cobalt_crimson
 
@@ -128,7 +128,7 @@ python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ## 仓库目录结构
 
 ```text
-swiss-slide-grid/
+clean-academic-pptx/
 ├── SKILL.md / SKILL_ZH.md                 # 英文 / 中文智能体执行铁律主入口
 ├── README.md / README_ZH.md               # 英文 / 中文项目总览说明
 ├── AI_CONTRIBUTION.md                     # AI 针对问题与工程贡献透明披露记录

@@ -1,4 +1,4 @@
-# Swiss Editorial Grid System (`editorial_grid_system.md`)
+# 12×8 Editorial Grid System (`editorial_grid_system.md`)
 
 Every element on every slide is positioned mathematically on a **12-column × 8-row modular grid** locked to an **8 pt vertical baseline**. Freehand coordinates and arbitrary centering are prohibited.
 

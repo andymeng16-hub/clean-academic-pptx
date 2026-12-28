@@ -1,6 +1,6 @@
 # Grid-Positioned Project Management Diagrams & think-cell Charts (`pm_and_thinkcell_diagrams.md`)
 
-All project management diagrams and consulting-grade quantitative charts follow the exact same **12×8 Swiss Editorial Grid**, **1 Primary + 1 Accent + Neutrals** palette, **<= 2 font families**, **zero cards/rounded boxes/shadows**, **Every-Word-Capitalized labels**, and **Leading-Zero decimal formatting (`0.04`, `-0.04`, `0.96`, NEVER `.04`)**.
+All project management diagrams and consulting-grade quantitative charts follow the exact same **12×8 Editorial Grid**, **1 Primary + 1 Accent + Neutrals** palette, **<= 2 font families**, **zero cards/rounded boxes/shadows**, **Every-Word-Capitalized labels**, and **Leading-Zero decimal formatting (`0.04`, `-0.04`, `0.96`, NEVER `.04`)**.
 
 ---
 
@@ -30,7 +30,7 @@ Plug any `chart_spec` directly into `empirical_figure_dominant` (set `mirror: tr
 | `marimekko` | Variable-width Mekko columns encoding category share (`%` on top) × 100% stacked composition inside, with direct right-edge segment labels. |
 | `butterfly_tornado` | Centered sensitivity / robustness tornado chart around `0.00` (or baseline) comparing downside (`Primary`) vs. upside (`Accent`) bounds. |
 | `evm_burndown` | Earned Value Management (`PV`, `EV`, `AC`) progress curves with direct end-of-line labels and computed `SPI` / `CPI` indices (`SPI = 0.96`, `CPI = 1.04`). |
-| `risk_matrix` | Quantitative `0.00–1.00` Probability × Impact 4×4 Swiss hairline grid with subtle Accent tint strictly in the `[0.50..1.00]²` High Exposure quadrant and plotted Risk IDs. |
+| `risk_matrix` | Quantitative `0.00–1.00` Probability × Impact 4×4 hairline grid with subtle Accent tint strictly in the `[0.50..1.00]²` High Exposure quadrant and plotted Risk IDs. |
 | `area_line_combo` | Dual-variable Area (driver/input intensity in subtle Primary tint) + Line (Accent lagged outcome response) to show directional lead-lag relationships. |
 | `combo_bar_line` | Monochromatic Primary tonal-ramp columns paired with an overlaid Accent line series and direct endpoint/point callouts. |
 | `line_target_band` | Single-series executive line chart with horizontal shaded `Target Band` and thin Accent ring circling the focal/latest observation. |

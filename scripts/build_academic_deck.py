@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Swiss Grid-Positioned Academic Editorial PPTX Builder (build_academic_deck.py)
+12x8 Grid-Positioned Academic Editorial PPTX Builder (build_academic_deck.py)
 
 Generates open, card-free, anti-AI-slop academic presentations from a structured
 deck.json specification using:
-- 12-column x 8-row Swiss Editorial Grid + 8pt baseline (grid_engine.py)
+- 12-column x 8-row Editorial Grid + 8pt baseline (grid_engine.py)
 - Strictly restrained 1 Primary + 1 Accent + Neutrals palette & <= 2 font families (design_tokens.py)
 - 12 independent narrative layout archetypes (zero repeated card templates)
 - Authentic LaTeX Beamer hanging-indent bullet lists
@@ -659,7 +659,7 @@ class EditorialDeckBuilder:
         meta_cols: int = 2,
     ) -> Tuple[int, float]:
         """
-        Unified Swiss Editorial Title Rail across all top-title content layouts:
+        Unified Editorial Title Rail across all top-title content layouts:
         - Single-line titles ALWAYS sit vertically centered in R1 (MSO_ANCHOR.MIDDLE)
           at 25-30pt so slide titles NEVER jump vertically when advancing slides, and
           true content starts consistently at R2.5 (grid.row_mid(2) = 1.9115 in).
@@ -2432,7 +2432,7 @@ class EditorialDeckBuilder:
 
     def _render_gantt_roadmap(self, slide, data: Dict[str, Any]) -> None:
         """
-        True 2D Swiss Grid Gantt Roadmap:
+        True 2D Grid Gantt Roadmap:
         - Title strictly R1 (C1-9) + Meta (C10-12)
         - Period Header strictly R2 (C1-4 Stub | C5-12 Q1..Q8 locked 1-to-1 to columns)
         - Task Matrix strictly R3..R6 (with takeaways on R7-8) or R3..R8 (no takeaways)
@@ -2620,7 +2620,7 @@ class EditorialDeckBuilder:
             )
 
     def _render_wbs_hierarchy(self, slide, data: Dict[str, Any]) -> None:
-        """True 2D Swiss Grid Work Breakdown Structure (R1 Title | R2 Root | R3-R4 Packages | R5-R8 Deliverables)."""
+        """True 2D Grid Work Breakdown Structure (R1 Title | R2 Root | R3-R4 Packages | R5-R8 Deliverables)."""
         self._add_textbox(
             slide,
             self.grid.cell(1, 12, 1, 1),
@@ -2710,7 +2710,7 @@ class EditorialDeckBuilder:
 
     def _render_cpm_network(self, slide, data: Dict[str, Any]) -> None:
         """
-        True 2D Swiss Grid Critical Path Network:
+        True 2D Grid Critical Path Network:
         - Horizontal: equal 3-col stages (C1-3 | C4-6 | C7-9 | C10-12) or 4-col stages (C1-4 | C5-8 | C9-12)
         - Vertical  : Title R1-R2 | Lane 0 strictly R3-R4 | Lane 1 strictly R5-R6 | Takeaways R7-R8
         - Unified 3-paragraph activity cells locked 100% to (C, R) grid rails + gutter-routed orthogonal connectors!
@@ -2839,7 +2839,7 @@ class EditorialDeckBuilder:
             )
 
     def _render_raci_matrix(self, slide, data: Dict[str, Any]) -> None:
-        """True 2D Swiss Grid Booktabs RACI Matrix (R1-R2 Header | R3-R6 Table | R7-R8 Takeaways)."""
+        """True 2D Grid Booktabs RACI Matrix (R1-R2 Header | R3-R6 Table | R7-R8 Takeaways)."""
         title_text = data["title"]
         t_rows = self._title_row_span(title_text, 8, 24.0)
         b_row = 1 + t_rows
@@ -2945,7 +2945,7 @@ class EditorialDeckBuilder:
             )
 
     def _render_stage_gate(self, slide, data: Dict[str, Any]) -> None:
-        """True 2D Swiss Grid Stage-Gate Framework (R1-2 Title | R3 Gate & Title | R4-8 Criteria)."""
+        """True 2D Grid Stage-Gate Framework (R1-2 Title | R3 Gate & Title | R4-8 Criteria)."""
         title_text = data["title"]
         t_rows = self._title_row_span(title_text, 10, 24.0)
         b_row = 1 + t_rows
@@ -3137,7 +3137,7 @@ class EditorialDeckBuilder:
 
     def _render_kpi_architecture_split(self, slide, data: Dict[str, Any]) -> None:
         """
-        Ultra-Clean 2D Swiss Grid Editorial Architecture Split (ZERO wireframe cage lines, ZERO AI 4-KPI dashboard stack!):
+        Ultra-Clean 2D Grid Editorial Architecture Split (ZERO wireframe cage lines, ZERO AI 4-KPI dashboard stack!):
         - Title strictly R1 (C1-10)
         - Left Rail (C1-3, with C4 as open negative-space canyon):
             * Preferred: `left_title` (R2) + crisp scholarly Beamer `left_bullets` / `bullets` (R3-8) integrating numbers naturally in sentences
@@ -3299,7 +3299,7 @@ class EditorialDeckBuilder:
                 )
 
     def _render_small_multiples_grid(self, slide, data: Dict[str, Any]) -> None:
-        """True 2D Swiss Grid 2x2 Small Multiples (pure whitespace separation — zero cage crosshairs)."""
+        """True 2D Grid 2x2 Small Multiples (pure whitespace separation — zero cage crosshairs)."""
         self._add_textbox(
             slide,
             self.grid.cell(1, 10, 1, 1),
@@ -3345,7 +3345,7 @@ class EditorialDeckBuilder:
 
     def _render_executive_matrix_summary(self, slide, data: Dict[str, Any]) -> None:
         """
-        Archetype 21: Consulting Executive Summary on Strict 2D Swiss Grid:
+        Archetype 21: Consulting Executive Summary on Strict 2D Grid:
         - Title strictly R1 (C1-10)
         - Top Context Tier (R2-R4): 3 equal 4-col MECE pillars locked to C1-4 | C5-8 | C9-12
         - Bottom Strategy Matrix (R5-R8): locked to the EXACT SAME vertical rails C1-4 | C5-8 | C9-12!
@@ -3473,7 +3473,7 @@ class EditorialDeckBuilder:
 
     def _render_strategy_evidence_split(self, slide, data: Dict[str, Any]) -> None:
         """
-        Archetype 22: Dual-Zone Strategy & Evidence Synthesis on Strict 2D Swiss Grid:
+        Archetype 22: Dual-Zone Strategy & Evidence Synthesis on Strict 2D Grid:
         - Title strictly R1 (C1-10)
         - Asymmetric 5 : 6 Split: Left Evidence C1-5 | Open Breath Void C6 | Right Execution C7-12 (ZERO vertical wall!)
         - Left Upper (C1-5, R2-R4): Section Title + Compact Booktabs Benchmark Table
@@ -3593,7 +3593,7 @@ class EditorialDeckBuilder:
 
     def _render_swimlane_strategy_matrix(self, slide, data: Dict[str, Any]) -> None:
         """
-        Archetype 23: Horizontal Swimlane Strategy Matrix + Conceptual Synthesis (Strict 2D Swiss Grid):
+        Archetype 23: Horizontal Swimlane Strategy Matrix + Conceptual Synthesis (Strict 2D Grid):
         - Title strictly R1 (C1-10)
         - Left Swimlanes (C1-7): R2 Header + 3 horizontal tracks strictly on R3-4, R5-6, R7-8
           * C1-2: Upright bold category label (NO rotated sidebar boxes!)
@@ -3802,7 +3802,7 @@ class EditorialDeckBuilder:
 
     def _render_team_platform_grid(self, slide, data: Dict[str, Any]) -> None:
         """
-        Archetype 25: Open Swiss Team & Research Platform Slide (Grant / Project Defense):
+        Archetype 25: Open Grid Team & Research Platform Slide (Grant / Project Defense):
         - R1: Commanding neutral title
         - R2: Optional 1-2 concise synthesis lead bullets
         - R3..R6: 3 or 4 equal-column open member profiles (top hairline + optional portrait/placeholder

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Swiss 12x8 Editorial Grid Engine (grid_engine.py)
+12x8 Editorial Grid Engine (grid_engine.py)
 
 Provides exact raster-grid positioning, 8pt baseline snapping, gutter midpoint
 calculation for hairline dividers, bounding-box collision checks, grid-snap
@@ -84,7 +84,7 @@ class Rect:
 
 @dataclass(frozen=True)
 class GridSpec:
-    """Master parameters for the 12-column x 8-row Swiss Editorial Grid."""
+    """Master parameters for the 12-column x 8-row Editorial Grid."""
 
     slide_width: float = 13.333333  # 960 pt
     slide_height: float = 7.500000  # 540 pt
@@ -301,7 +301,7 @@ class EditorialGrid:
 
     def harmonic_eye_points(self) -> Dict[str, Tuple[float, float]]:
         """
-        Exact Baroque / Swiss reciprocal-diagonal eye points (perpendiculars dropped
+        Exact reciprocal-diagonal eye points (perpendiculars dropped
         from corners onto the main printable diagonals). Notice NW and NE sit directly
         near the R2.5 content start rail!
         """
@@ -331,7 +331,7 @@ class EditorialGrid:
 
     def is_2d_grid_aligned(self, rect: Rect, tol_in: float = 0.08) -> Tuple[bool, bool, float, float]:
         """
-        True 2D Swiss raster check (Horizontal X columns AND Vertical Y rows):
+        True 2D raster grid check (Horizontal X columns AND Vertical Y rows):
         Returns (x_ok, y_ok, x_err_in, y_err_in) checking rect.left against C1..C12
         AND rect.top against R1..R8.
         """
@@ -404,7 +404,7 @@ class EditorialGrid:
 if __name__ == "__main__":
     g = EditorialGrid()
     print(
-        f"Swiss Editorial Grid 12x8 | Canvas={g.spec.slide_width:.3f}x{g.spec.slide_height:.3f} in | "
+        f"Editorial Grid 12x8 | Canvas={g.spec.slide_width:.3f}x{g.spec.slide_height:.3f} in | "
         f"ColW={g.col_width:.4f} in | RowH={g.row_height:.4f} in | Baseline={g.spec.baseline_pt:.1f} pt"
     )
     for split_name, c1, s1, c2, s2 in [

@@ -1,10 +1,10 @@
-# `swiss-slide-grid`
+# `clean-academic-pptx`
 
-**Swiss 12×8 Editorial Grid, Publication-Grade Chart Engine, Academic Humanizer & 5-Gate Strict PPTX Skill (EN / ZH)**
+**Anti-AI-Slop 12×8 Grid PPTX Generator & Redesign Skill for Academic Talks, Thesis/Grant Defenses & Research Reports (EN / ZH)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
 [![Version](https://img.shields.io/badge/Version-3.0.0-B83A2D.svg)](./SKILL.md)
-[![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
+[![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **中文完整说明**: [README_ZH.md](./README_ZH.md) ｜ **English Skill Entry**: [SKILL.md](./SKILL.md) ｜ **中文执行指南**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **AI Contribution Record**: [AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **Full Legal Disclaimer**: [DISCLAIMER.md](./DISCLAIMER.md)
 
@@ -24,7 +24,7 @@
 
 ---
 
-`swiss-slide-grid` is a self-contained, deterministic Python + Agent Skill toolkit for **building from scratch (Mode A)** and **redesigning existing `.pptx` decks (Mode B)** for academic seminars, thesis defenses, job-market talks, grant proposals, project management reviews, and executive strategy briefings.
+`clean-academic-pptx` is a self-contained, deterministic Python + Agent Skill toolkit for **building from scratch (Mode A)** and **redesigning existing `.pptx` decks (Mode B)** for academic seminars, thesis defenses, job-market talks, grant proposals, project management reviews, and executive strategy briefings.
 
 Instead of letting an LLM improvise raw `python-pptx` coordinates—producing rounded cards, drop shadows, title underlines, clipped text, and "AI slop" prose—the skill restricts the model to authoring a strict declarative `deck.json` and enforces a **5-gate Python quarantine pipeline (`run_strict_pipeline.py`)** that blocks delivery until every layout, typography, grid, and linguistic rule passes with **0 errors and 0 warnings**.
 
@@ -32,13 +32,13 @@ Instead of letting an LLM improvise raw `python-pptx` coordinates—producing ro
 
 ## Layout for a prepared talk
 
-Swiss Slide Grid works best when you already have an outline, draft or existing presentation. Supply the intended slide order, wording to preserve, and source charts or data. Identify which slides may change. Use the skill for grid alignment, typography, evidence placement and layout checks.
+`clean-academic-pptx` works best when you already have an outline, draft or existing presentation. Supply the intended slide order, wording to preserve, and source charts or data. Identify which slides may change. Use the skill for grid alignment, typography, evidence placement and layout checks.
 
 If you start with just a topic, paper or dataset, establish the research question and speaking sequence before laying out slides. A successful build confirms the program's checks. Review the argument, source interpretation and transitions separately.
 
 For redesign, you can specify a narrow scope such as preserving slide order, titles, values and sources while adjusting alignment, type and chart-to-text proportions. Include the backing workbook when the chart data must remain editable.
 
-## Visual 16:9 Swiss 12×8 Grid Blueprints
+## Visual 16:9 12×8 Grid Blueprints
 
 Every slide zone (`Title`, `Figure/Chart/CLD`, `Booktabs Table`, `Beamer Text / Side Blocks`, `KPI / Section Headers`, `Open Whitespace Voids`, **`2g = 0.40 in` split channel**, **`R2.5` half-row content start**, bold **`Source:`** prefix, and bottom-right page number) is explicitly locked onto a 16:9 `12×8` raster grid on pure **`#FFFFFF`** default paper.
 
@@ -79,18 +79,18 @@ Every slide zone (`Title`, `Figure/Chart/CLD`, `Booktabs Table`, `Beamer Text / 
 ### 1. Install Python Dependencies (Python 3.9+)
 
 ```bash
-git clone https://github.com/andymeng16-hub/swiss-slide-grid.git
-cd swiss-slide-grid
+git clone https://github.com/andymeng16-hub/clean-academic-pptx.git
+cd clean-academic-pptx
 pip install python-pptx Pillow matplotlib lxml numpy
 ```
 
 ### 2. Install as an Agent Skill (Antigravity / WorkBuddy / Claude Code / Codex)
 
-Clone the repository directly into your agent platform's global skills directory (for example, `~/.gemini/config/skills/swiss-slide-grid` for Antigravity, or your WorkBuddy / IDE skill directory):
+Clone the repository directly into your agent platform's global skills directory (for example, `~/.gemini/config/skills/clean-academic-pptx` for Antigravity, or your WorkBuddy / IDE skill directory):
 
 ```bash
-git clone https://github.com/andymeng16-hub/swiss-slide-grid.git \
-  ~/.gemini/config/skills/swiss-slide-grid
+git clone https://github.com/andymeng16-hub/clean-academic-pptx.git \
+  ~/.gemini/config/skills/clean-academic-pptx
 ```
 
 ### 3. Run the 5-Gate Strict Pipeline (CLI)
@@ -111,7 +111,7 @@ python3 scripts/run_strict_pipeline.py path/to/deck.json \
 python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
   --out-dir /tmp/redesign_audit --mode paper_seminar
 
-# Optional — De-AI-ify a glossy illustration into crisp flat Swiss line art
+# Optional — De-AI-ify a glossy illustration into crisp flat editorial line art
 python3 scripts/redraw_illustration_lineart.py glossy_input.png \
   -o redrawn_lineart.png --palette grant_cobalt_crimson
 
@@ -129,7 +129,7 @@ python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ## Repository Structure
 
 ```text
-swiss-slide-grid/
+clean-academic-pptx/
 ├── SKILL.md                               # Primary English agent skill contract
 ├── SKILL_ZH.md                            # Chinese agent skill contract (中文执行指南)
 ├── README.md / README_ZH.md               # Bilingual documentation
@@ -160,7 +160,7 @@ swiss-slide-grid/
 │   ├── audit_pptx_design.py               # Post-build XML geometry, overflow & anti-slop auditor
 │   ├── chart_factory.py                   # 25 publication-grade Matplotlib chart & flowchart engines
 │   ├── redraw_illustration_lineart.py     # Deterministic editorial line-art illustration redraw engine
-│   ├── grid_engine.py                     # 12x8 Swiss 2D coordinate & half-row rail solver
+│   ├── grid_engine.py                     # 12x8 2D grid coordinate & half-row rail solver
 │   ├── design_tokens.py                   # 18 WCAG palettes & 6 SIL OFL 1.1 EN/CJK font pairings
 │   ├── backdrop_factory.py                # Procedural paper-grain & tonal backdrop renderer
 │   ├── ingest_pptx_for_redesign.py        # Mode B existing .pptx extractor & storyline auditor

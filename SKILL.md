@@ -1,20 +1,20 @@
 ---
-name: swiss-slide-grid
+name: clean-academic-pptx
 description: >-
-  Swiss 12x8 grid-based Editorial Design skill for academic, project management, and strategy
-  presentations (conference talks, thesis defenses, job market talks, lab seminars, grant pitches).
-  Enforces strict 2D X+Y raster positioning, open card-free typography, anti-AI-slop rules, locked
-  WCAG palettes (<=2 fonts), built-in 6-layer Academic Humanizer, ST-06 zero-symbol punctuation,
-  and a mandatory 5-gate Python gatekeeper (`run_strict_pipeline.py`) that blocks bad outputs even
-  when executed by fast or low-reasoning LLMs (e.g. WorkBuddy).
+  Clean, anti-AI-slop 12x8 grid PPTX generator and redesign skill for academic talks, thesis
+  defenses, grant pitches, research reports, and project briefings. Enforces strict 2D X+Y grid
+  positioning, open card-free typography, locked WCAG palettes (<=2 free fonts), 5-tier box
+  grammar, illustration line-art redraw, 6-layer Academic Humanizer, ST-06 clean punctuation,
+  and a mandatory 5-gate Python gatekeeper (`run_strict_pipeline.py`) for reliable output even
+  on fast or low-reasoning LLMs (e.g. WorkBuddy).
 license: MIT
 metadata:
   version: "3.0.0"
   architecture: "Mode A (From Scratch) + Mode B (Existing PPTX Redesign: Alignment + Storyline Auditor) + 3-Way Visual De-AI-ification (Quantitative Redraw + Research-Report Flowcharts + Line-Art Illustration Redraw) + 5-Tier Semantic Box Grammar + WorkBuddy 5-Gate Pipeline + 25 Archetypes + 25 Charts + 18 WCAG Palettes (EN/ZH)"
-  standards: "Swiss International Typographic Style, Editorial Design, Mayer Multimedia Learning (2009), Kosslyn Clear and to the Point (2007), UCSD Multimedia Best Practices, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
+  standards: "12x8 Editorial Grid Design, Mayer Multimedia Learning (2009), Kosslyn Clear and to the Point (2007), UCSD Multimedia Best Practices, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
 ---
 
-# Swiss Slide Grid Skill (`swiss-slide-grid`)
+# Clean Academic PPTX Skill (`clean-academic-pptx`)
 
 ## 0. IRONCLAD EXECUTION CONTRACT (READ FIRST — MANDATORY FOR WORKBUDDY & ALL MODELS)
 
@@ -39,8 +39,8 @@ Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
 3. **HARD QUARANTINE & REPAIR LOOP**: If `run_strict_pipeline.py` exits non-zero, it **refuses to write `<output.pptx>`** and prints a numbered `REPAIR CHECKLIST`. Fix **every** item in `<deck.json>` and re-run until stdout prints **`[DELIVERY APPROVED]`** (exit code `0`). **NEVER** bypass the gatekeeper.
 4. **STRICT KEY & ENUM WHITELIST (ZERO HALLUCINATED KEYS)**:
    - **FORBIDDEN KEYS**: Never emit `cards`, `boxes`, `bg_color`, `color`, `gradient`, `shadow`, `rounded`, `icon`, `badge`, `tags`, `paragraph`, `summary_banner`, or `custom_palette`.
-   - **ALLOWED `palette` (pick ONE, 18 WCAG palettes)**: `oxford_editorial`, `crimson_consulting`, `mauve_monograph`, `botanical_archive`, `slate_monograph`, `burgundy_canon`, `swiss_cobalt`, `grant_cobalt_crimson`, `orchard_spring`, `woodland_glaucous`, `meadow_olive`, `lotus_nocturne`, `bistre_atelier`, `alpine_violet`, `riviera_celadon`, `fjord_ultramarine`, `normandy_periwinkle`, `lagoon_impressionist`.
-   - **ALLOWED `font_pairing` (pick ONE, 100% Free SIL OFL 1.1)**: `editorial_serif_sans`, `swiss_sans`, `classic_baskerville`, `cjk_editorial` (default for Chinese), `cjk_source_han`, `cjk_crossplatform`.
+   - **ALLOWED `palette` (pick ONE, 18 WCAG palettes)**: `oxford_editorial`, `crimson_consulting`, `mauve_monograph`, `botanical_archive`, `slate_monograph`, `burgundy_canon`, `cobalt_amber`, `grant_cobalt_crimson`, `orchard_spring`, `woodland_glaucous`, `meadow_olive`, `lotus_nocturne`, `bistre_atelier`, `alpine_violet`, `riviera_celadon`, `fjord_ultramarine`, `normandy_periwinkle`, `lagoon_impressionist`.
+   - **ALLOWED `font_pairing` (pick ONE, 100% Free SIL OFL 1.1)**: `editorial_serif_sans`, `clean_sans`, `classic_baskerville`, `cjk_editorial` (default for Chinese), `cjk_source_han`, `cjk_crossplatform`.
    - **ALLOWED `layout` (25 exact enums, NEVER repeat consecutively)**: `cover_editorial`, `section_monolith`, `thesis_asymmetric_split`, `empirical_figure_dominant`, `booktabs_table_spread`, `equation_derivation`, `two_column_contrast`, `horizontal_ledger`, `kpi_metric_lead`, `matrix_framework`, `timeline_process`, `conclusion_synthesis`, `gantt_roadmap`, `wbs_hierarchy`, `cpm_network`, `raci_matrix`, `stage_gate`, `multi_panel_charts`, `kpi_architecture_split`, `small_multiples_grid`, `executive_matrix_summary`, `strategy_evidence_split`, `swimlane_strategy_matrix`, `research_report_synthesis`, `team_platform_grid`.
    - **ALLOWED `chart_spec.type` (25 exact enums)**: `event_study`, `marginal_effects_jn`, `inverted_u`, `forest_robustness`, `bar_comparison`, `line_series`, `waterfall_bridge`, `stacked_bar_cagr`, `clustered_diff_bar`, `marimekko`, `butterfly_tornado`, `combo_bar_line`, `line_target_band`, `donut_small_multiples`, `area_line_combo`, `radar_multi_dim`, `bubble_matrix`, `treemap_drivers`, `evm_burndown`, `risk_matrix`, `venn_three_way`, `causal_loop_diagram`, `harvey_ball_matrix`, `research_roadmap_flow`, `mechanism_architecture_flow`.
    - **3-Way Visual De-AI-ification & 5-Tier Box Grammar**: (1) Data charts -> 300-DPI Matplotlib redraw; (2) AI-looking workflow/system diagrams -> `research_report_synthesis` (`R2` lead bullets -> `R3..R7` `research_roadmap_flow` or `mechanism_architecture_flow` -> `R8` hairline takeaway, zero heavy dark bar) using the **5-Tier Box Grammar** (Tier 1 Solid Primary header `<=15%`, Tier 2 Solid Accent hub `<=5%`, Tier 3 Soft Tinted dashed zone, Tier 4 Crisp White Hairline solid/dashed steps, Tier 5 Open Typography); (3) Glossy AI illustrations -> set `"figure_style": "line_art"` (`scripts/redraw_illustration_lineart.py`) for deterministic palette-matched editorial line-art redraw.
@@ -59,7 +59,7 @@ Follow these **5 unbreakable mechanical rules** verbatim. Do NOT improvise:
 |---|---|
 | **R01 — Open Typography, Zero Cards, Zero Headers, Zero Shadows** | Blocks rounded rectangles (`R01-ROUNDED`), left-accent stripes (`R01-ACCENT-CARD`), filled text boxes (`R01-TEXT-BOX-CARD`), repeated card grids (`R01-REPEATED-CARDS`), top header chrome/banners (`R01-HEADER-CHROME`, keep ONLY bottom `source` & page number), and ALL shadows (`R01-SHADOW`, `R01-THEME-SHADOW`). |
 | **R02 — Zero AI Slop, Title Underlines, KPI Stacks, or Line Cages** | Blocks gradients (`R02-GRADIENT`), glow/blur (`R02-GLOW-EFFECT`), glassmorphism (`R02-GLASSMORPHISM`), decorative shapes (`R02-DECORATIVE-GEOM`), capsules (`R02-CAPSULE-TAG`), emojis (`R02-EMOJI`), icon clutter (`R02-ICON-SLOP`), **horizontal rules below titles (`R02-TITLE-UNDERLINE`)**, **3+ stacked KPI numbers (`R02-AI-KPI-STACK`)**, and **>6 hairlines on non-diagram slides (`R02-LINE-CLUTTER`)**. |
-| **R03 — True 2D Swiss Grid + PwC Envelope Lock + Image DPI, Orphan & Overflow Guard** | Locks every block horizontally (`C1..C12`) AND vertically (`R1..R8`) (`R03-GRID-X-OFF`, `R03-GRID-Y-OFF`), enforces top/bottom envelope alignment (`R03-ENVELOPE-DRIFT`), flags upscaled/pixelated raster images (`R03-IMAGE-UPSCALE < 110 DPI`), detects orphan single-word final lines (`R03-ORPHAN-LINE`), blocks overlaps (`R03-OVERLAP`), enforces negative space (`>= 28%` content, `>= 45%` covers), and checks overflow (`R03-TEXT-OVERFLOW`). |
+| **R03 — True 2D 12×8 Grid + PwC Envelope Lock + Image DPI, Orphan & Overflow Guard** | Locks every block horizontally (`C1..C12`) AND vertically (`R1..R8`) (`R03-GRID-X-OFF`, `R03-GRID-Y-OFF`), enforces top/bottom envelope alignment (`R03-ENVELOPE-DRIFT`), flags upscaled/pixelated raster images (`R03-IMAGE-UPSCALE < 110 DPI`), detects orphan single-word final lines (`R03-ORPHAN-LINE`), blocks overlaps (`R03-OVERLAP`), enforces negative space (`>= 28%` content, `>= 45%` covers), and checks overflow (`R03-TEXT-OVERFLOW`). |
 | **R04 — Restrained WCAG Visual System & Digital Accessibility** | Locks 1 Primary + 1 Accent + Neutrals (`R04-COLOR-DRIFT`, `R04-CUSTOM-PALETTE-LOCKED`) and `<= 2` font families (`R04-FONT-LIMIT`), automatically embeds OOXML screen-reader Alt Text (`alt_text` / `descr`, audited by `R04-ALT-TEXT`), and supports opt-in Mayer/Kosslyn `progressive_reveal` + `dim_after_reveal` (`<p:timing>`). |
 | **R05 — Independent Narrative Layouts (Zero Content Subtitles)** | Blocks content/section subtitles (`R05-CONTENT-SUBTITLE` — ONE crisp slide title only), consecutive duplicate layouts (`R05-CONSECUTIVE-DUP`), low deck diversity (`R05-LOW-DIVERSITY`), and the banned 3-column-card + bottom-banner cliché (`R05-CLICHE-3COL-BANNER`). |
 | **R06 — Humanized Academic Voice & Binary Form** | Built-in 6-layer Academic Humanizer (EN+ZH, `paper_seminar` / `grant_proposal`), strict Every-Word-Capitalized phrases + native OOXML Beamer bullets, `R06-LEADING-ZERO`, `R06-ARROW`, `R06-SLASH`, `R06-DASH`, `R06-SEMICOLON`, `R06-PROSE-COLON`, `R06-GENERIC-CAPTION`. |

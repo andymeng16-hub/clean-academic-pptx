@@ -7,7 +7,7 @@ from any generated .pptx file using Pillow (works completely offline without
 LibreOffice), OR delegates to LibreOffice + pdftoppm when `--backend libreoffice`
 is selected and installed.
 
-Supports `--grid-overlay` to visualize exact 12-column x 8-row Swiss grid
+Supports `--grid-overlay` to visualize exact 12-column x 8-row editorial grid
 alignment directly on top of rendered slides.
 """
 
@@ -602,7 +602,7 @@ def main() -> int:
     parser.add_argument("pptx_path", type=Path, help="Input .pptx file")
     parser.add_argument("--out-dir", type=Path, required=True, help="Directory for output PNGs")
     parser.add_argument("--width", type=int, default=1600, help="Slide preview width in pixels (Pillow backend)")
-    parser.add_argument("--grid-overlay", action="store_true", help="Overlay 12x8 Swiss editorial grid rails")
+    parser.add_argument("--grid-overlay", action="store_true", help="Overlay 12x8 editorial grid rails")
     parser.add_argument("--backend", choices=["pillow", "libreoffice"], default="pillow")
     args = parser.parse_args()
 

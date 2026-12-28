@@ -59,7 +59,7 @@
     "tier_4_hairline_outlined": "Pure white interior step node (0.9-1.1pt solid primary border for core steps, dashed muted border for feedback/auxiliary steps)",
     "tier_5_open_typography": "Argument-first lead bullets, synthesis notes, and hairline-anchored conclusion takeaways (zero enclosing boxes)"
   },
-  "description": "Canonical machine-readable 12x8 Swiss Grid Blueprint Registry specifying exact slide coordinates, typography, spacing, 5-tier semantic box grammar, and standard chart drafting methods for ALL 25 layout archetypes and ALL 25 chart/diagram types in swiss-slide-grid.",
+  "description": "Canonical machine-readable 12x8 Grid Blueprint Registry specifying exact slide coordinates, typography, spacing, 5-tier semantic box grammar, and standard chart drafting methods for ALL 25 layout archetypes and ALL 25 chart/diagram types in clean-academic-pptx.",
   "canvas_and_grid": {
     "aspect_ratio": "16:9",
     "slide_width_in": 13.3333,
@@ -367,7 +367,7 @@
     },
     "team_platform_grid": {
       "category": "research_report_and_grant_defense",
-      "use_case": "Open Swiss 3-4 column investigator/team profile grid paired with bottom hairline-anchored laboratory/facility support strip (zero rounded cards or dark pill badges)",
+      "use_case": "Open 3-4 column investigator/team profile grid paired with bottom hairline-anchored laboratory/facility support strip (zero rounded cards or dark pill badges)",
       "slots": {
         "slide_title": {"cols": "C1..C12", "rows": "R1 (vertically centered)", "font_pt": "26.0-29.0"},
         "lead_bullets_optional": {"cols": "C1..C12", "rows": "R2 (1-2 synthesis Beamer bullets)", "font_pt": "13.6 (min 11.5)"},

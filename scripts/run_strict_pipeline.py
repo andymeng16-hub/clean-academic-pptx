@@ -7,7 +7,7 @@ a deck CANNOT be delivered unless it passes ALL 5 hard engineering gates:
 
   Gate 1: Strict Whitelist Schema + Enum Lock + Per-Slot Density Budgets (`validate_deck_spec.py`)
   Gate 2: Academic Humanizer (Layers 1-4/6) + ST-06 Zero-Symbol + Binary Text Form (`audit_slide_text.py`)
-  Gate 3: Deterministic 12x8 Swiss Editorial Grid PPTX Build (`build_academic_deck.py`) -> STAGED TEMP FILE
+  Gate 3: Deterministic 12x8 Editorial Grid PPTX Build (`build_academic_deck.py`) -> STAGED TEMP FILE
   Gate 4: Full OOXML Design Audit (`audit_pptx_design.py` BOTH with `--spec` AND spec-free):
           R01 zero cards/shadows, R02 zero slop/KPI-stacks/line-clutter,
           R03 2D X+Y grid + zero overlaps + negative space + mathematical text-overflow guard,

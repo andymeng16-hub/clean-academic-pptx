@@ -1,4 +1,4 @@
-# 瑞士网格学术与咨询 PPT 制作与强约束审计 Skill（`swiss-slide-grid` 中文指南）
+# 去 AI 味学术与研报 PPTX 制作与强约束重排 Skill（`clean-academic-pptx` 中文指南）
 
 > 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`3.0.0`（五级方框语义语法・研报正交流程图・AI 插画自动描边重绘・三段式叙述主线・25 版式 / 25 图表 / 18 色板）
 
@@ -62,10 +62,10 @@
 - **商科诊断、项目管理与正交栅格流程图**：`area_line_combo`、`radar_multi_dim`、`bubble_matrix`、`treemap_drivers`、`evm_burndown`、`risk_matrix`、`venn_three_way`、`causal_loop_diagram`（支持 `grid_cols`/`grid_rows` 整数正交坐标锁）、**`research_roadmap_flow`（研报课题分解/技术路线图）**、**`mechanism_architecture_flow`（双区机制与协同架构流程图）**
 
 ### 3. 18 套 WCAG 校检配色（`palette`）与 6 套字体组合（`font_pairing`）
-- **常规学术、咨询与基金答辩（8 套）**：`oxford_editorial`、`crimson_consulting`、`mauve_monograph`（雾紫咨询风）、`botanical_archive`、`slate_monograph`、`burgundy_canon`、`swiss_cobalt`、**`grant_cobalt_crimson`（科研深钴蓝 `#163A70` + 朱红强调 `#C23B2B` + 纯白画布）**
+- **常规学术、咨询与基金答辩（8 套）**：`oxford_editorial`、`crimson_consulting`、`mauve_monograph`（雾紫咨询风）、`botanical_archive`、`slate_monograph`、`burgundy_canon`、`cobalt_amber`、**`grant_cobalt_crimson`（科研深钴蓝 `#163A70` + 朱红强调 `#C23B2B` + 纯白画布）**
 - **自然建筑色卡（6 套，推荐配 `"backdrop_mode": "paper_grain"`）**：`orchard_spring`、`woodland_glaucous`、`meadow_olive`、`lotus_nocturne`、`bistre_atelier`、`alpine_violet`
 - **国际时尚同色系阶色卡（4 套，70-25-5 比例 + `chart_ramp`）**：`riviera_celadon`、`fjord_ultramarine`、`normandy_periwinkle`、`lagoon_impressionist`
-- **免费可商用开源字体组合（SIL OFL 1.1）**：中文默认 `cjk_editorial`（思源宋体 `Noto Serif CJK SC` + 思源黑体 `Noto Sans CJK SC`），或 `cjk_source_han`（`Source Han Serif SC` + `Source Han Sans SC`）；英文默认 `editorial_serif_sans`（`Source Serif 4` + `Source Sans 3`），以及 `swiss_sans`（`Inter`）、`classic_baskerville`（`Libre Baskerville` + `PT Sans`）。所有商用字体授权自负条款详见 [DISCLAIMER.md](./DISCLAIMER.md)。
+- **免费可商用开源字体组合（SIL OFL 1.1）**：中文默认 `cjk_editorial`（思源宋体 `Noto Serif CJK SC` + 思源黑体 `Noto Sans CJK SC`），或 `cjk_source_han`（`Source Han Serif SC` + `Source Han Sans SC`）；英文默认 `editorial_serif_sans`（`Source Serif 4` + `Source Sans 3`），以及 `clean_sans`（`Inter`）、`classic_baskerville`（`Libre Baskerville` + `PT Sans`）。所有商用字体授权自负条款详见 [DISCLAIMER.md](./DISCLAIMER.md)。
 
 ---
 

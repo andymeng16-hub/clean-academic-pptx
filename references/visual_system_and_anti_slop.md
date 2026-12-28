@@ -14,7 +14,7 @@ Every deck selects **one** palette preset from [scripts/design_tokens.py](../scr
 | `botanical_archive` | Life Sciences, Climate, Sustainability, Humanities | `#1B3B32` Deep Pine | `#A65D2E` Terracotta Ochre | `#F9F9F6` Ivory Paper | `#1B1E1D` Ink | `#565E5B` Moss Slate | `#D2D6D2` Sage Rule | `#EFF2EE` Pale Linen |
 | `slate_monograph` | Computer Science, Engineering, Physics, Math | `#1E2733` Architectural Slate | `#C2412D` Signal Rust | `#FFFFFF` Gallery White | `#181B20` Carbon | `#59626E` Steel | `#D8DCE2` Cool Rule | `#F4F5F7` Light Mist |
 | `burgundy_canon` | Finance, Strategy, History, Political Science | `#561C24` Archival Burgundy | `#254E70` Steel Prussian | `#FAF8F5` Cream Paper | `#1E1B1A` Espresso Ink | `#625B58` Warm Grey | `#D8D1C9` Stone Rule | `#F3EFEA` Parchment |
-| `swiss_cobalt` | Quantitative Methods, ML, Econometrics | `#143A66` Swiss Cobalt | `#B05B1B` Burnished Amber | `#FFFFFF` Pure White | `#17191C` Graphite | `#5C626B` Ash | `#D6DAE0` Neutral Rule | `#F3F5F8` Cool Tint |
+| `cobalt_amber` | Quantitative Methods, ML, Econometrics | `#143A66` Deep Cobalt | `#B05B1B` Burnished Amber | `#FFFFFF` Pure White | `#17191C` Graphite | `#5C626B` Ash | `#D6DAE0` Neutral Rule | `#F3F5F8` Cool Tint |
 | `grant_cobalt_crimson` | Grant Defenses, Research Reports, STEM Engineering | `#163A70` Scientific Cobalt | `#C23B2B` Scholarly Crimson | `#FFFFFF` Pure White | `#1C222B` Slate Ink | `#576375` Cool Slate | `#D5DFEC` Ice Rule | `#EEF3F9` Soft Cobalt Tint |
 
 ### Color Functional Discipline
@@ -32,7 +32,7 @@ Choose **one** pairing from [scripts/design_tokens.py](../scripts/design_tokens.
 | Pairing ID | Display / Titles / Numerals (SIL OFL 1.1) | Body / Bullets / Tables / Metadata (SIL OFL 1.1) | Ideal Context |
 |---|---|---|---|
 | `editorial_serif_sans` *(Default)* | `Source Serif 4` (Regular / Bold) | `Source Sans 3` (Regular / Bold) | English & quantitative/management academic talks (100% Free Commercial Use) |
-| `swiss_sans` | `Inter` (Regular / Bold) | `Inter` (Regular / Bold) | Single-family pure Swiss International style (CS / STEM) |
+| `clean_sans` | `Inter` (Regular / Bold) | `Inter` (Regular / Bold) | Single-family pure modernist sans-serif (CS / STEM) |
 | `classic_baskerville` | `Libre Baskerville` (Regular / Bold) | `PT Sans` (Regular / Bold) | Humanities, architecture, high-end monograph talks |
 | `cjk_editorial` | `Noto Serif CJK SC` (Bold) | `Noto Sans CJK SC` (Regular / Bold) | Chinese & bilingual academic presentations (思源宋体 + 思源黑体，免费可商用) |
 | `cjk_source_han` | `Source Han Serif SC` (Bold) | `Source Han Sans SC` (Regular / Bold) | Chinese decks where Adobe Source Han family names are installed |
@@ -92,7 +92,7 @@ Open card-free typography remains the default for prose slides, but high-density
 
 ## 5. Cognitive Psychology & Evidence-Based Multimedia Principles (Mayer 2009, Kosslyn 2007, UCSD Multimedia)
 
-In addition to Swiss graphic design, `swiss-slide-grid` codifies eight evidence-based multimedia learning recommendations synthesized by **UC San Diego Multimedia Services** from **Richard Mayer's _Multimedia Learning_ (2009)** and **Stephen Kosslyn's _Clear and to the Point_ (2007)**:
+In addition to 12×8 grid editorial design, `clean-academic-pptx` codifies eight evidence-based multimedia learning recommendations synthesized by **UC San Diego Multimedia Services** from **Richard Mayer's _Multimedia Learning_ (2009)** and **Stephen Kosslyn's _Clear and to the Point_ (2007)**:
 
 | Evidence-Based Principle | Cognitive Foundation | Mechanical Enforcement in This Skill |
 |---|---|---|

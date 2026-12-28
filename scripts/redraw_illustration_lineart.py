@@ -3,7 +3,7 @@
 Editorial Line-Art Illustration Redraw Engine (redraw_illustration_lineart.py)
 
 De-AI-ifies glossy, gradient-heavy, or visually cluttered AI illustrations /
-schematics into crisp, flat, palette-matched Swiss editorial line-art drawings
+schematics into crisp, flat, palette-matched editorial line-art drawings
 (Primary ink contours + optional subtle flat Accent/Tint wash on pure paper).
 
 Uses ONLY Pillow + NumPy (zero extra dependencies beyond core skill stack).
@@ -106,7 +106,7 @@ def redraw_illustration_as_lineart(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Redraw glossy/AI raster illustrations into flat Swiss editorial line art.")
+    parser = argparse.ArgumentParser(description="Redraw glossy/AI raster illustrations into flat editorial line art.")
     parser.add_argument("input", type=Path, help="Input raster image (.png/.jpg/.webp)")
     parser.add_argument("-o", "--output", type=Path, required=True, help="Output line-art PNG path")
     parser.add_argument("--palette", default="grant_cobalt_crimson", help="Locked palette name from design_tokens.py")
