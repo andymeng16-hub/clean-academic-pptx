@@ -111,6 +111,7 @@ class TestEditorialGrid(unittest.TestCase):
         self.assertEqual({s["id"] for s in specs}, validate_deck_spec.VALID_LAYOUTS)
         expected_files = [
             "blueprint_engineering_page_cad.png",
+            "blueprint_engineering_page_constructions.png",
             "blueprint_engineering_chart_constructions.png",
             "blueprint_hero_figure_split.png",
             "blueprint_hero_table_metrics.png",
@@ -119,6 +120,16 @@ class TestEditorialGrid(unittest.TestCase):
             "blueprint_sheet_03_pm_vectors.png",
             "blueprint_sheet_04_multipanel_consulting.png",
         ]
+        # Verify Euclidean 2:1 Golden Ratio & Harmonic Eye geometric construction solver
+        gc = self.grid.golden_construction()
+        self.assertAlmostEqual(gc["phi_ratio"], 0.618034, places=4)
+        self.assertAlmostEqual(gc["G_phi"][0], 8.0831, places=3)
+        eyes = self.grid.harmonic_eye_points()
+        self.assertAlmostEqual(eyes["NE"][0], 10.2667, places=3)
+        self.assertAlmostEqual(eyes["NE"][1], 2.0333, places=3)
+        vx, vy = self.grid.villard_divisions(3)
+        self.assertEqual(len(vx), 2)
+        self.assertEqual(len(vy), 2)
         bp_dir = SKILL_ROOT / "assets/grid_blueprints"
         for fn in expected_files:
             p = bp_dir / fn

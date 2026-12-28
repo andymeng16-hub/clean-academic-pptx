@@ -1,7 +1,8 @@
 {
-  "$schema_version": "2.11.0",
+  "$schema_version": "2.12.0",
   "visual_blueprint_assets": [
     "assets/grid_blueprints/blueprint_engineering_page_cad.png",
+    "assets/grid_blueprints/blueprint_engineering_page_constructions.png",
     "assets/grid_blueprints/blueprint_engineering_chart_constructions.png",
     "assets/grid_blueprints/blueprint_hero_figure_split.png",
     "assets/grid_blueprints/blueprint_hero_table_metrics.png",
@@ -10,6 +11,29 @@
     "assets/grid_blueprints/blueprint_sheet_03_pm_vectors.png",
     "assets/grid_blueprints/blueprint_sheet_04_multipanel_consulting.png"
   ],
+  "page_geometric_construction": {
+    "printable_ratio": "12.00 x 6.00 in (Exact 2:1 Euclidean Golden Rectangle)",
+    "euclidean_golden_split": {
+      "diagonal": "A(0.6667, 6.8333) -> B(12.6667, 0.8333), length = 6*sqrt(5) = 13.4164 in",
+      "circle_C1": "Center B(12.6667, 0.8333), R1 = 6.0000 in -> cuts AB at K(7.3001, 3.5166)",
+      "circle_C2": "Center A(0.6667, 6.8333), R2 = |AK| = 7.4164 in -> cuts bottom at G_phi(8.0831, 6.8333)",
+      "grid_snap": "Snaps directly to C8(-1g) = 8.4000 in | 2g = 0.4000 in | C9 = 8.8000 in"
+    },
+    "harmonic_eye_points_in": {
+      "NW": [3.0667, 2.0333],
+      "NE": [10.2667, 2.0333],
+      "SW": [3.0667, 5.6333],
+      "SE": [10.2667, 5.6333]
+    },
+    "six_page_constructions": [
+      "01_euclidean_golden_split (empirical_figure_dominant, booktabs_table_spread)",
+      "02_villard_thirds_inscribed_circle (cover_editorial, section_monolith)",
+      "03_tangent_dual_circles_void_canyon (thesis_asymmetric_split, two_column_contrast, kpi_metric_lead)",
+      "04_polar_concentric_open_crosshair (matrix_framework, small_multiples_grid)",
+      "05_equal_rhythm_circles_axis (timeline_process, horizontal_ledger, stage_gate)",
+      "06_villard_thirds_r5_waist_symmetry (executive_matrix_summary, strategy_evidence_split, swimlane_strategy_matrix)"
+    ]
+  },
   "side_rail_typography_pt": {
     "slide_main_title": [26.5, 29.0],
     "slide_top_subtitle": "FORBIDDEN (R05-CONTENT-SUBTITLE; cover_editorial only)",

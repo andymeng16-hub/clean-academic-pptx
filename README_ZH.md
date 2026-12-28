@@ -3,7 +3,7 @@
 **Swiss 12×8 二维编辑网格 · 23 版式 + 23 出版级图表 · 六层学术去 AI 化 · 五道硬约束闸门（中英双语）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.11.0-B83A2D.svg)](./SKILL_ZH.md)
+[![Version](https://img.shields.io/badge/Version-2.12.0-B83A2D.svg)](./SKILL_ZH.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **English README**: [README.md](./README.md) ｜ **中文执行手册**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **English Entry**: [SKILL.md](./SKILL.md) ｜ **开源免责完整声明**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -18,10 +18,13 @@
 
 全套 23 种版式均直接锁定在 16:9 纯白画布（`#FFFFFF`）的 `12 列 × 8 行` 坐标网格上，精确规定 `R1` 居中大标题（`26.5–29 pt`）、**`R2.5`（`R2` 50% 中线，`1.91"`）内容起排线**、**`C8`–`C9` 之间 `2g = 0.40"` 双间隔通道**、左下加粗 **`Source:`**/**`Note.`** 与右下页码位置。
 
-### 工程制图蓝图 A（`AEPPT-CAD-01`）— 16:9 尺寸链、原点坐标与侧边副标题 2:1 详图（`DETAIL A`）
+### 工程制图蓝图 A（`AEPPT-CAD-01`）— 16:9 尺寸链、欧几里得黄金圆与侧边副标题 2:1 详图（`DETAIL A`）
 ![Engineering CAD Blueprint A — 16:9 Dimensions & Detail A 2:1](./assets/grid_blueprints/blueprint_engineering_page_cad.png)
 
-### 工程制图蓝图 B（`AEPPT-CAD-02`）— 几何作图法（先画圆/定轴网 → 找交点/切点 → 描轮廓）
+### 工程制图蓝图 C（`AEPPT-CAD-03`）— 16:9 页面排版几何作图法（欧几里得双圆 / 维拉尔三分 / 双圆相切 / 极心十字）
+![Engineering CAD Blueprint C — 16:9 Page Geometric Constructions](./assets/grid_blueprints/blueprint_engineering_page_constructions.png)
+
+### 工程制图蓝图 B（`AEPPT-CAD-02`）— 图表几何作图法（先画圆/定轴网 → 找交点/切点 → 描轮廓）
 ![Engineering CAD Blueprint B — Geometric Chart Constructions](./assets/grid_blueprints/blueprint_engineering_chart_constructions.png)
 
 - **全套 23 种版式 16:9 网格图谱与主力页蓝图（另附 6 张高清图）**：
@@ -83,7 +86,7 @@ python3 scripts/run_strict_pipeline.py path/to/deck.json \
 python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
   --out-dir /tmp/redesign_audit --mode paper_seminar
 
-# 重新渲染全部 8 张 ISO 工程制图 + 16:9 12×8 网格定位蓝图
+# 重新渲染全部 9 张 ISO 工程制图 + 16:9 12×8 网格定位蓝图
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
 # 静态完整性校验与 20 项端到端自动化测试
@@ -102,7 +105,7 @@ academic-editorial-ppt/
 ├── README.md / README_ZH.md               # 英文 / 中文项目总览说明
 ├── DISCLAIMER.md                          # 详细中英双语开源免责与学术合规声明
 ├── LICENSE                                # MIT 开源许可协议与致谢声明
-├── assets/grid_blueprints/                # 8 张预渲染 ISO 工程制图 + 16:9 Swiss 12×8 网格蓝图
+├── assets/grid_blueprints/                # 9 张预渲染 ISO 工程制图 + 16:9 Swiss 12×8 网格蓝图
 ├── templates/
 │   ├── deck_spec_schema.json              # deck.json 声明式字段白名单 Schema
 │   └── grid_blueprint_registry.json       # 全部 23 版式 + 23 图表机器可读坐标注册表

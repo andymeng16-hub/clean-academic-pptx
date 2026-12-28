@@ -264,6 +264,66 @@ class EditorialGrid:
     def valid_bottom_rails(self) -> List[float]:
         return [self.row_bottom(r) for r in range(1, self.spec.rows + 1)]
 
+    # --- Classical Compass-and-Straightedge 16:9 Page Geometric Constructions ---
+
+    def golden_construction(self) -> Dict[str, Any]:
+        """
+        Exact Euclidean compass-and-straightedge Golden Section construction on the
+        12.00" x 6.00" (exact 2:1) printable Swiss grid frame:
+          - Circle C1 at B(right, top) with radius R1 = H_p (6.00") cuts diagonal AB at K.
+          - Circle C2 at A(left, bottom) through K (R2 = |AK| = 6*(sqrt(5)-1) = 7.4164")
+            swings to bottom edge at exact Golden Point G_phi (x = 8.0831", inside C8),
+            which snaps cleanly to the C8(-1g) | 2g | C9 split channel.
+        """
+        import math
+        ax, ay = self.spec.margin_x, self.spec.content_bottom          # A: bottom-left (0.6667, 6.8333)
+        bx, by = self.spec.slide_width - self.spec.margin_x, self.spec.content_top  # B: top-right (12.6667, 0.8333)
+        dx, dy = bx - ax, by - ay                                      # (+12.0, -6.0)
+        diag_len = math.hypot(dx, dy)                                  # 6*sqrt(5) = 13.416408
+        r1 = self.grid_height                                          # 6.0000
+        ux, uy = -dx / diag_len, -dy / diag_len                        # unit vector B -> A
+        kx, ky = bx + r1 * ux, by + r1 * uy                            # K intersection on AB
+        r2 = diag_len - r1                                             # 7.416408 = 12 * 0.618034
+        phi_x = ax + r2                                                # 8.083075
+        return {
+            "A": (round(ax, 4), round(ay, 4)),
+            "B": (round(bx, 4), round(by, 4)),
+            "C": (round(bx, 4), round(ay, 4)),
+            "D": (round(ax, 4), round(by, 4)),
+            "K": (round(kx, 4), round(ky, 4)),
+            "G_phi": (round(phi_x, 4), round(ay, 4)),
+            "R1": round(r1, 4),
+            "R2": round(r2, 4),
+            "phi_ratio": round(r2 / self.grid_width, 6),
+            "snapped_split_left_edge": round(self.col_right(8) - self.spec.col_gutter, 4),
+            "snapped_split_right_edge": round(self.col_left(9), 4),
+        }
+
+    def harmonic_eye_points(self) -> Dict[str, Tuple[float, float]]:
+        """
+        Exact Baroque / Swiss reciprocal-diagonal eye points (perpendiculars dropped
+        from corners onto the main 2:1 printable diagonals). Notice NW (3.07, 2.03)
+        and NE (10.27, 2.03) sit directly on the R2.5 (1.91") content start rail!
+        """
+        w, h = self.grid_width, self.grid_height
+        x0, y0 = self.spec.margin_x, self.spec.content_top
+        # Projection parameter t = h^2 / (w^2 + h^2) = 36 / 180 = 0.20 exactly!
+        t = (h * h) / (w * w + h * h)
+        return {
+            "NW": (round(x0 + w * t, 4), round(y0 + h * t, 4)),               # (3.0667, 2.0333) -> C3 x R2.5
+            "NE": (round(x0 + w * (1.0 - t), 4), round(y0 + h * t, 4)),       # (10.2667, 2.0333) -> C10 x R2.5
+            "SW": (round(x0 + w * t, 4), round(y0 + h * (1.0 - t), 4)),       # (3.0667, 5.6333) -> C3 x R7
+            "SE": (round(x0 + w * (1.0 - t), 4), round(y0 + h * (1.0 - t), 4)), # (10.2667, 5.6333) -> C10 x R7
+        }
+
+    def villard_divisions(self, n: int) -> Tuple[List[float], List[float]]:
+        """Villard de Honnecourt harmonic 1/n divisions across printable width & height."""
+        if n < 2:
+            raise ValueError("n must be >= 2")
+        xs = [round(self.spec.margin_x + self.grid_width * (k / n), 4) for k in range(1, n)]
+        ys = [round(self.spec.content_top + self.grid_height * (k / n), 4) for k in range(1, n)]
+        return xs, ys
+
     def is_grid_aligned(self, rect: Rect, tol_in: float = 0.06) -> Tuple[bool, float]:
         """Check whether rect.left aligns to any column rail (or gutter midpoint) within tolerance."""
         rails = self.valid_left_rails()

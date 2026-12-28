@@ -1,6 +1,6 @@
 # Master Swiss Grid Blueprint & Standard Chart Drafting Bible (`grid_layout_and_chart_blueprints.md`)
 
-> **Single Source of Truth (`v2.11.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ ISO CAD + 16:9 Grid Blueprints: [assets/grid_blueprints/](../assets/grid_blueprints/) (`scripts/render_grid_blueprints.py`)
+> **Single Source of Truth (`v2.12.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ ISO CAD + 16:9 Geometric Construction Blueprints: [assets/grid_blueprints/](../assets/grid_blueprints/) (`scripts/render_grid_blueprints.py`)
 >
 > 本规范用**严格 12×8 Swiss 栅格坐标法**永久固化了本 Skill 全部 **23 种页面版式** 与 **23 种图表/流程图** 的**标准定位坐标、字号层级、间距留白与标准制图方法**。任何模型（Antigravity / WorkBuddy / Codex / Claude）或人工排版均必须按此蓝图执行，严禁自由估算坐标或魔改图内结构。
 
@@ -49,9 +49,11 @@
    - **Chart Panel Title**: **`14.5 pt`** Bold Primary ｜ **Axis Labels & Diagram Nodes**: **`12.5 pt`** ｜ **Ticks, Direct Values & Legends**: **`11.5 pt`** ｜ **Sub-Node Units / Dense Notes**: **`10.6–11.0 pt`** (zero tiny `7.5–9.5 pt` print labels!).
 3. **Engineering CAD Drawings (`assets/grid_blueprints/`, generated via [`scripts/render_grid_blueprints.py`](../scripts/render_grid_blueprints.py))**:
 
-- **Engineering Blueprint A (`AEPPT-CAD-01`) — 16:9 CAD Dimensions + `⊕` Coordinate Anchors + `DETAIL A (2:1)` Side Subheading Anatomy + `DETAIL B` Chart Font Scale**:
+- **Engineering Blueprint A (`AEPPT-CAD-01`) — 16:9 CAD Dimensions + Euclidean Golden Overlay + `DETAIL A (2:1)` Side Subheading Anatomy + `DETAIL B` Chart Font Scale**:
   ![Engineering CAD Blueprint A — Page Dimensions & Detail A 2:1](../assets/grid_blueprints/blueprint_engineering_page_cad.png)
-- **Engineering Blueprint B (`AEPPT-CAD-02`) — 6-Panel Compass-and-Straightedge Geometric Chart Constructions ("先画圆/定轴网 → 找交点/切点 → 描轮廓")**:
+- **Engineering Blueprint C (`AEPPT-CAD-03`) — 6-Panel 16:9 Page-Layout Compass-and-Straightedge Geometric Constructions ("16:9 页面排版工程作图法：欧几里得黄金双圆 / 维拉尔三分法 / 双圆相切 / 极心同心圆 / 等径节奏圆 / 三分中腰对称")**:
+  ![Engineering CAD Blueprint C — 16:9 Page Geometric Constructions](../assets/grid_blueprints/blueprint_engineering_page_constructions.png)
+- **Engineering Blueprint B (`AEPPT-CAD-02`) — 6-Panel Compass-and-Straightedge Geometric Chart Constructions ("图表先画圆/定轴网 → 找交点/切点 → 描轮廓")**:
   ![Engineering CAD Blueprint B — Geometric Chart Constructions](../assets/grid_blueprints/blueprint_engineering_chart_constructions.png)
 - **Hero Split-Exhibit Blueprint (`empirical_figure_dominant`, 1600×900)**:
   ![Hero Figure Split 16:9 Blueprint](../assets/grid_blueprints/blueprint_hero_figure_split.png)

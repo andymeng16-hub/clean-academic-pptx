@@ -898,6 +898,26 @@ def _render_engineering_page_cad(g: EditorialGrid, out_path: Path) -> Path:
     _cad_anchor(ax, c9, r2_m, "P3 (8.80, 1.91)", dx=0.14, dy=0.14, fs=7.2)
     _cad_anchor(ax, c1, ft_t, "P4 (0.67, 7.03)", dx=0.14, dy=-0.24, fs=7.2)
 
+    # Subtle Cyan Euclidean Golden Construction Overlay directly on the 16:9 Page!
+    import math as _math
+    from matplotlib.patches import Arc as _Arc
+    gc = g.golden_construction()
+    eyes = g.harmonic_eye_points()
+    ax_p, ay_p = gc["A"]
+    bx_p, by_p = gc["B"]
+    kx_p, ky_p = gc["K"]
+    gx_p, gy_p = gc["G_phi"]
+    ax.plot([ax_p, bx_p], [ay_p, by_p], color="#2A84B5", lw=0.85, ls="-.", alpha=0.55, zorder=5)
+    ang_b_k = _math.degrees(_math.atan2(ky_p - by_p, kx_p - bx_p))
+    ax.add_patch(_Arc((bx_p, by_p), 2 * gc["R1"], 2 * gc["R1"], angle=0, theta1=90.0, theta2=ang_b_k, edgecolor="#2A84B5", lw=1.0, ls="--", alpha=0.65, zorder=5))
+    ang_a_k = _math.degrees(_math.atan2(ky_p - ay_p, kx_p - ax_p))
+    ax.add_patch(_Arc((ax_p, ay_p), 2 * gc["R2"], 2 * gc["R2"], angle=0, theta1=ang_a_k, theta2=0.0, edgecolor="#2A84B5", lw=1.1, ls="--", alpha=0.72, zorder=5))
+    ax.scatter([kx_p, gx_p, eyes["NE"][0]], [ky_p, gy_p, eyes["NE"][1]], s=24, color="#2A84B5", zorder=9)
+    ax.text(kx_p - 0.14, ky_p - 0.14, "K (C1∩AB)", ha="right", va="bottom", fontsize=6.8, fontweight="bold", color="#2A84B5", zorder=10)
+    ax.text(gx_p, gy_p - 0.12, f"G_φ ({gx_p:.2f}\")", ha="center", va="bottom", fontsize=6.9, fontweight="bold", color="#2A84B5",
+            bbox={"boxstyle": "square,pad=0.06", "facecolor": "#FFFFFF", "edgecolor": "#2A84B5", "lw": 0.4, "alpha": 0.9}, zorder=10)
+    ax.text(eyes["NE"][0] + 0.10, eyes["NE"][1] + 0.16, "E2", ha="left", va="top", fontsize=6.9, fontweight="bold", color="#2A84B5", zorder=10)
+
     # --- BOTTOM LEFT: DETAIL A (SCALE 2:1) — SIDE-RAIL HEADING + SUBHEADING + BODY ANATOMY ---
     ax_a = fig.add_axes([0.032, 0.032, 0.405, 0.305])
     ax_a.set_xlim(0, 10)
@@ -973,7 +993,7 @@ def _render_engineering_page_cad(g: EditorialGrid, out_path: Path) -> Path:
     ax_t.text(5.0, 5.45, "SWISS 12×8 + ISO DRAFTING SPEC", fontsize=8.0, color="#D8E4F2", ha="center", va="center")
 
     tb_rows = [
-        ("DWG NO.", "AEPPT-CAD-01 (v2.11.0)"),
+        ("DWG NO.", "AEPPT-CAD-01 (v2.12.0)"),
         ("CANVAS", "13.333 × 7.500 in (16:9)"),
         ("PAPER", "#FFFFFF Pure White Default"),
         ("GRID", "12 Col (0.817\") × 8 Row (0.619\")"),
@@ -1332,6 +1352,240 @@ def _render_engineering_chart_constructions(out_path: Path) -> Path:
     return out_path
 
 
+def _render_engineering_page_constructions(g: EditorialGrid, out_path: Path) -> Path:
+    """
+    Sheet C (DWG AEPPT-CAD-03): 6-Panel 16:9 Page-Layout Compass-and-Straightedge
+    Geometric Construction Sheet ("16:9 页面排版几何作图法：先画圆/对角线 -> 找黄金点/三分眼/极心 -> 落 12×8 版式")
+    covering all 6 architectural layout families (all 23 layouts).
+    """
+    import math
+    from matplotlib.patches import Circle, Arc, Rectangle
+
+    plt = _setup_cad_matplotlib()
+    fig = plt.figure(figsize=(16.8, 11.4), dpi=180)
+    bg = fig.add_axes([0.0, 0.0, 1.0, 1.0])
+    bg.set_xlim(0, 100)
+    bg.set_ylim(0, 100)
+    bg.axis("off")
+    bg.add_patch(Rectangle((0.8, 0.8), 98.4, 98.4, facecolor="#FFFFFF", edgecolor="#162B49", lw=1.8))
+    bg.add_patch(Rectangle((1.2, 1.2), 97.6, 97.6, facecolor="none", edgecolor="#162B49", lw=0.55))
+    bg.text(
+        2.0, 96.8,
+        "ENGINEERING BLUEPRINT C  |  16:9 PAGE GEOMETRIC CONSTRUCTIONS (页面排版工程作图法：先画圆/对角线 -> 找交点 -> 定版式)",
+        fontsize=10.2, fontweight="bold", color="#162B49", va="center",
+    )
+    bg.text(
+        98.0, 96.8,
+        "AEPPT-CAD-03  |  CYAN=Circles/Diagonals  |  RED=Points  |  NAVY=Layout",
+        fontsize=8.0, fontweight="bold", color="#2A84B5", ha="right", va="center",
+    )
+
+    CYAN = "#2A84B5"
+    RED = "#B83A2D"
+    NAVY = "#162B49"
+    GOLD = "#9A620E"
+    TEAL = "#205C6C"
+
+    sw, sh = g.spec.slide_width, g.spec.slide_height
+    x0, x1 = g.spec.margin_x, sw - g.spec.margin_x
+    y0, y1 = g.spec.content_top, g.spec.content_bottom
+    gc = g.golden_construction()
+    eyes = g.harmonic_eye_points()
+
+    def make_slide_panel(idx: int, title_txt: str, steps_txt: str):
+        r, c = divmod(idx, 3)
+        px0 = 0.022 + c * 0.324
+        py0 = 0.505 if r == 0 else 0.032
+        pw, ph = 0.310, 0.435
+        frame = fig.add_axes([px0, py0, pw, ph])
+        frame.set_xlim(0, 10)
+        frame.set_ylim(0, 10)
+        frame.axis("off")
+        frame.add_patch(Rectangle((0, 0), 10, 10, facecolor="#FFFFFF", edgecolor=NAVY, lw=1.1))
+        frame.add_patch(Rectangle((0, 9.05), 10, 0.95, facecolor=NAVY, edgecolor="none"))
+        frame.text(0.24, 9.52, title_txt, fontsize=8.8, fontweight="bold", color="#FFFFFF", va="center")
+        frame.add_patch(Rectangle((0, 0), 10, 1.48, facecolor="#F5F8FB", edgecolor="none"))
+        frame.plot([0, 10], [1.48, 1.48], color="#CBD5E1", lw=0.7)
+        frame.text(0.24, 0.74, steps_txt, fontsize=7.3, color="#1F242B", va="center", linespacing=1.35)
+
+        ax = fig.add_axes([px0 + 0.012, py0 + 0.080, pw - 0.024, ph - 0.130])
+        ax.set_xlim(-0.35, sw + 0.35)
+        ax.set_ylim(sh + 0.35, -0.35)
+        ax.set_aspect("equal")
+        ax.axis("off")
+
+        ax.add_patch(Rectangle((0, 0), sw, sh, facecolor="#FFFFFF", edgecolor=NAVY, lw=1.25, zorder=1))
+        for ci in range(1, 13):
+            ax.plot([g.col_left(ci), g.col_left(ci)], [y0, y1], color="#E3EEF6", lw=0.45, zorder=0)
+            ax.plot([g.col_right(ci), g.col_right(ci)], [y0, y1], color="#E3EEF6", lw=0.45, zorder=0)
+        for ri in range(1, 9):
+            ax.plot([x0, x1], [g.row_top(ri), g.row_top(ri)], color="#F2E4E7", lw=0.40, zorder=0)
+        ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor="none", edgecolor="#C5D8E8", lw=0.65, ls=":", zorder=2))
+        return ax
+
+    # 1. Euclidean Double-Circle Golden Split Page
+    ax1 = make_slide_panel(
+        0,
+        "01  黄金双圆分栏页 (Figure Split / Booktabs Table)",
+        "① 在 12×6(2:1) 版心画对角线 AB  ② 以 B 为圆心 R1=6.0\" 画圆 C1 交 AB 于 K\n③ 以 A 为圆心 R2=|AK|=7.42\" 画圆 C2 落底边 G_φ(8.08\") 锁 C8|2g|C9；垂线眼 E2 锁 R2.5",
+    )
+    ax_p, ay_p = gc["A"]
+    bx_p, by_p = gc["B"]
+    kx_p, ky_p = gc["K"]
+    gx_p, gy_p = gc["G_phi"]
+    ax1.plot([ax_p, bx_p], [ay_p, by_p], color=CYAN, lw=1.0, ls="-.", zorder=3)
+    ax1.plot([bx_p, eyes["NE"][0]], [ay_p, eyes["NE"][1]], color=CYAN, lw=0.8, ls=":", zorder=3)
+    ang_bk = math.degrees(math.atan2(ky_p - by_p, kx_p - bx_p))
+    ax1.add_patch(Arc((bx_p, by_p), 2 * gc["R1"], 2 * gc["R1"], angle=0, theta1=90, theta2=ang_bk, edgecolor=CYAN, lw=1.3, ls="--", zorder=4))
+    ang_ak = math.degrees(math.atan2(ky_p - ay_p, kx_p - ax_p))
+    ax1.add_patch(Arc((ax_p, ay_p), 2 * gc["R2"], 2 * gc["R2"], angle=0, theta1=ang_ak, theta2=0, edgecolor=GOLD, lw=1.4, ls="--", zorder=4))
+    ax1.plot([gx_p, gx_p], [y0, y1], color=GOLD, lw=0.95, ls=":", zorder=4)
+    ax1.add_patch(Rectangle((x0, g.row_top(1)), x1 - x0, g.row_height, facecolor="#E8EEF7", edgecolor=NAVY, lw=1.0, alpha=0.55, zorder=2))
+    ax1.add_patch(Rectangle((x0, g.row_mid(2)), g.span_width(8) - g.spec.col_gutter, y1 - g.row_mid(2), facecolor="#FBECEA", edgecolor=RED, lw=1.2, alpha=0.45, zorder=2))
+    ax1.add_patch(Rectangle((g.col_left(9), g.row_mid(2)), g.span_width(4), y1 - g.row_mid(2), facecolor="#E8F3F4", edgecolor=TEAL, lw=1.1, alpha=0.50, zorder=2))
+    for px, py, lbl, dx_l, dy_l, col_l in (
+        (ax_p, ay_p, "A", -0.25, 0.25, NAVY),
+        (bx_p, by_p, "B", 0.22, -0.15, NAVY),
+        (kx_p, ky_p, "② K", -0.55, -0.45, RED),
+        (gx_p, gy_p, "③ G_φ(8.08\")", 0.0, 0.44, GOLD),
+        (eyes["NE"][0], eyes["NE"][1], "④ E2(R2.5)", 0.25, 0.55, RED),
+    ):
+        ax1.scatter([px], [py], s=26, color=col_l, zorder=8)
+        ax1.text(px + dx_l, py + dy_l, lbl, ha="center", va="center", fontsize=6.7, fontweight="bold", color=col_l,
+                 bbox={"boxstyle": "square,pad=0.05", "facecolor": "#FFFFFF", "edgecolor": "none", "alpha": 0.88}, zorder=9)
+    ax1.text(10.8, 5.15, "C1 (R=6.0\")", fontsize=6.5, fontweight="bold", color=CYAN, ha="center")
+    ax1.text(5.75, 5.75, "C2 (R=7.42\")", fontsize=6.5, fontweight="bold", color=GOLD, ha="center")
+
+    # 2. Villard Thirds + Inscribed Circle Cover Page
+    ax2 = make_slide_panel(
+        1,
+        "02  内切圆＋三分视觉眼封面页 (Cover / Monolith)",
+        "① 全页对角线 × 半幅对角线交于 1/3 视觉眼 V1(4.44,2.50) 定主标题起点\n② 左侧版心画内切圆 C_in(R=3.0\") 定标题重区  ③ 右上画负空间圆 C_void 保 >=45% 留白",
+    )
+    ax2.plot([0, sw], [0, sh], color=CYAN, lw=0.9, ls="-.", zorder=3)
+    ax2.plot([0, sw / 2.0], [sh, 0], color=CYAN, lw=0.9, ls="--", zorder=3)
+    ax2.plot([sw, sw / 2.0], [sh, 0], color=CYAN, lw=0.75, ls=":", zorder=3)
+    v1x, v1y = sw / 3.0, sh / 3.0
+    ax2.add_patch(Circle((x0 + 3.0, y0 + 3.0), 3.0, facecolor="none", edgecolor=CYAN, lw=1.25, ls="--", zorder=4))
+    ax2.add_patch(Circle((11.15, 2.75), 1.50, facecolor="#F5F7FA", edgecolor=GOLD, lw=1.2, ls="--", zorder=4))
+    ax2.text(11.15, 2.75, "③ VOID\n>=45%", ha="center", va="center", fontsize=6.8, fontweight="bold", color=GOLD, zorder=6)
+    ax2.add_patch(Rectangle((x0, g.row_top(2)), g.span_width(9), g.span_height(3), facecolor="#E8EEF7", edgecolor=NAVY, lw=1.2, alpha=0.55, zorder=2))
+    ax2.add_patch(Rectangle((x0, g.row_top(5)), g.span_width(8), g.span_height(2), facecolor="#E8F3F4", edgecolor=TEAL, lw=0.9, alpha=0.45, zorder=2))
+    ax2.add_patch(Rectangle((x0, g.row_top(7)), g.span_width(7), g.span_height(2), facecolor="#F0F1F4", edgecolor="#5A6068", lw=0.8, alpha=0.65, zorder=2))
+    ax2.add_patch(Rectangle((g.col_left(9), g.row_top(7)), g.span_width(4), g.span_height(2), facecolor="#F0F1F4", edgecolor="#5A6068", lw=0.8, alpha=0.65, zorder=2))
+    ax2.scatter([v1x, x0 + 3.0], [v1y, y0 + 3.0], s=28, color=RED, zorder=8)
+    ax2.text(v1x + 0.50, v1y - 0.55, "① V1 (1/3 Eye)", fontsize=6.7, fontweight="bold", color=RED,
+             bbox={"boxstyle": "square,pad=0.05", "facecolor": "#FFFFFF", "edgecolor": "none", "alpha": 0.88}, zorder=9)
+    ax2.text(x0 + 3.0, y0 + 3.0 + 0.65, "② C_in (R=3.0\")", ha="center", fontsize=6.7, fontweight="bold", color=CYAN, zorder=9)
+
+    # 3. Tangent Dual Circles Asymmetric Split + Void Canyon Page
+    ax3 = make_slide_panel(
+        2,
+        "03  双圆相切非对称留白沟页 (4:1:7 / 5:1:6 Split)",
+        "① 以左区与右区几何中心画相切构造圆 C_L(R=1.95\")、C_R(R=3.45\") 定切点 ⊕T\n② 在切点 ⊕T 处撑开整列无墙呼吸沟（C5 或 C6 留白柱）建立非对称主次张力",
+    )
+    cx_l, cx_r, cy_m = 2.60, 9.20, 3.83
+    rl, rr, tx_c = 1.95, 3.45, 5.14
+    ax3.add_patch(Circle((cx_l, cy_m), rl, facecolor="none", edgecolor=CYAN, lw=1.25, ls="--", zorder=4))
+    ax3.add_patch(Circle((cx_r, cy_m), rr, facecolor="none", edgecolor=CYAN, lw=1.25, ls="--", zorder=4))
+    ax3.plot([cx_l, cx_r], [cy_m, cy_m], color=CYAN, lw=0.85, ls="-.", zorder=3)
+    ax3.add_patch(Rectangle((x0, y0), g.span_width(4), g.span_height(4), facecolor="#E8EEF7", edgecolor=NAVY, lw=1.2, alpha=0.55, zorder=2))
+    ax3.add_patch(Rectangle((x0, g.row_top(6)), g.span_width(4), g.span_height(3), facecolor="#F0F1F4", edgecolor="#5A6068", lw=0.8, alpha=0.55, zorder=2))
+    ax3.add_patch(Rectangle((g.col_left(5), y0), g.col_width, y1 - y0, facecolor="#FFF6DF", edgecolor=GOLD, lw=1.1, ls="--", alpha=0.75, zorder=3))
+    ax3.add_patch(Rectangle((g.col_left(6), y0), g.span_width(7), y1 - y0, facecolor="#E8F3F4", edgecolor=TEAL, lw=1.2, alpha=0.45, zorder=2))
+    ax3.scatter([cx_l, cx_r, tx_c], [cy_m, cy_m, cy_m], s=26, color=RED, zorder=8)
+    ax3.text(cx_l, cy_m - 0.55, "① O_L", ha="center", fontsize=6.8, fontweight="bold", color=NAVY, zorder=9)
+    ax3.text(cx_r, cy_m - 0.55, "① O_R (7 Cols)", ha="center", fontsize=6.8, fontweight="bold", color=TEAL, zorder=9)
+    ax3.text(tx_c, 1.55, "② C5\nVOID", ha="center", va="center", fontsize=6.7, fontweight="bold", color=GOLD, zorder=9)
+    ax3.text(tx_c, cy_m + 0.65, "⊕ T", ha="center", fontsize=6.9, fontweight="bold", color=RED,
+             bbox={"boxstyle": "square,pad=0.05", "facecolor": "#FFFFFF", "edgecolor": "none", "alpha": 0.9}, zorder=9)
+
+    # 4. Polar Concentric Open Crosshair Matrix Page
+    ax4 = make_slide_panel(
+        3,
+        "04  极心同心圆开放十字页 (2×2 Matrix / Multiples)",
+        "① 连 R3..R8 内容区双对角线定极心 ⊕M (C7中线, R5/R6槽)\n② 以 ⊕M 画同心辅助圆定十字轴端点，再找四象限重心 Q1..Q4（右上 Q2 强调色聚焦）",
+    )
+    mx0, mx1 = g.col_left(2), x1
+    my0, my1 = g.row_top(3), y1
+    mcx = g.col_left(7) + g.col_width * 0.5
+    mcy = g.gutter_y(5)
+    ax4.plot([mx0, mx1], [my0, my1], color=CYAN, lw=0.85, ls="-.", zorder=3)
+    ax4.plot([mx0, mx1], [my1, my0], color=CYAN, lw=0.85, ls="-.", zorder=3)
+    ax4.add_patch(Circle((mcx, mcy), 1.30, facecolor="none", edgecolor=CYAN, lw=1.0, ls="--", zorder=4))
+    ax4.add_patch(Circle((mcx, mcy), 2.10, facecolor="none", edgecolor=CYAN, lw=1.2, ls="--", zorder=4))
+    ax4.add_patch(Rectangle((x0, y0), g.span_width(10), g.row_height, facecolor="#E8EEF7", edgecolor=NAVY, lw=1.0, alpha=0.55, zorder=2))
+    q_cells = [(2, 5, 3, 3, "#E8F3F4", TEAL, "Q1"), (8, 5, 3, 3, "#FBECEA", RED, "Q2 Focal"),
+               (2, 5, 6, 3, "#E8F3F4", TEAL, "Q3"), (8, 5, 6, 3, "#E8F3F4", TEAL, "Q4")]
+    for cs, sp, rs, rsp, fc, ec, qlbl in q_cells:
+        qr = g.cell(cs, sp, rs, rsp)
+        ax4.add_patch(Rectangle((qr.left, qr.top), qr.width, qr.height, facecolor=fc, edgecolor=ec, lw=0.95, ls=":", alpha=0.50, zorder=2))
+        qcx, qcy = qr.left + qr.width / 2.0, qr.top + qr.height / 2.0
+        ax4.scatter([qcx], [qcy], s=20, color=ec, zorder=7)
+        ax4.text(qcx, qcy - 0.35, qlbl, ha="center", fontsize=6.8, fontweight="bold", color=ec, zorder=8)
+    ax4.plot([mcx, mcx], [my0, my1], color=NAVY, lw=1.45, zorder=6)
+    ax4.plot([mx0, mx1], [mcy, mcy], color=NAVY, lw=1.45, zorder=6)
+    ax4.scatter([mcx], [mcy], s=32, color=RED, zorder=9)
+    ax4.text(mcx + 0.55, mcy - 0.42, "① ⊕M", fontsize=6.9, fontweight="bold", color=RED,
+             bbox={"boxstyle": "square,pad=0.05", "facecolor": "#FFFFFF", "edgecolor": "none", "alpha": 0.9}, zorder=10)
+
+    # 5. Equal-Radius Rhythm Circles Page
+    ax5 = make_slide_panel(
+        4,
+        "05  等径节奏圆串联页 (Timeline / Ledger / Stage-Gate)",
+        "① 按 1/4 等分在主轴 R3/R4 找四个等距圆心 ⊕T1..T4（或纵向三等分台账）\n② 以等径节奏辅助圆校验各段视觉重心等距；单水平主轴串联，零卡片套壳",
+    )
+    axis_y = g.gutter_y(3)
+    ax5.add_patch(Rectangle((x0, y0), g.span_width(10), g.row_height, facecolor="#E8EEF7", edgecolor=NAVY, lw=1.0, alpha=0.55, zorder=2))
+    ax5.plot([x0, x1], [axis_y, axis_y], color=NAVY, lw=1.5, zorder=5)
+    stage_spans = [(1, 3), (4, 3), (7, 3), (10, 3)]
+    for si, (cs, sp) in enumerate(stage_spans, 1):
+        sr = g.cell(cs, sp, 4, 5)
+        scx, scy = sr.left + sr.width / 2.0, axis_y
+        is_f = si == 2
+        col_s = RED if is_f else TEAL
+        ax5.add_patch(Circle((scx, scy), 1.32, facecolor="none", edgecolor=GOLD if is_f else CYAN, lw=1.15, ls="--", zorder=4))
+        ax5.add_patch(Rectangle((sr.left, sr.top), sr.width, sr.height, facecolor="#FBECEA" if is_f else "#E8F3F4", edgecolor=col_s, lw=1.0, alpha=0.45, zorder=2))
+        ax5.scatter([scx], [scy], s=28, color=RED if is_f else NAVY, zorder=8)
+        ax5.text(scx, scy - 0.50, f"⊕T{si}", ha="center", fontsize=6.8, fontweight="bold", color=RED if is_f else NAVY, zorder=9)
+        ax5.text(scx, sr.top + sr.height * 0.58, f"Stage {si}\nEqual Pitch", ha="center", va="center", fontsize=6.4, color=col_s, zorder=6)
+    ax5.text(6.67, 7.15, "② Equal Rhythm Circles (Pitch = 3.05\")", ha="center", va="center", fontsize=6.6, fontweight="bold", color=CYAN, zorder=9)
+
+    # 6. Villard Thirds + R5 Waist Symmetry Consulting Matrix Page
+    ax6 = make_slide_panel(
+        5,
+        "06  三分竖轴＋中腰对称矩阵页 (Consulting Strategy)",
+        "① 由半对角线求 1/3、2/3 交点导出三条等宽竖轴 C1..C4 | C5..C8 | C9..C12\n② 沿 R5 中腰轴令上三诊断与下三支柱共享竖轴圆心 ⊕A1..A3，底部 R8 通栏合拢",
+    )
+    ax6.add_patch(Rectangle((x0, y0), g.span_width(10), g.row_height, facecolor="#E8EEF7", edgecolor=NAVY, lw=1.0, alpha=0.55, zorder=2))
+    r5r = g.cell(1, 12, 5, 1)
+    r8r = g.cell(1, 12, 8, 1)
+    r5_mid = r5r.top + r5r.height / 2.0
+    ax6.add_patch(Rectangle((r5r.left, r5r.top), r5r.width, r5r.height, facecolor="#F3ECF7", edgecolor="#663A80", lw=1.1, alpha=0.65, zorder=3))
+    ax6.add_patch(Rectangle((r8r.left, r8r.top), r8r.width, r8r.height, facecolor="#F8EEE6", edgecolor="#A65D2E", lw=1.0, alpha=0.70, zorder=3))
+    ax6.plot([x0 - 0.15, x1 + 0.15], [r5_mid, r5_mid], color=RED, lw=1.1, ls="-.", zorder=5)
+    ax6.text(x1 + 0.10, r5_mid, "R5", ha="left", va="center", fontsize=6.7, fontweight="bold", color=RED, zorder=9)
+    for pi, cs in enumerate((1, 5, 9), 1):
+        top_r = g.cell(cs, 4, 2, 3)
+        bot_r = g.cell(cs, 4, 6, 2)
+        acx = top_r.left + top_r.width / 2.0
+        ax6.plot([acx, acx], [top_r.top - 0.15, bot_r.bottom + 0.15], color=CYAN, lw=1.0, ls="-.", zorder=4)
+        ax6.add_patch(Circle((acx, r5_mid), 1.40, facecolor="none", edgecolor=CYAN, lw=0.95, ls="--", zorder=4))
+        ax6.add_patch(Rectangle((top_r.left, top_r.top), top_r.width, top_r.height, facecolor="#E8F3F4", edgecolor=TEAL, lw=1.0, alpha=0.45, zorder=2))
+        ax6.add_patch(Rectangle((bot_r.left, bot_r.top), bot_r.width, bot_r.height, facecolor="#FBECEA", edgecolor=RED, lw=1.0, alpha=0.45, zorder=2))
+        ax6.scatter([acx], [r5_mid], s=26, color=RED, zorder=8)
+        ax6.text(acx, r5_mid, f"⊕A{pi}", ha="center", va="center", fontsize=6.7, fontweight="bold", color=RED,
+                 bbox={"boxstyle": "square,pad=0.05", "facecolor": "#FFFFFF", "edgecolor": "none", "alpha": 0.9}, zorder=9)
+        ax6.text(acx, top_r.top + top_r.height * 0.45, f"Top {pi}", ha="center", fontsize=6.6, fontweight="bold", color=TEAL, zorder=6)
+        ax6.text(acx, bot_r.top + bot_r.height * 0.55, f"Pillar {pi}", ha="center", fontsize=6.6, fontweight="bold", color=RED, zorder=6)
+    ax6.text(6.67, r8r.top + r8r.height / 2.0, "③ R8 Spanning Foundation (C1..C12)", ha="center", va="center", fontsize=6.6, fontweight="bold", color="#84441C", zorder=6)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=180, facecolor="#FFFFFF")
+    plt.close(fig)
+    return out_path
+
+
 def render_all_blueprints(out_dir: Path) -> List[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     g = EditorialGrid()
@@ -1339,8 +1593,9 @@ def render_all_blueprints(out_dir: Path) -> List[Path]:
     spec_map = {s["id"]: s for s in all_specs}
     written: List[Path] = []
 
-    # 0. Two ISO 128 Engineering CAD Blueprints (Page Dimensioning + Side Detail 2:1 & 6-Panel Geometric Chart Constructions)
+    # 0. Three ISO 128 Engineering CAD Blueprints (Master Page CAD + 6-Panel Page Geometric Constructions + 6-Panel Chart Constructions)
     written.append(_render_engineering_page_cad(g, out_dir / "blueprint_engineering_page_cad.png"))
+    written.append(_render_engineering_page_constructions(g, out_dir / "blueprint_engineering_page_constructions.png"))
     written.append(_render_engineering_chart_constructions(out_dir / "blueprint_engineering_chart_constructions.png"))
 
     # 1. Two Full-Size 1600x900 16:9 Hero Blueprints showing EVERY coordinate, rail & rule
