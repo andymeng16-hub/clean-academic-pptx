@@ -1,10 +1,10 @@
-# `academic-editorial-ppt` (`v2.7.0`)
+# `academic-editorial-ppt` (`v2.8.0`)
 
 **Swiss 12×8 Editorial Grid, Academic Humanizer & Hard-Constraint PPTX Skill (EN / ZH)**
 
 A self-contained, WorkBuddy- and low-reasoning-LLM-safe agent skill for **building from scratch (Mode A)** and **redesigning existing `.pptx` decks (Mode B)** for academic seminars, thesis defenses, job market talks, grant pitches, project management reviews, and consulting strategy syntheses.
 
-> 中文完整说明：[README_ZH.md](./README_ZH.md) ｜ 中文执行指南：[SKILL_ZH.md](./SKILL_ZH.md) ｜ English Entry: [SKILL.md](./SKILL.md)
+> 中文完整说明：[README_ZH.md](./README_ZH.md) ｜ 中文执行指南：[SKILL_ZH.md](./SKILL_ZH.md) ｜ English Entry: [SKILL.md](./SKILL.md) ｜ **Grid Blueprints (23 Layouts + 23 Charts)**: [references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) & [templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json)
 
 ## Core Architecture & Hard Constraints (Rules 01–06)
 

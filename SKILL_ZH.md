@@ -1,6 +1,6 @@
 # 学术与咨询编辑风 PPT 制作与强约束审计 Skill（`academic-editorial-ppt` 中文指南）
 
-> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`2.7.0`（纯白默认底色・R1 居中大标题・R2 中线起排・C8-C9 双间隔・加粗 Source 前缀・孤词检测版）
+> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`2.8.0`（23版式+23图表网格蓝图总表・纯白底色・R1居中大标题・R2中线起排・C8-C9双间隔・加粗Source前缀）
 
 ---
 
@@ -62,5 +62,6 @@
 
 ## 二、参考手册与示范模板（按需查阅）
 
+- **全部 23 版式 + 23 图表标准网格定位与制图法总表（唯一基准源）**：[references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) ｜ 机器可读坐标注册表：[templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json)
 - **标准 JSON 模板与 6 套零告警示范**：[templates/deck_spec_schema.json](./templates/deck_spec_schema.json)、[examples/sample_chinese_academic_deck.json](./examples/sample_chinese_academic_deck.json)、[examples/sample_academic_deck.json](./examples/sample_academic_deck.json)、[examples/sample_pm_and_thinkcell_deck.json](./examples/sample_pm_and_thinkcell_deck.json)、[examples/sample_consulting_grid_deck.json](./examples/sample_consulting_grid_deck.json)、[examples/sample_color_card_abs4_deck.json](./examples/sample_color_card_abs4_deck.json)、[examples/sample_fashion_tonal_deck.json](./examples/sample_fashion_tonal_deck.json)
 - **详细规范文档**：[references/redesign_and_storyline_protocol.md](./references/redesign_and_storyline_protocol.md)（存量 PPT 重排版与叙事线增删协议）、[references/editorial_grid_system.md](./references/editorial_grid_system.md)、[references/layout_archetypes.md](./references/layout_archetypes.md)、[references/color_cards_and_backdrops.md](./references/color_cards_and_backdrops.md)、[references/academic_humanizer_slides.md](./references/academic_humanizer_slides.md)、[references/beamer_and_data_typography.md](./references/beamer_and_data_typography.md)、[references/pm_and_thinkcell_diagrams.md](./references/pm_and_thinkcell_diagrams.md)

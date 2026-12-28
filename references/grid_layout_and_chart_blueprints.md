@@ -1,0 +1,149 @@
+# Master Swiss Grid Blueprint & Standard Chart Drafting Bible (`grid_layout_and_chart_blueprints.md`)
+
+> **Single Source of Truth (`v2.8.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json)
+>
+> 本规范用**严格 12×8 Swiss 栅格坐标法**永久固化了本 Skill 全部 **23 种页面版式** 与 **23 种图表/流程图** 的**标准定位坐标、字号层级、间距留白与标准制图方法**。任何模型（Antigravity / WorkBuddy / Codex / Claude）或人工排版均必须按此蓝图执行，严禁自由估算坐标或魔改图内结构。
+
+---
+
+## 1. Master 16:9 Canvas & 12×8 Swiss Grid Coordinate Table (基准画布与全局坐标表)
+
+- **Canvas**: `13.3333 in × 7.5000 in` (`960 pt × 540 pt`, `16:9`) ｜ **Default Paper**: Pure White **`#FFFFFF`**
+- **Horizontal Margins**: `margin_x = 0.6667 in` (`48 pt`) ｜ **Printable Width**: `12.0000 in`
+- **Columns (`12`)**: `col_width = 0.8167 in` ｜ `col_gutter = 0.2000 in` ｜ **Split Two-Gutter Gap (`C8`–`C9`)**: **`2 × col_gutter = 0.4000 in`**
+- **Rows (`8`)**: `content_top = 0.8333 in`, `content_bottom = 6.8333 in`, `row_height = 0.6188 in`, `row_gutter = 0.1500 in`
+- **Half-Row Editorial Rails**: **`R2.5 = 1.9115 in`** (True content start — 50% midpoint of `R2`), **`R4.5 = 3.4490 in`**, **`R6.5 = 4.9865 in`**
+- **Chrome Rules (Rule 0)**:
+  - **Top Header**: **ZERO** (`R01-HEADER-CHROME` — no top kicker text, no top rule, no university banner/logo).
+  - **Content Subtitle**: **ZERO** (`R05-CONTENT-SUBTITLE` — allowed ONLY on `cover_editorial`).
+  - **Title Underline**: **ZERO** (`R02-TITLE-UNDERLINE`) ｜ **All Shadows**: **ZERO** (`R01-SHADOW`, `R01-THEME-SHADOW`, `theme*.xml` stripped).
+  - **Footer (`y = 7.0278 in`)**: Left `C1..C10` **`Source:`** / **`Note.`** (prefix **Bold**, trailing prose Regular `10.0–10.5 pt`) ｜ Right `C11..C12` 2-digit page number (`01`, `02`, `11.0 pt`) ONLY.
+
+### Exact Column & Row Coordinates (`inches`)
+
+| Column | Left | Right | Row | Top | 50% Mid (`row_mid`) | Bottom |
+|---|---:|---:|---|---:|---:|---:|
+| `C1` | `0.6667` | `1.4833` | `R1` (Title centered) | `0.8333` | `1.1427` | `1.4521` |
+| `C2` | `1.6833` | `2.5000` | **`R2` (`R2.5` start)** | `1.6021` | **`1.9115`** | `2.2208` |
+| `C3` | `2.7000` | `3.5167` | `R3` | `2.3708` | `2.6802` | `2.9896` |
+| `C4` | `3.7167` | `4.5333` | **`R4` (`R4.5` rail)** | `3.1396` | **`3.4490`** | `3.7583` |
+| `C5` | `4.7333` | `5.5500` | `R5` | `3.9083` | `4.2177` | `4.5271` |
+| `C6` | `5.7500` | `6.5667` | **`R6` (`R6.5` rail)** | `4.6771` | **`4.9865`** | `5.2958` |
+| `C7` | `6.7667` | `7.5833` | `R7` | `5.4458` | `5.7552` | `6.0646` |
+| `C8` | `7.7833` | `8.6000` | `R8` | `6.2146` | `6.5240` | `6.8333` |
+| `C9` | `8.8000` | `9.6167` | — | — | — | — |
+| `C10` | `9.8167` | `10.6333` | — | — | — | — |
+| `C11` | `10.8333` | `11.6500` | — | — | — | — |
+| `C12` | `11.8500` | `12.6667` | — | — | — | — |
+
+### Standard Split-Exhibit 12×8 Visual Map (`empirical_figure_dominant` / `booktabs_table_spread`)
+
+```text
+      C1   C2   C3   C4   C5   C6   C7   C8  |2g|  C9   C10  C11  C12
+R1  [========== 1-LINE TITLE (26.5-29pt, vertically centered) ==========]
+R2  .................. R2 50% Content Start (y = 1.91 in) ...............
+R3  |                                       |  | [ Block 1 / Metric 1  ]
+R4  |    MAIN EXHIBIT / TABLE / CLD         |  | ---- 0.5pt hairline ---
+R5  |    C1..C8 (-1 col_gutter = 7.73 in)   |  | [ Block 2 / Metric 2  ]
+R6  |    y = 1.91..6.83 in (or ..4.83 tbl)  |  | ---- 0.5pt hairline ---
+R7  |                                       |  | [ Block 3 / Takeaway  ]
+R8  |_______________________________________|  | [_____________________]
+FT  [Source: bold prefix + regular prose (C1..C10)      ]      [01 C11-12]
+```
+
+---
+
+## 2. Standard Grid Blueprints for ALL 23 Slide Layouts (23 种页面版式标准定位表)
+
+### A. Academic Narrative Archetypes (1–12)
+
+| # | Layout ID | Title Slot (`Cols × Rows`, Size) | Primary Content Grid (`Cols × Rows`) | Secondary / Rail Grid (`Cols × Rows`) | Mandatory Grid & Typography Constraints |
+|---|---|---|---|---|---|
+| 1 | `cover_editorial` | `C1..C9 × R2..R4` (`44 pt`) | Optional Subtitle `C1..C8 × R5..R6` (`18 pt`); Author `C1..C7 × R7..R8` (`12.5 pt`) | Venue `C9..C12 × R7..R8` (`11.5 pt`) or Full-Bleed Photo `C9..C12` | ONLY layout allowed a `subtitle`; `>= 40%` negative space; zero cards/glassmorphism. |
+| 2 | `section_monolith` | `C5..C11 × R2..R4` (`36 pt`) | Giant Numeral `C1..C3 × R2..R5` (`88 pt`) + `0.75 pt` vertical hairline at `gutter_x(3)` | Optional `scope_bullets` `C5..C11 × R5..R7` (`16.5 pt`) | Zero subtitle; visual breather `>= 40%` whitespace. |
+| 3 | `thesis_asymmetric_split` | `C1..C4 × R1..R4` (`27 pt`) | Right Header `C6..C12 × R1` (`18 pt`) + Beamer Bullets `C6..C12 × R2..R8` (`16.5 pt` / `14.5 pt`) | Left Metadata `C1..C4 × R6..R8` (`11.5 pt`); **`C5` open void** | Zero vertical wall line in `C5`; `<= 4` bullets. |
+| 4 | `empirical_figure_dominant` | `C1..C12 × R1` centered (`26.5–29 pt`) | Exhibit `C1..C8 (-1 gutter = 7.73 in) × R2.5..R8` (`4.92 in` tall); or `C1..C12` if no rail; or `C5..C12` if `mirror: true` | `C9..C12`: 3 equal `side_blocks` (`R2.5`, `R4.5`, `R6.5`, `17.5/10.5/14.5 pt`) OR KPI (`R2.5..R4.3`) + Bullets (`R4.5..R8`, `15.5 pt`) | **2-gutter (`0.40 in`) gap** between `C8` and `C9`; strict top envelope lock (`R03-ENVELOPE-DRIFT`); zero orphan words (`R03-ORPHAN-LINE`). |
+| 5 | `booktabs_table_spread` | `C1..C12 × R1` centered (`26.5–29 pt`) | Three-Line Booktabs Table `C1..C12` (or `C1..C8 - 1 gutter` w/ `side_metrics`) × `R2.5..R5.8` (`15/14.5 pt` if `<= 4` rows, `13/12 pt` if `>= 5` rows) | Optional `<= 2` `side_metrics` `C9..C12` (`R2.5..R4.3` & `R4.5..R5.8`, `38/14 pt`); Takeaways `C1..C12 × R6.5..R8` (`15.5 pt`) | **2-gutter gap** between table & `side_metrics`; strict top & bottom envelope lock; zero vertical table borders. |
+| 6 | `equation_derivation` | `C1..C10 × R1` (`23–28 pt`) | Equation `C1..C7 × R2..R3` (`19 pt` / 300-DPI LaTeX PNG) + Notation `C1..C7 × R4..R8` (`18/15.5 pt`) | Identifying Assumptions `C8..C12 × R2..R8` (`18/15.5 pt`) | Zero horizontal rule under title; zero vertical wall line. |
+| 7 | `two_column_contrast` | `C1..C9 × R1` (`26 pt`) | Left Column `C1..C5 × R2..R8` (`18 pt` muted header, `15.5 pt` bullets) | Right Focal Column `C7..C12 × R2..R8` (`18 pt` accent header, `16.5 pt` bullets); **`C6` open void** | Asymmetric `5 : 6` polarity; zero vertical wall line in `C6`. |
+| 8 | `horizontal_ledger` | `C1..C9 × R1..R2` (`26 pt`) | 2–4 Open Horizontal Rows across `C1..C12`: `C1` Index (`24 pt` accent), `C2..C4` Label (`16.5 pt`), `C5..C12` Bullets (`16.5 pt`) | Optional `meta_phrase` `C10..C12 × R1..R2` (`11.5 pt`) | Only `0.5 pt` inter-row hairlines (`idx > 0`) + `1.0 pt` bottom closure at `R8` (zero top line below title). |
+| 9 | `kpi_metric_lead` | `C1..C10 × R1..R2` (`26 pt`) | Left `<= 2` Hero Metrics `C1..C5 × R3..R8` (`42–46 pt` value, `15 pt` label, `12.5 pt` note) | Right Narrative `C7..C12 × R3..R8` (`18 pt` header, `16.5 pt` bullets); **`C6` open void** | Strictly `<= 2` metrics (bans 3+ AI KPI stacks, `R02-AI-KPI-STACK`). |
+| 10 | `matrix_framework` | `C1..C10 × R1` (`26 pt`) | 4 Open Quadrants `C2..C6 | C8..C12 × R3..R5 | R6..R8` (`16 pt` title, `14.5 pt` bullets) | X-axis `C2..C12 × R2`, Y-axis `C1 × R3..R8`; `0.75 pt` crosshair at `C7` center & `gutter_y(5)` | Zero enclosed card borders around quadrants. |
+| 11 | `timeline_process` | `C1..C10 × R1` (`26 pt`) | 3–4 Equal Columns across `C1..C12`: Period `R2` (`9.5 pt`), Title `R3` (`13.5 pt`), Bullets `R4..R8` (`14.5–15.5 pt`) | Single `1.25 pt` Horizontal Axis at `gutter_y(3)` with focal accent tick marks | Linear left-to-right reading flow. |
+| 12 | `conclusion_synthesis` | `C1..C7 × R1..R2` (`30 pt`) | Takeaways & Limitations `C1..C7 × R3..R8` (`16.5 pt` Beamer bullets) | Upper Void `C9..C12 × R1..R4`; Contact/Replication `C9..C12 × R5..R8` (`13.5/11.5 pt`); **`C8` void** | Replaces standalone "Thank You" slide so findings stay visible during Q&A. |
+
+### B. Native-Vector Project Management Archetypes (13–17)
+
+| # | Layout ID | Title Slot | Primary Grid Composition | Constraints |
+|---|---|---|---|---|
+| 13 | `gantt_roadmap` | `C1..C9 × R1` (`19.5–23.5 pt`) | Header `R2` (`C1..C4` stub, `C5..C12` `Q1..Q8` locked 1-to-1); Task Bars `R3..R6` (or `R3..R8`); Takeaways `C1..C12 × R7..R8` (`12 pt`) | Flat rectangular duration bars (zero rounded corners/shadows); `<= 0.18 in` accent diamond milestones. |
+| 14 | `wbs_hierarchy` | `C1..C12 × R1` (`22.5 pt`) | Root `C4..C9 × R2` (`13.5 pt`) + Orthogonal Stem & Bus + 3–4 Open Work Packages across `C1..C12 × R3..R8` (`10–10.8 pt`) | Zero boxed cards; pure orthogonal hairlines. |
+| 15 | `cpm_network` | `C1..C9 × R1` (`24 pt`) | 4-Stage × 2–3-Lane Activity Nodes across `C1..C12 × R2..R6`; Takeaways `C1..C12 × R7..R8` (`12 pt`) | Orthogonal right-angle connectors (`1.6 pt` accent critical path, `0.75 pt` muted float). |
+| 16 | `raci_matrix` | `C1..C8 × R1` (`24 pt`) | Booktabs Table `C1..C12 × R2..R6` + Legend `C9..C12 × R1` + Takeaways `C1..C10 × R7..R8` (`12 pt`) | `R` Bold Accent, `A` Bold Primary, `C/I` Muted; zero vertical borders or colored pills. |
+| 17 | `stage_gate` | `C1..C10 × R1` (`24 pt`) | 3–4 Equal Stages across `C1..C12`: Gate Tag `R2` (`9.5 pt`), Title `R3` (`13–15 pt`), Criteria `R4..R8` (`11.2–12 pt`) | `1.4 pt` tall vertical accent Gate Hairlines in inter-stage gutters (`R2..R8`). |
+
+### C. Multi-Panel, Architecture & Consulting Strategy Matrices (18–23)
+
+| # | Layout ID | Title Slot | Primary Grid Composition | Constraints |
+|---|---|---|---|---|
+| 18 | `multi_panel_charts` | `C1..C10 × R1` (`24 pt`) | `columns_2`: `C1..C6 | C7..C12` (`R2` hdr, `R3..R6` fig, `R7..R8` bullets); `columns_3`: `C1..C4 | C5..C8 | C9..C12`; `rail_plus_panels`: `C1..C4` rail + `C5..C8 | C9..C12` charts | Identical y-axis/title baselines across sibling panels. |
+| 19 | `kpi_architecture_split` | `C1..C10 × R1` (`24 pt`) | Left `C1..C3 × R2..R8` (`<= 2` KPIs or concise bullets, `C4` void); Right `C5..C12 × R2..R8` (3–4 horizontal open layers: `C5..C6` label + `C7..C12` sub-cols) | Zero shaded box cards; layers separated by top hairlines only. |
+| 20 | `small_multiples_grid` | `C1..C10 × R1` (`24 pt`) | Optional Top Synthesis `C1..C12 × R2` (`11.6 pt`); 2×2 Equal-Scale Charts `C1..C6 | C7..C12 × R3..R5 | R6..R8` | Shared axis scales across all 4 panels. |
+| 21 | `executive_matrix_summary` | `C1..C10 × R1` (`21–24 pt`) | Top 3 Diagnostics `C1..C4 | C5..C8 | C9..C12` (`R2..R4`) -> `R5` Thesis Band (`1.5 pt` accent rule) -> Bottom 3 Pillars on **exact same columns** (`R6..R7`) -> `R8` Spanning Foundation | Vertical column rails align 100% from top diagnostic through bottom pillar. |
+| 22 | `strategy_evidence_split` | `C1..C10 × R1` (`21–24 pt`) | Left `C1..C5` (Top Table `R2..R4` + Bottom Table/Bullets `R5..R8`); **`C6` void**; Right `C7..C12` (Top Table `R2..R4` + Bottom `C7..C9` Bullets & `C10..C12` `venn_three_way`) | Compact booktabs tables (`11.2/10.8 pt`); zero vertical walls. |
+| 23 | `swimlane_strategy_matrix` | `C1..C10 × R1` (`21–24 pt`) | Left `C1..C7` (`R2` header + 3 equal swimlanes `R3..R4`, `R5..R6`, `R7..R8`: `C1..C2` track label + `C3..C7` bullets); **`C8` void**; Right `C9..C12` (`R2..R4` + `R5..R8` dual strategy blocks) | Zero horizontal underline under right-rail title. |
+
+---
+
+## 3. Standard Grid Drafting Methods for ALL 23 Charts & Diagrams (23 种图表标准制图法与落位表)
+
+All 23 charts are generated at **300 DPI** on flat `#FFFFFF` (or matched `paper`) canvas by [scripts/chart_factory.py](../scripts/chart_factory.py) with **zero top/right spines**, **zero drop shadows**, **zero boxed legends** (direct end/bar labels only), **locked palette / `chart_ramp`**, and **strict leading-zero decimals (`0.04`, `-0.04`, `0.96`)**.
+
+### A. ABS 4* / UTD24 Econometric & Core Quantitative Charts (1–6)
+
+| # | `chart_spec.type` | Recommended Host Layout & Target Grid Box | Standard Drafting Method & Required Keys |
+|---|---|---|---|
+| 1 | `event_study` | `empirical_figure_dominant` (`C1..C8 - 1g × R2.5..R8`, `7.73 × 4.92 in`) | Dashed `0.00` line, vertical policy cutoff, 95% CI whiskers, muted pre-period vs accent post-period dots, direct Wald pre-trend `p` label. Keys: `periods`, `estimates`, `ci_low`, `ci_high`. |
+| 2 | `marginal_effects_jn` | `empirical_figure_dominant` (`7.73 × 4.92 in`) | Brambor et al. (2006) marginal effect `dY/dX` + 95% CI ribbon + dashed `0.00` + lower-22% `twinx` moderator density histogram + vertical J-N cutoff `Z*`. Keys: `z_grid`, `marginal_effect`, `ci_low`, `ci_high`. |
+| 3 | `inverted_u` | `empirical_figure_dominant` (`7.73 × 4.92 in`) or `multi_panel_charts` (`5.90 × 2.92 in`) | Haans et al. (2016) predicted curve + 95% CI ribbon + X density histogram + turning point `X*` with Fieller 95% CI bracket + Lind-Mehlum U-test `p`. Keys: `x_grid`, `y_pred`, `ci_low`, `ci_high`. |
+| 4 | `forest_robustness` | `empirical_figure_dominant` or `multi_panel_charts` | Horizontal specification-curve forest plot around dashed `0.00` null line, 95% CI bars, accent baseline dot, right-aligned leading-zero estimates. Keys: `models`, `estimates`, `ci_low`, `ci_high`. |
+| 5 | `bar_comparison` | `empirical_figure_dominant` or `multi_panel_charts` | Flat vertical/horizontal solid bars (zero border/shadow), muted peers vs 1 accent focal bar, direct value labels. Keys: `labels`, `values`. |
+| 6 | `line_series` | `empirical_figure_dominant` or `small_multiples_grid` (`5.90 × 2.15 in`) | Clean multi-line series (`2.2 pt` accent focal vs `1.5 pt` muted peers), direct right-endpoint labels (no legend box). Keys: `x`, `series`. |
+
+### B. think-cell & PwC Strategy& Executive Models (7–15)
+
+| # | `chart_spec.type` | Recommended Host Layout & Target Grid Box | Standard Drafting Method & Required Keys |
+|---|---|---|---|
+| 7 | `waterfall_bridge` | `empirical_figure_dominant` (`7.73 × 4.92 in`) | Primary start/end totals, accent positive / muted negative steps, dashed step connectors, signed leading-zero labels (`+0.14`, `-0.04`), overhead total-delta orthogonal arrow. Keys: `steps`. |
+| 8 | `stacked_bar_cagr` | `empirical_figure_dominant` (`7.73 × 4.92 in`) | Tonal/monochromatic stacked bars, totals above bars, interior segment labels, direct right-edge series labels, overhead orthogonal CAGR / level-difference arrows. Keys: `categories`, `series`. |
+| 9 | `clustered_diff_bar` | `empirical_figure_dominant` (`7.73 × 4.92 in`) | Paired primary baseline vs accent treated bars with overhead pairwise orthogonal delta brackets (`+0.18***`). Keys: `categories`, `baseline`, `focal`. |
+| 10 | `marimekko` | `empirical_figure_dominant` (`7.73 × 4.92 in`) | Variable-width 100% stacked Mekko columns (share `%` on top, composition inside), crisp paper-color hairlines, direct right labels. Keys: `columns`, `segments`. |
+| 11 | `butterfly_tornado` | `empirical_figure_dominant` (`7.73 × 4.92 in`) | Centered `0.00` axis with horizontal downside (primary/muted) vs upside (accent) sensitivity bounds and direct endpoint values. Keys: `labels`, `low_values`, `high_values`. |
+| 12 | `combo_bar_line` | `empirical_figure_dominant` or `multi_panel_charts` | Monochromatic primary columns (left axis) + overlaid accent line (`twinx` right axis) with direct callouts. Keys: `categories`, `bar_values`, `line_values`. |
+| 13 | `line_target_band` | `empirical_figure_dominant` or `multi_panel_charts` | Single executive trend line over shaded horizontal `[band_low, band_high]` target zone + accent ring circling focal point. Keys: `x`, `y`, `band_low`, `band_high`. |
+| 14 | `donut_small_multiples` | `empirical_figure_dominant` (`7.73` or `12.00 in`) | 2–3 side-by-side thin-ring donuts (`width=0.34`), bold centered period label, direct radial `%` labels (focal slice bold accent). Keys: `donuts`. |
+| 15 | `harvey_ball_matrix` | `empirical_figure_dominant` **full-width (`C1..C12 × R2.5..R8`, `12.00 × 4.92 in`)** | **PwC Strategy& Evaluation Matrix**: full-bleed `[0,0,1,1]` axes (`10.0 × 6.2` space), uniform top dark column headers (`0 / A / B / C`), rotated 90° vertical left group tabs flush to row groups, dotted horizontal row hairlines (zero vertical walls), aspect-compensated mathematically exact Harvey balls (`0 / 0.25 / 0.5 / 0.75 / 1.0`) dead-centered in every column-row intersection. Keys: `columns`, `groups`. |
+
+### C. Business Diagnostics & Project Management Analytics (16–21)
+
+| # | `chart_spec.type` | Recommended Host Layout & Target Grid Box | Standard Drafting Method & Required Keys |
+|---|---|---|---|
+| 16 | `area_line_combo` | `empirical_figure_dominant` or `multi_panel_charts` | Subtle tinted primary driver area + bold accent lagged outcome line on shared x-axis with direct end labels. Keys: `x`, `area_y`, `line_y`. |
+| 17 | `radar_multi_dim` | `empirical_figure_dominant` or `multi_panel_charts` | Polar hairline rings, muted baseline polygon + 1 focal accent polygon with direct axis labels. Keys: `axes`, `series`. |
+| 18 | `bubble_matrix` | `empirical_figure_dominant` or `multi_panel_charts` | 3-variable scatter (`X × Y × Size`) with dashed threshold crosshairs, focal accent highlight, direct interior/offset labels. Keys: `points`. |
+| 19 | `treemap_drivers` | `empirical_figure_dominant` or `multi_panel_charts` | Pure-Python flat squarified treemap separating neutral Anchor blocks from actionable accent/primary Lever blocks with interior `%`. Keys: `items`. |
+| 20 | `evm_burndown` | `empirical_figure_dominant` (`7.73 × 4.92 in`) | Earned Value curves `PV` (dashed muted), `EV` (solid accent), `AC` (solid primary), direct end labels + leading-zero `SPI` / `CPI` readout (`SPI = 0.96`). Keys: `periods`, `pv`, `ev`, `ac`. |
+| 21 | `risk_matrix` | `empirical_figure_dominant` (`7.73 × 4.92 in`) | Quantitative `0.00–1.00` Probability × Impact 4×4 hairline grid, subtle accent wash ONLY in `[0.50..1.00]²` high-risk quadrant, plotted Risk IDs. Keys: `risks`. |
+
+### D. Orthogonal Grid-Locked Systems & Conceptual Diagrams (22–23)
+
+| # | `chart_spec.type` | Recommended Host Layout & Target Grid Box | Standard Grid-Locked Drafting Method & Required Keys |
+|---|---|---|---|
+| 22 | `venn_three_way` | `strategy_evidence_split` (`C10..C12 × R6..R8`, `2.85 × 2.15 in`) or `empirical_figure_dominant` | Full-bleed aspect-equal axes (`[0,0,1,1]`), 3 translucent tonal circles from locked `palette`/`chart_ramp`, crisp centered zone letters (`A/B/C`) + bold titles, zero shadows. Keys: `circles`. |
+| 23 | `causal_loop_diagram` | `empirical_figure_dominant` (`C1..C8 - 1g × R2.5..R8`, `7.73 × 4.92 in`, paired w/ 3-band `side_blocks` on `C9..C12`) | **MANDATORY Orthogonal Grid Snap (`grid_cols`, `grid_rows`, integer `col`/`row`/`end_at_col_center`)** in full-bleed `[0,0,1,1]` axes (`10.0 × 6.2` space):<br>1. **Uniform Node Geometry**: identical width per column, identical height per row, left col flush at `x = 0.02` (`C1`), top row flush at `y = 6.14` (`R2.5`).<br>2. **Zero-Tilt Straight Arrows (`rad: 0.0`)**: uniform `primary` arrows (`edge_color_mode: "uniform"`), **`+` primary / `−` accent**, perpendicular `||` delay hash.<br>3. **Flat 0-Radius Wireframe (`node_style: "wireframe"`)**: sharp 90° `1.15 pt` frame, `#FFFFFF` interior — ZERO rounded corners, ZERO colored accent bars, ZERO card fill, ZERO shadows.<br>4. **Exact Geometric Centroid Badges (`loop_style: "solid"`)**: aspect-compensated exact solid circles (`R1` crimson, `B1`/`B2` primary, bold white text) placed via `between_cols`/`between_rows`/`align_col`/`align_row`. Keys: `nodes`, `edges`, `loops`. |
+
+---
+
+## 4. Machine-Checkable Synchronization Guarantee
+
+Every layout ID and chart ID in [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) is **automatically asserted for 1-to-1 parity** against `validate_deck_spec.VALID_LAYOUTS` (23) and `VALID_CHART_TYPES` (23) inside [tests/test_skill_suite.py](../tests/test_skill_suite.py). Adding or modifying any layout or chart requires updating both the Python renderer and this canonical grid blueprint registry so specs, code, and audits never drift.

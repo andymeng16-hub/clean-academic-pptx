@@ -76,6 +76,35 @@ class TestEditorialGrid(unittest.TestCase):
         self.assertEqual(len(collisions), 1)
         self.assertEqual(collisions[0][:2], ("A", "B"))
 
+    def test_grid_blueprint_registry_covers_all_23_layouts_and_23_charts(self) -> None:
+        reg_path = SKILL_ROOT / "templates/grid_blueprint_registry.json"
+        md_path = SKILL_ROOT / "references/grid_layout_and_chart_blueprints.md"
+        self.assertTrue(reg_path.exists())
+        self.assertTrue(md_path.exists())
+        reg = json.loads(reg_path.read_text(encoding="utf-8"))
+        md_txt = md_path.read_text(encoding="utf-8")
+
+        # Exact 1-to-1 parity with VALID_LAYOUTS (23) and VALID_CHART_TYPES (23)
+        self.assertEqual(set(reg["layouts"].keys()), validate_deck_spec.VALID_LAYOUTS)
+        self.assertEqual(set(reg["charts"].keys()), validate_deck_spec.VALID_CHART_TYPES)
+
+        # Verify grid coordinates in JSON match EditorialGrid() solver within 0.001 in
+        for c in range(1, 13):
+            cl, cr = reg["canvas_and_grid"]["col_rails_in"][f"C{c}"]
+            self.assertAlmostEqual(cl, self.grid.col_left(c), places=3)
+            self.assertAlmostEqual(cr, self.grid.col_right(c), places=3)
+        for r in range(1, 9):
+            rr = reg["canvas_and_grid"]["row_rails_in"][f"R{r}"]
+            self.assertAlmostEqual(rr["top"], self.grid.row_top(r), places=3)
+            self.assertAlmostEqual(rr["mid"], self.grid.row_mid(r), places=3)
+            self.assertAlmostEqual(rr["bottom"], self.grid.row_bottom(r), places=3)
+
+        # Verify every layout and chart ID is documented in the Markdown blueprint bible
+        for lid in validate_deck_spec.VALID_LAYOUTS:
+            self.assertIn(f"`{lid}`", md_txt)
+        for cid in validate_deck_spec.VALID_CHART_TYPES:
+            self.assertIn(f"`{cid}`", md_txt)
+
 
 class TestHumanizerAndTextFormat(unittest.TestCase):
     def test_strict_every_word_capitalization_catches_lowercase_prepositions(self) -> None:

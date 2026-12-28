@@ -1,0 +1,463 @@
+{
+  "$schema_version": "2.8.0",
+  "description": "Canonical machine-readable 12x8 Swiss Grid Blueprint Registry specifying exact slide coordinates, typography, spacing, and standard chart drafting methods for ALL 23 layout archetypes and ALL 23 chart/diagram types in academic-editorial-ppt.",
+  "canvas_and_grid": {
+    "aspect_ratio": "16:9",
+    "slide_width_in": 13.3333,
+    "slide_height_in": 7.5,
+    "default_background_hex": "#FFFFFF",
+    "margin_x_in": 0.6667,
+    "content_top_in": 0.8333,
+    "content_bottom_in": 6.8333,
+    "footer_top_in": 7.0278,
+    "footer_height_in": 0.2778,
+    "cols": 12,
+    "rows": 8,
+    "col_width_in": 0.8167,
+    "col_gutter_in": 0.2,
+    "split_two_gutter_gap_in": 0.4,
+    "row_height_in": 0.6188,
+    "row_gutter_in": 0.15,
+    "baseline_pt": 8.0,
+    "col_rails_in": {
+      "C1": [0.6667, 1.4833],
+      "C2": [1.6833, 2.5],
+      "C3": [2.7, 3.5167],
+      "C4": [3.7167, 4.5333],
+      "C5": [4.7333, 5.55],
+      "C6": [5.75, 6.5667],
+      "C7": [6.7667, 7.5833],
+      "C8": [7.7833, 8.6],
+      "C9": [8.8, 9.6167],
+      "C10": [9.8167, 10.6333],
+      "C11": [10.8333, 11.65],
+      "C12": [11.85, 12.6667]
+    },
+    "row_rails_in": {
+      "R1": {"top": 0.8333, "mid": 1.1427, "bottom": 1.4521},
+      "R2": {"top": 1.6021, "mid": 1.9115, "bottom": 2.2208},
+      "R3": {"top": 2.3708, "mid": 2.6802, "bottom": 2.9896},
+      "R4": {"top": 3.1396, "mid": 3.449, "bottom": 3.7583},
+      "R5": {"top": 3.9083, "mid": 4.2177, "bottom": 4.5271},
+      "R6": {"top": 4.6771, "mid": 4.9865, "bottom": 5.2958},
+      "R7": {"top": 5.4458, "mid": 5.7552, "bottom": 6.0646},
+      "R8": {"top": 6.2146, "mid": 6.524, "bottom": 6.8333}
+    },
+    "universal_chrome_rules": {
+      "top_header": "BANNED (R01-HEADER-CHROME) — zero top header text, zero header rules, zero logos",
+      "content_subtitle": "BANNED (R05-CONTENT-SUBTITLE) — allowed ONLY on cover_editorial",
+      "title_underline": "BANNED (R02-TITLE-UNDERLINE) — zero horizontal lines beneath slide or column titles",
+      "shadows": "BANNED (R01-SHADOW, R01-THEME-SHADOW) — stripped on all shapes, connectors, images, tables, and ppt/theme/theme*.xml",
+      "footer_left": "C1..C10 at y=7.03 in — Source: / Note. ONLY; prefix bolded ('Source:', 'Note.', '来源：', '注：'), body regular 10.0-10.5 pt",
+      "footer_right": "C11..C12 at y=7.03 in — 2-digit slide page number ('01', '02') ONLY, 11.0 pt right-aligned; zero running footer text",
+      "orphan_line_guard": "R03-ORPHAN-LINE — trim 1 filler word (e.g. 'the') so no paragraph strands a lone short word on its final line"
+    }
+  },
+  "layouts": {
+    "cover_editorial": {
+      "category": "academic_narrative",
+      "use_case": "Title slide for conference talks, thesis defenses, job market seminars, and grant pitches",
+      "slots": {
+        "kicker_optional": {"cols": "C1..C9 (or C1..C8 w/ photo)", "rows": "R1", "font_pt": 11.5},
+        "display_title": {"cols": "C1..C9 (or C1..C8 w/ photo)", "rows": "R2..R4", "font_pt": 44.0},
+        "subtitle_optional": {"cols": "C1..C8 (or C1..C7 w/ photo)", "rows": "R5..R6", "font_pt": 18.0},
+        "author_meta_left": {"cols": "C1..C7 (or C1..C6 w/ photo)", "rows": "R7..R8", "font_pt": 12.5},
+        "venue_meta_right": {"cols": "C9..C12 (or C6..C8 w/ photo)", "rows": "R7..R8", "font_pt": 11.5},
+        "photo_panel_optional": {"cols": "C9..C12 full-bleed", "rows": "0.0..7.5 in", "note": "Zero glassmorphism or floating cards"}
+      },
+      "negative_space_min_pct": 40
+    },
+    "section_monolith": {
+      "category": "academic_narrative",
+      "use_case": "Visual breather and major section transition (01, 02, 03)",
+      "slots": {
+        "monolith_numeral": {"cols": "C1..C3", "rows": "R2..R5", "font_pt": 88.0},
+        "vertical_hairline": {"x": "gutter_x(3)", "rows": "R2..R6", "stroke_pt": 0.75},
+        "section_title": {"cols": "C5..C11 (or C5..C8 w/ photo)", "rows": "R2..R4", "font_pt": 36.0},
+        "scope_bullets_optional": {"cols": "C5..C11", "rows": "R5..R7", "font_pt": 16.5}
+      },
+      "negative_space_min_pct": 40
+    },
+    "thesis_asymmetric_split": {
+      "category": "academic_narrative",
+      "use_case": "Introduction, research question, literature gap, or core theoretical mechanism",
+      "slots": {
+        "left_rail_title": {"cols": "C1..C4", "rows": "R1..R4", "font_pt": 27.0},
+        "left_meta_phrases": {"cols": "C1..C4", "rows": "R6..R8", "font_pt": 11.5},
+        "breathing_channel": {"cols": "C5", "rows": "R1..R8", "note": "Open void — zero vertical wall line"},
+        "right_header_optional": {"cols": "C6..C12", "rows": "R1", "font_pt": 18.0},
+        "right_beamer_bullets": {"cols": "C6..C12", "rows": "R2..R8 (or R1..R8)", "font_pt": 16.5, "sub_font_pt": 14.5}
+      }
+    },
+    "empirical_figure_dominant": {
+      "category": "academic_narrative",
+      "use_case": "Primary empirical chart, econometric figure, PwC Harvey-ball exhibit, or grid-locked CLD",
+      "slots": {
+        "slide_title": {"cols": "C1..C12", "rows": "R1 (vertically centered, or R1..R2 if >55 chars)", "font_pt": "26.5-29.0"},
+        "figure_main": {"cols": "C1..C8 minus 1 col_gutter (width 7.73 in; or C5..C12 if mirror=true; or C1..C12 full-width if no side rail)", "rows": "R2.5..R8 (y=1.91..6.83 in, height 4.92 in)"},
+        "split_gap": {"gap": "2 x col_gutter = 0.40 in between C8 exhibit right edge and C9 rail left edge"},
+        "side_blocks_3band": {"cols": "C9..C12", "rows": "R2.5..R4.3, R4.5..R6.3, R6.5..R8.3 (equal 1.38 in bands, 0.5pt whisper dividers)", "title_pt": 17.5, "subhead_pt": 10.5, "body_pt": 14.5},
+        "side_kpi_plus_bullets": {"cols": "C9..C12", "rows": "KPI R2.5..R4.3 (40pt/13.5pt), Bullets R4.5..R8 (15.5pt/14.5pt)"},
+        "side_bullets_only": {"cols": "C9..C12", "rows": "R2.5..R8", "font_pt": 15.5, "sub_font_pt": 14.5}
+      }
+    },
+    "booktabs_table_spread": {
+      "category": "academic_narrative",
+      "use_case": "Baseline regressions, robustness battery, balance table, or capacity table with 1-2 side callouts",
+      "slots": {
+        "slide_title": {"cols": "C1..C12 (or C1..C10 w/ meta_phrase)", "rows": "R1 (vertically centered)", "font_pt": "26.5-29.0"},
+        "booktabs_table": {"cols": "C1..C12 (or C1..C8 minus 1 col_gutter w/ side_metrics)", "rows": "R2.5..R5.8 (y=1.91..4.83 in, height 2.92 in)", "header_pt": "15.0 (<=4 rows) / 13.0 (>=5 rows)", "cell_pt": "14.5 (<=4 rows) / 12.0 (>=5 rows)"},
+        "side_metrics_max2": {"cols": "C9..C12 (2-gutter gap from C8)", "rows": "M1 R2.5..R4.3, M2 R4.5..R5.8 (envelope-locked top & bottom to table)", "value_pt": 38.0, "label_pt": 14.0},
+        "table_note_optional": {"cols": "C1..C12 (or C1..C8)", "rows": "R6.5 (height 0.38 in)", "font_pt": 10.5},
+        "takeaways_beamer": {"cols": "C1..C12 (or C1..C10)", "rows": "R6.5..R8 (or R7..R8 if table note)", "font_pt": 15.5}
+      }
+    },
+    "equation_derivation": {
+      "category": "academic_narrative",
+      "use_case": "Econometric specification, causal estimand, or formal mathematical model",
+      "slots": {
+        "slide_title": {"cols": "C1..C10", "rows": "R1", "font_pt": "23.0-28.0"},
+        "equation_band": {"cols": "C1..C7", "rows": "R2..R3", "font_pt": 19.0, "note": "300-DPI LaTeX mathtext PNG or crisp text; zero title underline"},
+        "notation_header_and_bullets": {"cols": "C1..C7", "rows": "R4 header (18pt), R5..R8 bullets (15.5pt)"},
+        "assumptions_header_and_bullets": {"cols": "C8..C12", "rows": "R2 header (18pt), R3..R8 bullets (15.5pt)"}
+      }
+    },
+    "two_column_contrast": {
+      "category": "academic_narrative",
+      "use_case": "Asymmetric 5:6 open contrast (Prior Literature vs This Study; Mechanism A vs Mechanism B)",
+      "slots": {
+        "slide_title": {"cols": "C1..C9", "rows": "R1 (or R1..R2)", "font_pt": 26.0},
+        "left_column": {"cols": "C1..C5", "rows": "Header R2 (18pt muted), Bullets R3..R8 (15.5pt)"},
+        "breathing_channel": {"cols": "C6", "rows": "R2..R8", "note": "Open void — zero vertical wall line"},
+        "right_focal_column": {"cols": "C7..C12", "rows": "Header R2 (18pt accent), Bullets R3..R8 (16.5pt)"}
+      }
+    },
+    "horizontal_ledger": {
+      "category": "academic_narrative",
+      "use_case": "2-4 structured hypotheses, aims, contributions, or findings replacing 3-column AI cards",
+      "slots": {
+        "slide_title": {"cols": "C1..C9", "rows": "R1..R2 (or R1 for 4 rows)", "font_pt": 26.0},
+        "meta_phrase_optional": {"cols": "C10..C12", "rows": "R1..R2", "font_pt": 11.5},
+        "ledger_rows": {"cols": "C1 index (24pt accent), C2..C4 label (16.5pt primary), C5..C12 bullets (16.5pt / 14.5pt)", "rows": "3 rows: R3..R4, R5..R6, R7..R8; 0.5pt inter-row hairlines + 1.0pt R8 bottom closure"}
+      }
+    },
+    "kpi_metric_lead": {
+      "category": "academic_narrative",
+      "use_case": "1-2 monumental quantitative headline metrics (max 2, zero 3+ KPI dump) paired with empirical narrative",
+      "slots": {
+        "slide_title": {"cols": "C1..C10", "rows": "R1..R2", "font_pt": 26.0},
+        "left_metrics_max2": {"cols": "C1..C5", "rows": "M1 R3..R5 (42-46pt value, 15pt label, 12.5pt note); M2 R6..R8", "note": "Zero inter-KPI cage lines"},
+        "breathing_channel": {"cols": "C6", "rows": "R3..R8"},
+        "right_interpretation": {"cols": "C7..C12", "rows": "Header R3 (18pt), Bullets R4..R8 (16.5pt)"}
+      }
+    },
+    "matrix_framework": {
+      "category": "academic_narrative",
+      "use_case": "2x2 theoretical typology or treatment heterogeneity grid",
+      "slots": {
+        "slide_title": {"cols": "C1..C10", "rows": "R1", "font_pt": 26.0},
+        "x_axis_label": {"cols": "C2..C12", "rows": "R2", "font_pt": 11.0},
+        "y_axis_label": {"cols": "C1", "rows": "R3..R8", "font_pt": 11.0},
+        "crosshair_axes": {"vertical_x": "C7 center (R3..R8)", "horizontal_y": "gutter_y(5) (C2..C12)", "stroke_pt": 0.75},
+        "four_quadrants": {"cols": "C2..C6 | C8..C12", "rows": "R3..R5 | R6..R8", "title_pt": 16.0, "body_pt": 14.5}
+      }
+    },
+    "timeline_process": {
+      "category": "academic_narrative",
+      "use_case": "3-4 stage temporal protocol, staggered DiD timeline, or donut exclusion window",
+      "slots": {
+        "slide_title": {"cols": "C1..C10", "rows": "R1", "font_pt": 26.0},
+        "period_tags": {"cols": "Equal spans across C1..C12 (3 cols x 4 or 4 cols x 3)", "rows": "R2", "font_pt": 9.5},
+        "milestone_titles": {"cols": "Equal spans across C1..C12", "rows": "R3", "font_pt": 13.5},
+        "timeline_axis": {"y": "gutter_y(3)", "cols": "C1..C12", "stroke_pt": 1.25},
+        "milestone_bullets": {"cols": "Equal spans across C1..C12", "rows": "R4..R8", "font_pt": "14.5-15.5"}
+      }
+    },
+    "conclusion_synthesis": {
+      "category": "academic_narrative",
+      "use_case": "Closing takeaways, policy/theory implications, limitations, and replication contact (replaces Thank You slide)",
+      "slots": {
+        "closing_title": {"cols": "C1..C7", "rows": "R1..R2", "font_pt": 30.0},
+        "takeaways_beamer": {"cols": "C1..C7", "rows": "R3..R8", "font_pt": 16.5},
+        "breathing_channel": {"cols": "C8", "rows": "R1..R8"},
+        "upper_void": {"cols": "C9..C12", "rows": "R1..R4", "note": "Deliberate quiet upper-right space"},
+        "author_replication_meta": {"cols": "C9..C12", "rows": "Header R5 (13.5pt), Phrases R6..R8 (11.5pt)"}
+      }
+    },
+    "gantt_roadmap": {
+      "category": "project_management",
+      "use_case": "Native vector Gantt workplan, grant schedule, or empirical research timeline",
+      "slots": {
+        "slide_title": {"cols": "C1..C9", "rows": "R1", "font_pt": "19.5-23.5"},
+        "meta_phrase": {"cols": "C10..C12", "rows": "R1", "font_pt": 10.5},
+        "period_header": {"cols": "C1..C4 task stub, C5..C12 periods Q1..Q8 locked 1-to-1", "rows": "R2", "font_pt": 9.5},
+        "task_bars_matrix": {"cols": "C1..C4 labels, C5..C12 razor-flat bars + <=0.18in diamond milestones", "rows": "R3..R6 (w/ takeaways) or R3..R8"},
+        "takeaways_optional": {"cols": "C1..C12", "rows": "R7..R8", "font_pt": 12.0}
+      }
+    },
+    "wbs_hierarchy": {
+      "category": "project_management",
+      "use_case": "Native vector Work Breakdown Structure (zero boxed cards)",
+      "slots": {
+        "slide_title": {"cols": "C1..C12", "rows": "R1", "font_pt": 22.5},
+        "root_node": {"cols": "C4..C9", "rows": "R2", "font_pt": 13.5},
+        "orthogonal_bus": {"rows": "Between R2 and R3", "note": "Crisp 0.75pt orthogonal stem & horizontal bus"},
+        "work_packages": {"cols": "3-4 equal column groups across C1..C12", "rows": "Headers R3..R4, Deliverables R5..R8 (10.0-10.8pt)"}
+      }
+    },
+    "cpm_network": {
+      "category": "project_management",
+      "use_case": "Critical Path Method (CPM) / PERT dependency network with zero-float highlight",
+      "slots": {
+        "slide_title": {"cols": "C1..C9", "rows": "R1", "font_pt": 24.0},
+        "meta_phrase": {"cols": "C10..C12", "rows": "R1", "font_pt": 10.5},
+        "activity_grid": {"cols": "4 stages across C1..C12", "rows": "2-3 lanes across R2..R6 (or R2..R8)", "note": "Orthogonal connectors: 1.6pt accent critical path, 0.75pt muted non-critical"},
+        "takeaways_optional": {"cols": "C1..C12", "rows": "R7..R8", "font_pt": 12.0}
+      }
+    },
+    "raci_matrix": {
+      "category": "project_management",
+      "use_case": "Cross-functional or research consortium RACI responsibility matrix",
+      "slots": {
+        "slide_title": {"cols": "C1..C8", "rows": "R1", "font_pt": 24.0},
+        "legend_phrase": {"cols": "C9..C12", "rows": "R1", "font_pt": 9.5},
+        "raci_booktabs_table": {"cols": "C1..C12", "rows": "R2..R6 (w/ takeaways) or R2..R8", "note": "R=Bold Accent, A=Bold Primary, C/I=Muted; zero vertical borders"},
+        "takeaways_optional": {"cols": "C1..C10", "rows": "R7..R8", "font_pt": 12.0}
+      }
+    },
+    "stage_gate": {
+      "category": "project_management",
+      "use_case": "3-4 stage Go/No-Go governance framework separated by vertical accent gate hairlines",
+      "slots": {
+        "slide_title": {"cols": "C1..C10", "rows": "R1", "font_pt": 24.0},
+        "stage_columns": {"cols": "3-4 equal column groups across C1..C12", "rows": "Gate tag R2 (9.5pt), Title R3 (13-15pt), Criteria bullets R4..R8 (11.2-12pt)"},
+        "vertical_gate_hairlines": {"x": "Inter-stage gutter_x", "rows": "R2..R8", "stroke_pt": 1.4, "color": "accent"}
+      }
+    },
+    "multi_panel_charts": {
+      "category": "multi_panel_and_architecture",
+      "use_case": "2-panel comparison (columns_2), 3-panel synthesis (columns_3), or left methodology rail + 2 charts (rail_plus_panels)",
+      "slots": {
+        "slide_title": {"cols": "C1..C10", "rows": "R1", "font_pt": 24.0},
+        "variant_columns_2": {"cols": "C1..C6 | C7..C12", "rows": "Headers R2 (13.8pt), Figures R3..R6, Bullets R7..R8 (11.6pt)"},
+        "variant_columns_3": {"cols": "C1..C4 | C5..C8 | C9..C12", "rows": "Headers R2 (13pt), Micro-bullets R3 (10.8pt), Figures R4..R8"},
+        "variant_rail_plus_panels": {"cols": "Left Rail C1..C4 (R2..R8 bullets 12pt); Right Panels C5..C8 | C9..C12 (R2 headers, R3..R6 charts, R7..R8 bullets)"}
+      }
+    },
+    "kpi_architecture_split": {
+      "category": "multi_panel_and_architecture",
+      "use_case": "Left focal metric/synthesis rail + Right open horizontal layered system/theory architecture",
+      "slots": {
+        "slide_title": {"cols": "C1..C10", "rows": "R1", "font_pt": 24.0},
+        "left_anchor_rail": {"cols": "C1..C3", "rows": "Header R2 (14pt), <=2 KPIs or concise Beamer bullets R3..R8 (11.8pt)"},
+        "breathing_channel": {"cols": "C4", "rows": "R2..R8"},
+        "right_layered_architecture": {"cols": "C5..C12 (C5..C6 layer label, C7..C12 sub-columns)", "rows": "Header R2 (14pt), 3-4 horizontal layers R3..R8 separated by crisp top hairlines"}
+      }
+    },
+    "small_multiples_grid": {
+      "category": "multi_panel_and_architecture",
+      "use_case": "2x2 equal-scale cohort or heterogeneity small multiples",
+      "slots": {
+        "slide_title": {"cols": "C1..C10", "rows": "R1", "font_pt": 24.0},
+        "top_synthesis_optional": {"cols": "C1..C12", "rows": "R2", "font_pt": 11.6},
+        "four_panels": {"cols": "C1..C6 | C7..C12", "rows": "R3..R5 | R6..R8 (or R2..R4 | R5..R8 if no top synthesis)"}
+      }
+    },
+    "executive_matrix_summary": {
+      "category": "consulting_strategy_matrix",
+      "use_case": "Top 3 diagnostic columns locked vertically to bottom 3 strategic pillars + spanning foundation row",
+      "slots": {
+        "slide_title": {"cols": "C1..C10", "rows": "R1", "font_pt": "21.0-24.0"},
+        "top_3_columns": {"cols": "C1..C4 | C5..C8 | C9..C12", "rows": "Headers R2 (13pt), Bullets R3..R4 (11pt)"},
+        "matrix_thesis_banner": {"cols": "C1..C12", "rows": "R5 (top 1.5pt accent hairline + 14.5pt thesis phrase)"},
+        "bottom_3_pillars": {"cols": "C1..C4 | C5..C8 | C9..C12 (exact same rails as top 3!)", "rows": "R6..R7"},
+        "spanning_foundation": {"cols": "C1..C4 label, C5..C12 text (11pt)", "rows": "R8 (top 0.5pt hairline)"}
+      }
+    },
+    "strategy_evidence_split": {
+      "category": "consulting_strategy_matrix",
+      "use_case": "Asymmetric 5:6 split combining compact booktabs tables with quantitative bullets and 3-way Venn diagram",
+      "slots": {
+        "slide_title": {"cols": "C1..C10", "rows": "R1", "font_pt": "21.0-24.0"},
+        "left_top_evidence": {"cols": "C1..C5", "rows": "Header R2 (12.8pt), Compact Booktabs Table R3..R4"},
+        "left_bottom_evidence": {"cols": "C1..C5", "rows": "Header R5 (12.8pt), Table/Bullets R6..R8"},
+        "breathing_channel": {"cols": "C6", "rows": "R2..R8"},
+        "right_top_evidence": {"cols": "C7..C12", "rows": "Header R2 (12.8pt), Compact Booktabs Table R3..R4"},
+        "right_bottom_synthesis": {"cols": "C7..C9 bullets + C10..C12 venn_three_way (or full C7..C12)", "rows": "Header R5 (12.8pt), Content R6..R8"}
+      }
+    },
+    "swimlane_strategy_matrix": {
+      "category": "consulting_strategy_matrix",
+      "use_case": "Horizontal left swimlanes (vertical track labels + content) paired with right-hand governance/execution rail",
+      "slots": {
+        "slide_title": {"cols": "C1..C10", "rows": "R1", "font_pt": "21.0-24.0"},
+        "left_swimlanes": {"cols": "C1..C7 (C1..C2 track header, C3..C7 bullets 11pt)", "rows": "Header R2 (13.2pt), 3 equal lanes R3..R4, R5..R6, R7..R8"},
+        "breathing_channel": {"cols": "C8", "rows": "R2..R8"},
+        "right_strategy_rail": {"cols": "C9..C12", "rows": "Top Header R2 (13.2pt) + Bullets R3..R4 (10.8pt); Bottom Header R5 (12.4pt) + Bullets R6..R8 (10.6pt)"}
+      }
+    }
+  },
+  "charts": {
+    "event_study": {
+      "family": "abs4_econometrics",
+      "host_layout": "empirical_figure_dominant",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 (7.73 x 4.92 in)",
+      "drafting_method": "300-DPI Matplotlib Tufte axes (top/right spines hidden, light horizontal hairline grid). Dashed 0.00 reference line, vertical policy cutoff line, 95% CI whisker bars, muted pre-treatment dots, focal accent post-treatment dots, direct pre-trend Wald p-value annotation, leading-zero decimal tick formatter (0.04).",
+      "required_keys": ["periods", "estimates", "ci_low", "ci_high"]
+    },
+    "marginal_effects_jn": {
+      "family": "abs4_econometrics",
+      "host_layout": "empirical_figure_dominant",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 (7.73 x 4.92 in)",
+      "drafting_method": "Brambor et al. (2006) Johnson-Neyman moderation curve across full observed moderator range Z with 95% CI ribbon, dashed 0.00 line, overlaid twinx density histogram in lower 22% of plot, and vertical J-N significance cutoff Z* annotation.",
+      "required_keys": ["z_grid", "marginal_effect", "ci_low", "ci_high"]
+    },
+    "inverted_u": {
+      "family": "abs4_econometrics",
+      "host_layout": "empirical_figure_dominant or multi_panel_charts",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 (7.73 x 4.92 in) or C1..C6 x R3..R6 (5.90 x 2.92 in)",
+      "drafting_method": "Haans et al. (2016) curvilinear prediction across observed [X_min, X_max] with 95% CI ribbon, overlaid X support histogram, vertical turning point X* line with Fieller 95% CI bracket, and Lind-Mehlum U-test p-value label.",
+      "required_keys": ["x_grid", "y_pred", "ci_low", "ci_high"]
+    },
+    "forest_robustness": {
+      "family": "abs4_econometrics",
+      "host_layout": "empirical_figure_dominant or multi_panel_charts",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 (7.73 x 4.92 in) or C7..C12 x R3..R6 (5.90 x 2.92 in)",
+      "drafting_method": "Horizontal specification-curve forest plot with vertical 0.00 dashed null line, 95% CI horizontal error bars, focal accent dot for main specification, direct right-aligned point-estimate labels retaining leading zeros.",
+      "required_keys": ["models", "estimates", "ci_low", "ci_high"]
+    },
+    "bar_comparison": {
+      "family": "abs4_econometrics",
+      "host_layout": "empirical_figure_dominant or multi_panel_charts",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 or panel grid box",
+      "drafting_method": "Flat solid vertical or horizontal bars (zero shadows, zero outlines), muted primary baseline bars, ONE focal accent bar, direct top/end numeric labels with leading zeros, zero boxed legend.",
+      "required_keys": ["labels", "values"]
+    },
+    "line_series": {
+      "family": "abs4_econometrics",
+      "host_layout": "empirical_figure_dominant or small_multiples_grid",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 or 2x2 small-multiples cell (5.90 x 2.15 in)",
+      "drafting_method": "Clean multi-series trend lines on hidden top/right spines, focal accent line thicker (2.2pt) vs muted baseline lines (1.5pt), direct right-endpoint series labels (never floating boxed legend).",
+      "required_keys": ["x", "series"]
+    },
+    "waterfall_bridge": {
+      "family": "thinkcell_and_pwc",
+      "host_layout": "empirical_figure_dominant",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 (7.73 x 4.92 in)",
+      "drafting_method": "Start total (primary) -> positive deltas (accent) / negative deltas (muted) -> end total (primary), dashed horizontal step connectors between consecutive bars, signed leading-zero labels (+0.14, -0.04), and overhead orthogonal total-delta bracket arrow.",
+      "required_keys": ["steps"]
+    },
+    "stacked_bar_cagr": {
+      "family": "thinkcell_and_pwc",
+      "host_layout": "empirical_figure_dominant",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 (7.73 x 4.92 in)",
+      "drafting_method": "Stacked columns using monochromatic chart_ramp / primary tonal palette, column totals printed above each bar, interior segment values, direct right-hand series labels (no legend box), and overhead orthogonal CAGR / level-difference arrows.",
+      "required_keys": ["categories", "series"]
+    },
+    "clustered_diff_bar": {
+      "family": "thinkcell_and_pwc",
+      "host_layout": "empirical_figure_dominant",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 (7.73 x 4.92 in)",
+      "drafting_method": "Paired baseline (primary) vs treated/focal (accent) columns with overhead pairwise orthogonal difference brackets showing exact delta and significance stars (+0.18***).",
+      "required_keys": ["categories", "baseline", "focal"]
+    },
+    "marimekko": {
+      "family": "thinkcell_and_pwc",
+      "host_layout": "empirical_figure_dominant",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 (7.73 x 4.92 in)",
+      "drafting_method": "Variable-width 100% stacked Mekko bars encoding column market/sample share on width (% printed above) and interior composition on height, crisp white hairline gaps, direct right-side segment labels.",
+      "required_keys": ["columns", "segments"]
+    },
+    "butterfly_tornado": {
+      "family": "thinkcell_and_pwc",
+      "host_layout": "empirical_figure_dominant",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 (7.73 x 4.92 in)",
+      "drafting_method": "Centered vertical baseline (0.00) with horizontal downside (primary/muted) vs upside (accent) sensitivity bars and direct leading-zero endpoint labels.",
+      "required_keys": ["labels", "low_values", "high_values"]
+    },
+    "combo_bar_line": {
+      "family": "thinkcell_and_pwc",
+      "host_layout": "empirical_figure_dominant or multi_panel_charts",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 or panel grid box",
+      "drafting_method": "Monochromatic primary/tonal bars on primary left axis paired with overlaid accent line series on twinx right axis with direct endpoint/data callouts and clean dual-axis color coding.",
+      "required_keys": ["categories", "bar_values", "line_values"]
+    },
+    "line_target_band": {
+      "family": "thinkcell_and_pwc",
+      "host_layout": "empirical_figure_dominant or multi_panel_charts",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 or panel grid box",
+      "drafting_method": "Executive single-series line chart overlaid on a subtle shaded horizontal Target Band [band_low, band_high] with a crisp accent highlight ring circling the focal observation.",
+      "required_keys": ["x", "y", "band_low", "band_high"]
+    },
+    "donut_small_multiples": {
+      "family": "thinkcell_and_pwc",
+      "host_layout": "empirical_figure_dominant or multi_panel_charts",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 or C1..C12 full-width",
+      "drafting_method": "2-3 side-by-side thin-ring donuts (width=0.34, crisp paper-color slice dividers) with bold centered period/total label and direct radial percentage labels (focal slice in accent bold; zero boxed legend).",
+      "required_keys": ["donuts"]
+    },
+    "harvey_ball_matrix": {
+      "family": "thinkcell_and_pwc",
+      "host_layout": "empirical_figure_dominant (full-width C1..C12 when no side rail)",
+      "target_grid_box": "C1..C12 x R2.5..R8 (12.00 x 4.92 in)",
+      "drafting_method": "Full-bleed axes [0,0,1,1] in 10.0x6.2 data space. Equal-width top dark column headers (code + label, optional muted baseline col 0), vertical 90-degree rotated left group tabs flush to grouped rows, dotted horizontal row hairlines (zero vertical cell borders), aspect-compensated mathematically exact circles/wedges (0, 0.25, 0.5, 0.75, 1.0) dead-centered in every column-row intersection.",
+      "required_keys": ["columns", "groups"]
+    },
+    "area_line_combo": {
+      "family": "business_and_pm_diagnostics",
+      "host_layout": "empirical_figure_dominant or multi_panel_charts",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 or panel grid box",
+      "drafting_method": "Subtle tinted primary area curve (driver/input) paired with bold accent lagged outcome line on aligned x-axis with direct end labels.",
+      "required_keys": ["x", "area_y", "line_y"]
+    },
+    "radar_multi_dim": {
+      "family": "business_and_pm_diagnostics",
+      "host_layout": "empirical_figure_dominant or multi_panel_charts",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 or panel grid box",
+      "drafting_method": "Polar spider/radar axes with faint hairline concentric rings, muted baseline polygon, and ONE focal accent polygon with direct axis labels.",
+      "required_keys": ["axes", "series"]
+    },
+    "bubble_matrix": {
+      "family": "business_and_pm_diagnostics",
+      "host_layout": "empirical_figure_dominant or multi_panel_charts",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 or panel grid box",
+      "drafting_method": "3-variable diagnostic scatter (X x Y x bubble area) with dashed median/threshold quadrant hairlines, subtle tonal fills, focal accent highlight bubble, and direct non-overlapping labels.",
+      "required_keys": ["points"]
+    },
+    "treemap_drivers": {
+      "family": "business_and_pm_diagnostics",
+      "host_layout": "empirical_figure_dominant or multi_panel_charts",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 or panel grid box",
+      "drafting_method": "Pure-Python squarified flat rectangular treemap separated by crisp paper hairlines, contrasting structural neutral Anchor blocks against actionable accent/primary Lever blocks with interior label + percentage.",
+      "required_keys": ["items"]
+    },
+    "evm_burndown": {
+      "family": "business_and_pm_diagnostics",
+      "host_layout": "empirical_figure_dominant",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 (7.73 x 4.92 in)",
+      "drafting_method": "Earned Value Management PV (dashed muted), EV (solid focal accent), and AC (solid primary) curves across project periods with direct end-of-line labels and computed SPI / CPI readout retaining leading zeros (SPI = 0.96).",
+      "required_keys": ["periods", "pv", "ev", "ac"]
+    },
+    "risk_matrix": {
+      "family": "business_and_pm_diagnostics",
+      "host_layout": "empirical_figure_dominant",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 (7.73 x 4.92 in)",
+      "drafting_method": "Quantitative 0.00-1.00 Probability x Impact 4x4 hairline grid, subtle accent wash ONLY in [0.50..1.00]^2 High Exposure quadrant, plotted Risk IDs with crisp direct labels.",
+      "required_keys": ["risks"]
+    },
+    "venn_three_way": {
+      "family": "orthogonal_and_conceptual_diagrams",
+      "host_layout": "strategy_evidence_split (C10..C12 x R6..R8) or empirical_figure_dominant",
+      "target_grid_box": "C10..C12 x R6..R8 (2.85 x 2.15 in) or C1..C8 x R2.5..R8",
+      "drafting_method": "Full-bleed aspect-equal axes drawing three crisp translucent tonal circles from locked palette/chart_ramp with centered zone codes (A, B, C) and bold circle labels — zero drop shadows.",
+      "required_keys": ["circles"]
+    },
+    "causal_loop_diagram": {
+      "family": "orthogonal_and_conceptual_diagrams",
+      "host_layout": "empirical_figure_dominant (paired with 3-band side_blocks on C9..C12)",
+      "target_grid_box": "C1..C8 (-1 col_gutter) x R2.5..R8 (7.73 x 4.92 in)",
+      "drafting_method": "Full-bleed axes [0,0,1,1] in 10.0x6.2 space with MANDATORY integer orthogonal grid coordinates (grid_cols, grid_rows, node col/row/end_at_col_center): guarantees identical width per column, identical height per row, 0.00-degree vertical and horizontal straight arrows (rad=0.0 default), uniform primary arrows (only '-' sign and R1 badge use accent), 0-radius 1.15pt flat wireframe frames (zero rounded corners/accent stripes/card tint/shadows), aspect-compensated mathematically exact solid circles for loop badges centered via between_cols/between_rows/align_col/align_row, and perpendicular '||' delay marks.",
+      "required_keys": ["nodes", "edges", "loops"]
+    }
+  }
+}
