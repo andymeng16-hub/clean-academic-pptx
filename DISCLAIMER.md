@@ -35,7 +35,7 @@ Users **must manually verify every statistic, p-value, figure label, equation te
 Documentation and code comments in this repository reference established typographic traditions, academic standards, diagram conventions, and third-party software purely for **descriptive, educational, and interoperability purposes**, including but not limited to:
 
 - Swiss International Typographic Style, Editorial Design, LaTeX Beamer, LaTeX `booktabs`, and Edward Tufte's data-ink principles;
-- Academic journal lists and empirical norms (e.g., ABS / AJG, UTD24, FT50, APA citation style);
+- Academic journal lists, empirical norms, and cognitive multimedia literature (e.g., ABS / AJG, UTD24, FT50, APA citation style, Richard Mayer's _Multimedia Learning_, Stephen Kosslyn's _Clear and to the Point_, and UC San Diego Multimedia Services best-practice guidelines);
 - Visual chart and consulting presentation conventions (e.g., think-cell style bridges/bars, Harvey-ball evaluation matrices, Strategy& / PwC style envelope alignment);
 - Presentation and AI agent software (e.g., Microsoft PowerPoint, Apple Keynote, LibreOffice Impress, WPS Office, Google Antigravity, WorkBuddy, Claude Code, Codex).
 
@@ -90,7 +90,7 @@ All Python scripts in `scripts/` execute **locally** on the user's machine and d
 本项目文档与代码注释中提及的国际设计流派、学术标准、图表范式及第三方软件名称仅用于**说明通用设计方法、学术规范或软件兼容性**，包括但不限于：
 
 - 瑞士国际平面设计网格（Swiss Grid）、编辑式设计（Editorial Design）、LaTeX Beamer、LaTeX `booktabs` 及 Tufte 信息可视化原则；
-- 学术期刊目录与实证写作规范（如 ABS / AJG、UTD24、FT50、APA 格式）；
+- 学术期刊目录、实证写作规范与认知多媒体学习文献（如 ABS / AJG、UTD24、FT50、APA 格式、Richard Mayer《多媒体学习》、Stephen Kosslyn 认知演示原则及 UC San Diego 多媒体设计指南）；
 - 商业与战略图表表现形式（如 think-cell 风格桥图/差异柱图、哈维球评估矩阵、PwC / Strategy& 风格包络对齐范式）；
 - 演示软件与智能体平台（如 Microsoft PowerPoint、Apple Keynote、LibreOffice Impress、WPS Office、Google Antigravity、WorkBuddy、Claude Code、Codex）。
 

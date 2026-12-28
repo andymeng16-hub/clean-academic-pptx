@@ -3,7 +3,7 @@
 **Swiss 12×8 二维编辑网格 · 23 版式 + 23 出版级图表 · 六层学术去 AI 化 · 五道硬约束闸门（中英双语）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.9.0-B83A2D.svg)](./SKILL_ZH.md)
+[![Version](https://img.shields.io/badge/Version-2.10.0-B83A2D.svg)](./SKILL_ZH.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **English README**: [README.md](./README.md) ｜ **中文执行手册**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **English Entry**: [SKILL.md](./SKILL.md) ｜ **开源免责完整声明**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -39,8 +39,8 @@
 |---|---|---|
 | **01｜开放式排版与纯净页脚** | 默认纯白 `#FFFFFF` 底色；全面禁用圆角矩形、侧边色条卡片、重复网格卡片、顶部页眉/运行页脚（**仅保留左下加粗前缀 `Source:`/`Note.` 与右下页码**，`R01-HEADER-CHROME`）以及任何形状、连线、图片或 Office 主题层阴影（自动清空 `ppt/theme/theme*.xml`，`R01-SHADOW` + `R01-THEME-SHADOW`）。 | `build_academic_deck.py` + `audit_pptx_design.py` |
 | **02｜零 AI Slop、零标题横线、零指标堆砌** | 禁用渐变、发光、玻璃拟态、装饰几何、胶囊标签、Emoji、线性图标泛滥、**标题下方横线（`R02-TITLE-UNDERLINE`）**、**3 个以上大字 KPI 堆砌（`R02-AI-KPI-STACK`）**及非图表页 `> 6` 条细线牢笼（`R02-LINE-CLUTTER`）。 | `validate_deck_spec.py` + `audit_pptx_design.py` |
-| **03｜横纵二维栅格、舒适字号与孤词防溢出** | 严格锁定 `C1..C12` × `R1..R8` 二维坐标；`R1` 垂直居中单行大标题（`26.5–29 pt`）、`R2.5` 起排、`C8`–`C9` 间留出 `2g = 0.40"` 呼吸通道；遵循 Duarte / WCAG 16:9 投影舒适字号（`R03-MIN-FONT`）、左右包络齐平（`R03-ENVELOPE-DRIFT`）、**尾行单孤词并合检出（`R03-ORPHAN-LINE`）**与数学文本溢出检测（`R03-TEXT-OVERFLOW`）。 | `grid_engine.py` + `audit_pptx_design.py` |
-| **04｜克制的 WCAG 视觉系统** | 严格遵循单一主色 + 单一强调色 + 中性色且字体家族 `<= 2` 种；内置 **17 套 WCAG 校检色板**（7 套学术/咨询纯白底色板、6 套自然档案色卡配可选绵纸肌理底图、4 套国际时尚 `70-25-5` 同色系阶色卡）与 **6 套中英文专业字配**。 | `design_tokens.py` + `backdrop_factory.py` |
+| **03｜横纵二维栅格、高清防拉糊与孤词防溢出** | 严格锁定 `C1..C12` × `R1..R8` 二维坐标；`R1` 垂直居中单行大标题（`26.5–29 pt`）、`R2.5` 起排、`C8`–`C9` 间留出 `2g = 0.40"` 呼吸通道；遵循 Duarte / WCAG 投影舒适字号（`R03-MIN-FONT`）、左右包络齐平（`R03-ENVELOPE-DRIFT`）、**图片防放大失真核检（`R03-IMAGE-UPSCALE >= 110 DPI`）**、**尾行单孤词并合检出（`R03-ORPHAN-LINE`）**与数学文本溢出检测（`R03-TEXT-OVERFLOW`）。 | `grid_engine.py` + `audit_pptx_design.py` |
+| **04｜克制 WCAG 色板、数字无障碍与认知节奏** | 严格遵循单一主色 + 单一强调色 + 中性色且字体家族 `<= 2` 种（**17 套 WCAG 色板 + 6 套中英字配**）；吸收 UCSD / Mayer (2009) / Kosslyn (2007) 认知多媒体原则，全图自动写入 OOXML 读屏 **Alt Text（`R04-ALT-TEXT`）**，并支持可选 **`progressive_reveal`（点击逐条显现）** + **`dim_after_reveal`（已讲自动变灰）** 原生 `<p:timing>` 节奏控制。 | `design_tokens.py` + `build_academic_deck.py` |
 | **05｜23 种独立版式与 23 种出版级图表** | 禁止正文与章节页添加副标题（`R05-CONTENT-SUBTITLE`，仅封面允许），禁止连续两页版式重复（`R05-CONSECUTIVE-DUP`）。覆盖 12 种学术版式、5 种原生矢量项目管理版式（甘特图/WBS/CPM/RACI/阶段门控）、6 种多图与咨询矩阵版式，以及 **23 种内置 Matplotlib 图表**（ABS 4* 实证计量、think-cell 桥图/柱图、三圆 Venn、正交栅格因果回路图 `causal_loop_diagram`、哈维球评估矩阵 `harvey_ball_matrix`）。 | `build_academic_deck.py` + `chart_factory.py` |
 | **06｜去 AI 化中性学术语体与洁净标点** | 内置中英双语六层学术去 AI 化审查（支持 `paper_seminar` 与 `grant_proposal` 模式）；提倡直白中性的学术标题并硬拦截商业/工程隐喻（`R06-METAPHOR`）；强制二元文本格式（英文词组每个首字母大写＋原生 OOXML LaTeX Beamer 悬挂缩进长句）、小数前导 `0`（`0.04`）及零符号 `ST-06` 规范（禁用箭头、正文斜线、破折号、正文分号与句中冒号）。 | `audit_slide_text.py` + `run_strict_pipeline.py` |
 
@@ -85,7 +85,7 @@ python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
 # 重新渲染全部 6 张 16:9 12×8 网格定位蓝图
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
-# 静态完整性校验与 19 项端到端自动化测试
+# 静态完整性校验与 20 项端到端自动化测试
 python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ```
 
@@ -110,7 +110,7 @@ academic-editorial-ppt/
 │   └── humanizer_slide_before_after.md    # 学术幻灯片去 AI 腔前后改写对照参考
 ├── scripts/                               # 13 个本地 Python 构建、制图、审计与预览脚本
 └── tests/
-    └── test_skill_suite.py                # 19 项端到端与对抗性反 AI Slop 自动化测试
+    └── test_skill_suite.py                # 20 项端到端与对抗性反 AI Slop 自动化测试
 ```
 
 ---

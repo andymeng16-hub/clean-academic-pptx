@@ -121,6 +121,49 @@ def _set_paragraph_indent(
         bu_ch.set("char", bullet_char)
 
 
+def _set_picture_alt_text(pic, alt_text: str = "", *, decorative: bool = False) -> None:
+    """
+    Attach WCAG / UCSD accessible OOXML Alt Text (`p:cNvPr[@descr]`) to every
+    picture shape, or explicitly mark full-slide texture backdrops as decorative
+    via the Microsoft Office accessibility extension so screen readers skip them.
+    """
+    cnv_list = pic._element.xpath(".//p:nvPicPr/p:cNvPr")
+    if not cnv_list:
+        return
+    cnv = cnv_list[0]
+    if decorative:
+        cnv.set("descr", "")
+        ext_lst = cnv.find(qn("a:extLst"))
+        if ext_lst is None:
+            ext_lst = etree.SubElement(cnv, qn("a:extLst"))
+        ext = etree.SubElement(ext_lst, qn("a:ext"))
+        ext.set("uri", "{C183D7F6-B498-43B3-948B-1728B52AA6E4}")
+        adec_ns = "http://schemas.microsoft.com/office/drawing/2017/decorative"
+        dec = etree.SubElement(ext, f"{{{adec_ns}}}decorative")
+        dec.set("val", "1")
+    else:
+        clean = " ".join(str(alt_text or "").split()).strip()
+        if clean:
+            cnv.set("descr", clean[:320])
+
+
+def _infer_figure_alt_text(item: Dict[str, Any], fallback_title: str = "") -> str:
+    """Synthesize a concise, screen-reader-friendly alt description when explicit `alt_text` is omitted."""
+    explicit = str(item.get("alt_text") or "").strip()
+    if explicit:
+        return explicit
+    cs = item.get("chart_spec") or {}
+    if isinstance(cs, dict) and cs:
+        ctype = str(cs.get("type") or "chart").replace("_", " ")
+        ctitle = str(cs.get("title") or item.get("title") or fallback_title or "").strip()
+        return f"{ctype.title()} figure: {ctitle}" if ctitle else f"{ctype.title()} analytical figure"
+    cap = str(item.get("figure_caption") or "").strip()
+    if cap:
+        return cap
+    title = str(item.get("title") or fallback_title or "").strip()
+    return f"Academic visual exhibit: {title}" if title else "Academic analytical figure"
+
+
 def _set_cell_margins(cell, left_in: float = 0.08, right_in: float = 0.08, top_in: float = 0.06, bottom_in: float = 0.06) -> None:
     tc_pr = cell._tc.get_or_add_tcPr()
     tc_pr.set("marL", str(inches_to_emu(left_in)))
@@ -270,6 +313,7 @@ class EditorialDeckBuilder:
                 height=Inches(self.grid.spec.slide_height),
             )
             _disable_shadow(bg_pic)
+            _set_picture_alt_text(bg_pic, decorative=True)
 
         # Optional asymmetric right-rail photographic backdrop (Cols 9-12 full bleed, zero glassmorphism)
         if slide_data.get("backdrop_photo") and layout_name in ("cover_editorial", "section_monolith"):
@@ -296,6 +340,10 @@ class EditorialDeckBuilder:
                     height=Inches(self.grid.spec.slide_height),
                 )
                 _disable_shadow(pic)
+                _set_picture_alt_text(
+                    pic,
+                    slide_data.get("alt_text") or f"Editorial cover photograph: {slide_data.get('title', 'Title slide')}",
+                )
                 self._add_hairline(
                     slide, panel_x, 0.0, panel_x, self.grid.spec.slide_height, 0.75,
                     self.vs.palette.dark_accent if use_dark else self.vs.palette.hairline,
@@ -1164,6 +1212,7 @@ class EditorialDeckBuilder:
                 height=Inches(fig_rect.height),
             )
             _disable_shadow(pic)
+            _set_picture_alt_text(pic, _infer_figure_alt_text(data))
 
         if not has_side_rail:
             return
@@ -1478,6 +1527,10 @@ class EditorialDeckBuilder:
                 height=Inches(eq_rect.height),
             )
             _disable_shadow(pic)
+            _set_picture_alt_text(
+                pic,
+                data.get("alt_text") or f"Mathematical equation: {str(data.get('equation_latex', '')).strip()}",
+            )
         elif data.get("equation_text"):
             self._add_textbox(
                 slide,
@@ -2576,6 +2629,7 @@ class EditorialDeckBuilder:
                 if fpath is not None:
                     pic = slide.shapes.add_picture(str(fpath), Inches(frect.left), Inches(frect.top), width=Inches(frect.width), height=Inches(frect.height))
                     _disable_shadow(pic)
+                    _set_picture_alt_text(pic, _infer_figure_alt_text(panel, data.get("title", "")))
                 if has_b:
                     self._add_beamer_bullets(
                         slide, self.grid.cell(cs, sp, 7, 2), panel["bullets"], font_size=11.4, space_after_pt=5.0
@@ -2605,6 +2659,7 @@ class EditorialDeckBuilder:
                 if fpath is not None:
                     pic = slide.shapes.add_picture(str(fpath), Inches(frect.left), Inches(frect.top), width=Inches(frect.width), height=Inches(frect.height))
                     _disable_shadow(pic)
+                    _set_picture_alt_text(pic, _infer_figure_alt_text(panel, data.get("title", "")))
         else:
             # columns_2: C1-6 | C7-12, Panel Header R[b_row], Chart R[b_row+1..6], Bullets R7..R8 (zero lines under title)
             spans = [(1, 6), (7, 6)]
@@ -2627,6 +2682,7 @@ class EditorialDeckBuilder:
                 if fpath is not None:
                     pic = slide.shapes.add_picture(str(fpath), Inches(frect.left), Inches(frect.top), width=Inches(frect.width), height=Inches(frect.height))
                     _disable_shadow(pic)
+                    _set_picture_alt_text(pic, _infer_figure_alt_text(panel, data.get("title", "")))
                 if has_b:
                     self._add_beamer_bullets(
                         slide, self.grid.cell(cs, sp, 7, 2), panel["bullets"], font_size=11.6, space_after_pt=5.0
@@ -2834,6 +2890,7 @@ class EditorialDeckBuilder:
             if fpath is not None:
                 pic = slide.shapes.add_picture(str(fpath), Inches(frect.left), Inches(frect.top), width=Inches(frect.width), height=Inches(frect.height))
                 _disable_shadow(pic)
+                _set_picture_alt_text(pic, _infer_figure_alt_text(panel_render, data.get("title", "")))
 
     # =========================================================================
     # CONSULTING STRATEGY MATRIX ARCHETYPES (21-23: 100% 2D GRID LOCKED, ZERO BANNERS/BOXES)
@@ -3074,12 +3131,14 @@ class EditorialDeckBuilder:
             if fpath is not None:
                 pic = slide.shapes.add_picture(str(fpath), Inches(frect.left), Inches(frect.top), width=Inches(frect.width), height=Inches(frect.height))
                 _disable_shadow(pic)
+                _set_picture_alt_text(pic, _infer_figure_alt_text(data))
         elif has_rb_chart:
             frect = self.grid.cell(7, 6, 6, 3, label="right_bot_fig")
             fpath = self._resolve_figure(data, frect)
             if fpath is not None:
                 pic = slide.shapes.add_picture(str(fpath), Inches(frect.left), Inches(frect.top), width=Inches(frect.width), height=Inches(frect.height))
                 _disable_shadow(pic)
+                _set_picture_alt_text(pic, _infer_figure_alt_text(data))
         elif has_rb_bullets:
             self._add_beamer_bullets(
                 slide, self.grid.cell(7, 6, 6, 3), data["right_bottom_bullets"], font_size=11.4, space_after_pt=7.0
@@ -3221,6 +3280,148 @@ class EditorialDeckBuilder:
                 top_pad_in=0.06,
             )
 
+    def _apply_progressive_reveal(self, slide, *, dim_after: bool = False) -> None:
+        """
+        Opt-in ECMA-376 OOXML `<p:timing>` builder grounded in UCSD Multimedia /
+        Mayer (2009) Temporal Contiguity Principle & Kosslyn (2007) Salience:
+        - Reveals native OOXML Beamer bullet paragraphs one-by-one on click using
+          subtle instant Appear (`presetID="1" presetClass="entr"` — zero swooshes).
+        - When `dim_after=True`, dims each previously discussed bullet smoothly to
+          low-contrast neutral gray (`#B8BDC6`) as the next bullet appears.
+        """
+        targets: List[Tuple[int, int]] = []  # (shape_id, para_idx)
+        bld_spids: List[int] = []
+        for sh in slide.shapes:
+            if not sh.has_text_frame:
+                continue
+            bu_indices = [
+                p_i
+                for p_i, p in enumerate(sh.text_frame.paragraphs)
+                if p._p.find(qn("a:pPr")) is not None and p._p.find(qn("a:pPr")).find(qn("a:buChar")) is not None
+            ]
+            if bu_indices:
+                spid = int(sh.shape_id)
+                if spid not in bld_spids:
+                    bld_spids.append(spid)
+                for p_i in bu_indices:
+                    targets.append((spid, p_i))
+
+        if len(targets) < 2:
+            return
+
+        # Remove any existing <p:timing> before inserting cleanly before <p:extLst>
+        sld_el = slide._element
+        existing_timing = sld_el.find(qn("p:timing"))
+        if existing_timing is not None:
+            sld_el.remove(existing_timing)
+
+        nid = 0
+
+        def next_id() -> str:
+            nonlocal nid
+            nid += 1
+            return str(nid)
+
+        timing = etree.Element(qn("p:timing"))
+        tn_lst = etree.SubElement(timing, qn("p:tnLst"))
+        root_par = etree.SubElement(tn_lst, qn("p:par"))
+        root_ctn = etree.SubElement(root_par, qn("p:cTn"), id=next_id(), dur="indefinite", restart="never", nodeType="tmRoot")
+        root_children = etree.SubElement(root_ctn, qn("p:childTnLst"))
+
+        seq = etree.SubElement(root_children, qn("p:seq"), concurrent="1", nextAc="seek")
+        seq_ctn = etree.SubElement(seq, qn("p:cTn"), id=next_id(), dur="indefinite", nodeType="mainSeq")
+        seq_children = etree.SubElement(seq_ctn, qn("p:childTnLst"))
+
+        dim_hex = self.vs.palette.hairline.lstrip("#").upper()
+
+        for step_idx, (spid, p_idx) in enumerate(targets):
+            click_par = etree.SubElement(seq_children, qn("p:par"))
+            click_ctn = etree.SubElement(click_par, qn("p:cTn"), id=next_id(), fill="hold")
+            st_cond = etree.SubElement(click_ctn, qn("p:stCondLst"))
+            etree.SubElement(st_cond, qn("p:cond"), delay="indefinite")
+            click_children = etree.SubElement(click_ctn, qn("p:childTnLst"))
+
+            grp_par = etree.SubElement(click_children, qn("p:par"))
+            grp_ctn = etree.SubElement(grp_par, qn("p:cTn"), id=next_id(), fill="hold")
+            grp_st = etree.SubElement(grp_ctn, qn("p:stCondLst"))
+            etree.SubElement(grp_st, qn("p:cond"), delay="0")
+            grp_children = etree.SubElement(grp_ctn, qn("p:childTnLst"))
+
+            # 1) Appear current bullet paragraph on click
+            eff_par = etree.SubElement(grp_children, qn("p:par"))
+            eff_ctn = etree.SubElement(
+                eff_par,
+                qn("p:cTn"),
+                id=next_id(),
+                presetID="1",
+                presetClass="entr",
+                presetSubtype="0",
+                fill="hold",
+                nodeType="clickEffect",
+            )
+            eff_st = etree.SubElement(eff_ctn, qn("p:stCondLst"))
+            etree.SubElement(eff_st, qn("p:cond"), delay="0")
+            eff_children = etree.SubElement(eff_ctn, qn("p:childTnLst"))
+
+            set_el = etree.SubElement(eff_children, qn("p:set"))
+            cbhvr = etree.SubElement(set_el, qn("p:cBhvr"))
+            etree.SubElement(cbhvr, qn("p:cTn"), id=next_id(), dur="1", fill="hold")
+            tgt = etree.SubElement(cbhvr, qn("p:tgtEl"))
+            sp_tgt = etree.SubElement(tgt, qn("p:spTgt"), spid=str(spid))
+            tx_el = etree.SubElement(sp_tgt, qn("p:txEl"))
+            etree.SubElement(tx_el, qn("p:pRg"), st=str(p_idx), end=str(p_idx))
+            attr_lst = etree.SubElement(cbhvr, qn("p:attrNameLst"))
+            attr_nm = etree.SubElement(attr_lst, qn("p:attrName"))
+            attr_nm.text = "style.visibility"
+            to_el = etree.SubElement(set_el, qn("p:to"))
+            etree.SubElement(to_el, qn("p:strVal"), val="visible")
+
+            # 2) Optional Kosslyn Salience dim on previously discussed bullet paragraph
+            if dim_after and step_idx > 0:
+                prev_spid, prev_p_idx = targets[step_idx - 1]
+                dim_par = etree.SubElement(grp_children, qn("p:par"))
+                dim_ctn = etree.SubElement(
+                    dim_par,
+                    qn("p:cTn"),
+                    id=next_id(),
+                    presetID="19",
+                    presetClass="emph",
+                    presetSubtype="0",
+                    fill="hold",
+                    nodeType="withEffect",
+                )
+                dim_st = etree.SubElement(dim_ctn, qn("p:stCondLst"))
+                etree.SubElement(dim_st, qn("p:cond"), delay="0")
+                dim_children = etree.SubElement(dim_ctn, qn("p:childTnLst"))
+
+                anim_clr = etree.SubElement(dim_children, qn("p:animClr"), clrSpc="rgb")
+                d_cbhvr = etree.SubElement(anim_clr, qn("p:cBhvr"))
+                etree.SubElement(d_cbhvr, qn("p:cTn"), id=next_id(), dur="250", fill="hold")
+                d_tgt = etree.SubElement(d_cbhvr, qn("p:tgtEl"))
+                d_sp = etree.SubElement(d_tgt, qn("p:spTgt"), spid=str(prev_spid))
+                d_tx = etree.SubElement(d_sp, qn("p:txEl"))
+                etree.SubElement(d_tx, qn("p:pRg"), st=str(prev_p_idx), end=str(prev_p_idx))
+                d_attr_lst = etree.SubElement(d_cbhvr, qn("p:attrNameLst"))
+                d_attr_nm = etree.SubElement(d_attr_lst, qn("p:attrName"))
+                d_attr_nm.text = "style.color"
+                d_to = etree.SubElement(anim_clr, qn("p:to"))
+                etree.SubElement(d_to, qn("a:srgbClr"), val=dim_hex)
+
+        prev_cond = etree.SubElement(seq, qn("p:prevCondLst"))
+        etree.SubElement(prev_cond, qn("p:cond"), evt="onPrev", delay="0")
+        next_cond = etree.SubElement(seq, qn("p:nextCondLst"))
+        etree.SubElement(next_cond, qn("p:cond"), evt="onNext", delay="0")
+
+        bld_lst = etree.SubElement(timing, qn("p:bldLst"))
+        for spid in bld_spids:
+            etree.SubElement(bld_lst, qn("p:bldP"), spid=str(spid), grpId="0", build="p", uiExpand="1")
+
+        ext_lst = sld_el.find(qn("p:extLst"))
+        if ext_lst is not None:
+            sld_el.insert(list(sld_el).index(ext_lst), timing)
+        else:
+            sld_el.append(timing)
+
     # =========================================================================
     # BUILD ORCHESTRATOR
     # =========================================================================
@@ -3254,6 +3455,9 @@ class EditorialDeckBuilder:
             "swimlane_strategy_matrix": self._render_swimlane_strategy_matrix,
         }
 
+        deck_reveal = bool(self.spec.get("progressive_reveal", False))
+        deck_dim = bool(self.spec.get("dim_after_reveal", False))
+
         for idx, sdata in enumerate(slides_data, start=1):
             layout_name = sdata.get("layout", "thesis_asymmetric_split")
             if layout_name not in dispatch:
@@ -3262,6 +3466,8 @@ class EditorialDeckBuilder:
                 )
             slide = self._new_slide(layout_name, idx, total, sdata)
             dispatch[layout_name](slide, sdata)
+            if bool(sdata.get("progressive_reveal", deck_reveal)):
+                self._apply_progressive_reveal(slide, dim_after=bool(sdata.get("dim_after_reveal", deck_dim)))
 
         # Strip shadows across ALL themes (including lazily initialized notes-master theme2.xml) right before save
         self._strip_theme_shadows()

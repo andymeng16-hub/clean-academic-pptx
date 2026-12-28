@@ -1007,6 +1007,78 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             self.assertNotIn("SEMINAR RUNNING HEADER", s3_data["paragraphs"])
             self.assertNotIn("Sample University Running Footer", s3_data["paragraphs"])
 
+    def test_ucsd_accessibility_alt_text_upscale_and_progressive_reveal(self) -> None:
+        from PIL import Image
+
+        # 1. Clean deck with explicit alt_text + opt-in progressive_reveal & dim_after_reveal
+        spec = {
+            "mode": "paper_seminar",
+            "palette": "oxford_editorial",
+            "font_pairing": "editorial_serif_sans",
+            "progressive_reveal": True,
+            "dim_after_reveal": True,
+            "slides": [
+                {
+                    "layout": "empirical_figure_dominant",
+                    "title": "Main Results: Clean Patent Response Across Cohorts",
+                    "alt_text": "Line chart comparing treated and control clean patent applications from 2013 to 2023.",
+                    "chart_spec": {
+                        "type": "line_series",
+                        "title": "Clean Patent Index By Group",
+                        "x": [2013, 2015, 2017, 2019, 2021, 2023],
+                        "series": [
+                            {"label": "Treated", "y": [100, 102, 110, 118, 124, 130], "focal": True},
+                            {"label": "Control", "y": [100, 101, 103, 104, 106, 108]},
+                        ],
+                    },
+                    "bullets": [
+                        {"lead_in": "Divergence Timing", "text": "Treated cities diverge immediately after carbon pilot enactment in 2016."},
+                        {"lead_in": "Cumulative Gain", "text": "Clean filings finish 22.0 index points above control municipalities."},
+                    ],
+                    "speaker_notes": "Walk listeners through pre-2016 parallel movement before revealing the second bullet.",
+                }
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            out_pptx = td_path / "ucsd_clean.pptx"
+            build_academic_deck.EditorialDeckBuilder(spec, base_dir=td_path).build(out_pptx)
+            audit = audit_pptx_design.audit_pptx(out_pptx, spec=spec)
+            self.assertTrue(audit.passed, audit_pptx_design.format_audit_report(audit))
+            self.assertEqual(audit.warn_count, 0, audit_pptx_design.format_audit_report(audit))
+
+            prs = Presentation(str(out_pptx))
+            sl = prs.slides[0]
+            # Verify OOXML Alt Text written on picture
+            pics = [s for s in sl.shapes if s.shape_type == 13]
+            self.assertEqual(len(pics), 1)
+            descr = pics[0]._element.xpath(".//p:nvPicPr/p:cNvPr")[0].get("descr")
+            self.assertEqual(descr, spec["slides"][0]["alt_text"])
+
+            # Verify valid OOXML <p:timing> click-to-appear + dim-after-reveal XML
+            timing = sl._element.find(qn("p:timing"))
+            self.assertIsNotNone(timing)
+            click_nodes = timing.xpath(".//p:cTn[@nodeType='clickEffect']")
+            dim_nodes = timing.xpath(".//p:animClr[@clrSpc='rgb']")
+            self.assertEqual(len(click_nodes), 2)
+            self.assertEqual(len(dim_nodes), 1)
+            self.assertEqual(len(timing.xpath(".//p:bldP")), 1)
+
+            # 2. Adversarial low-res upscaled image without alt text MUST trigger BOTH R04-ALT-TEXT & R03-IMAGE-UPSCALE
+            tiny_img = td_path / "tiny_lowres.png"
+            Image.new("RGB", (240, 140), (22, 43, 73)).save(tiny_img)
+            bad_prs = Presentation()
+            bad_prs.slide_width = Inches(13.3333)
+            bad_prs.slide_height = Inches(7.5)
+            bsl = bad_prs.slides.add_slide(bad_prs.slide_layouts[6])
+            bsl.shapes.add_picture(str(tiny_img), Inches(0.6667), Inches(1.9115), width=Inches(7.73), height=Inches(4.5))
+            bad_pptx = td_path / "bad_img.pptx"
+            bad_prs.save(str(bad_pptx))
+            bad_audit = audit_pptx_design.audit_pptx(bad_pptx)
+            bad_codes = {i.code for i in bad_audit.issues}
+            self.assertIn("R04-ALT-TEXT", bad_codes)
+            self.assertIn("R03-IMAGE-UPSCALE", bad_codes)
+
 
 if __name__ == "__main__":
     unittest.main()

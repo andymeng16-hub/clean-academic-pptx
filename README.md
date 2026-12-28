@@ -3,7 +3,7 @@
 **Swiss 12×8 Editorial Grid, Publication-Grade Chart Engine, Academic Humanizer & 5-Gate Strict PPTX Skill (EN / ZH)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.9.0-B83A2D.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-2.10.0-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **中文完整说明**: [README_ZH.md](./README_ZH.md) ｜ **English Skill Entry**: [SKILL.md](./SKILL.md) ｜ **中文执行指南**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **Open-Source Disclaimer**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -39,8 +39,8 @@ Every slide zone (`Title`, `Figure/Chart/CLD`, `Booktabs Table`, `Beamer Text / 
 |---|---|---|
 | **01 — Open Typography & Clean Chrome** | Pure `#FFFFFF` default paper. Zero rounded cards, side-accent stripes, repeated card grids, top headers/running footers (keeps **ONLY** bottom-left bold **`Source:`**/**`Note.`** and bottom-right page number; `R01-HEADER-CHROME`), and **zero shadows** on any shape, picture, connector, or Office XML theme (`ppt/theme/theme*.xml` stripped; `R01-SHADOW` + `R01-THEME-SHADOW`). | `build_academic_deck.py` + `audit_pptx_design.py` |
 | **02 — Zero AI Slop, Title Lines & KPI Stacks** | Zero gradients, glow, glassmorphism, decorative geometry, pill tags, emojis, icon spam, horizontal title underlines (`R02-TITLE-UNDERLINE`), `>= 3` stacked KPI dashboards (`R02-AI-KPI-STACK`), or `> 6` divider hairlines on non-diagram slides (`R02-LINE-CLUTTER`). | `validate_deck_spec.py` + `audit_pptx_design.py` |
-| **03 — True 2D X+Y Grid, Comfort Type & Orphan Guard** | Locks all blocks horizontally (`C1..C12`) and vertically (`R1..R8`), centers 1-line display titles (`26.5–29 pt`) in `R1`, starts content at `R2.5` (`1.9115 in`) with a **`2g = 0.40 in`** breathing channel between `C8` exhibits and `C9` rails, enforces Duarte/WCAG projection legibility (`R03-MIN-FONT`), envelope alignment (`R03-ENVELOPE-DRIFT`), orphan single-word line detection (`R03-ORPHAN-LINE`), and mathematical overflow detection (`R03-TEXT-OVERFLOW`). | `grid_engine.py` + `audit_pptx_design.py` |
-| **04 — Restrained WCAG Visual System** | Strictly 1 Primary + 1 Accent + Neutrals and `<= 2` font families across **17 WCAG-checked palettes** (7 academic/consulting palettes, 6 archival nature color cards with optional `paper_grain` backdrop, and 4 Impressionist `70-25-5` tonal palettes with `chart_ramp`) and **6 EN/CJK font pairings**. | `design_tokens.py` + `backdrop_factory.py` |
+| **03 — True 2D X+Y Grid, Image DPI & Orphan Guard** | Locks all blocks horizontally (`C1..C12`) and vertically (`R1..R8`), centers 1-line display titles (`26.5–29 pt`) in `R1`, starts content at `R2.5` (`1.9115 in`) with a **`2g = 0.40 in`** breathing channel between `C8` exhibits and `C9` rails, enforces Duarte/WCAG projection legibility (`R03-MIN-FONT`), envelope alignment (`R03-ENVELOPE-DRIFT`), raster upscaling guard (`R03-IMAGE-UPSCALE < 110 DPI`), orphan single-word line detection (`R03-ORPHAN-LINE`), and overflow detection (`R03-TEXT-OVERFLOW`). | `grid_engine.py` + `audit_pptx_design.py` |
+| **04 — Restrained WCAG Palette, Accessibility & Cognitive Pacing** | Strictly 1 Primary + 1 Accent + Neutrals and `<= 2` font families across **17 WCAG-checked palettes** and **6 EN/CJK font pairings**; automatically embeds OOXML screen-reader **Alt Text** (`alt_text` / `R04-ALT-TEXT`) on every figure; supports opt-in Mayer/Kosslyn **`progressive_reveal`** + **`dim_after_reveal`** (`<p:timing>` click-to-appear & dim previous bullet) for live/video talks alongside `speaker_notes`. | `design_tokens.py` + `build_academic_deck.py` |
 | **05 — 23 Independent Layouts & 23 Charts** | Bans content-slide subtitles (`R05-CONTENT-SUBTITLE`; allowed on `cover_editorial` only) and consecutive duplicate layouts (`R05-CONSECUTIVE-DUP`). Covers 12 academic layouts, 5 native-vector PM layouts (Gantt, WBS, CPM, RACI, Stage-Gate), 6 multi-panel & consulting strategy matrix layouts, and **23 publication-grade Matplotlib charts** (ABS 4* econometrics, think-cell bridges/bars, Venn, orthogonal grid-locked `causal_loop_diagram`, and `harvey_ball_matrix`). | `build_academic_deck.py` + `chart_factory.py` |
 | **06 — Humanized Academic Voice & Clean Punctuation** | Built-in 6-layer Academic Humanizer (EN + ZH, `paper_seminar` / `grant_proposal`), neutral section-signpost titles (bans consulting metaphors via `R06-METAPHOR`), strict binary text form (Every-Word-Capitalized nominal phrases + native OOXML LaTeX Beamer hanging bullets), mandatory leading zeros (`0.04`), and bans arrows (`->`/`→`), prose slashes, em/en dashes, prose semicolons, and mid-sentence colons (`ST-06`). | `audit_slide_text.py` + `run_strict_pipeline.py` |
 
@@ -86,7 +86,7 @@ python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
 # Regenerate all 6 visual 16:9 Swiss 12x8 grid blueprint PNGs
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
-# Validate repository integrity and run the full automated test suite (19 tests)
+# Validate repository integrity and run the full automated test suite (20 tests)
 python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ```
 
@@ -134,7 +134,7 @@ academic-editorial-ppt/
 │   ├── render_grid_blueprints.py          # 16:9 architectural blueprint diagram generator
 │   └── validate_skill.py                  # Static hygiene, link & hardcoded-path validator
 └── tests/
-    └── test_skill_suite.py                # 19 end-to-end automated unit & adversarial tests
+    └── test_skill_suite.py                # 20 end-to-end automated unit & adversarial tests
 ```
 
 ---

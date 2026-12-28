@@ -71,3 +71,22 @@ Every item below triggers an automatic **FAIL** in [scripts/audit_pptx_design.py
 | **Capsule / Pill Badge** | Small filled rounded or rectangular tag (`h <= 0.45 in`) around a keyword | Tracked uppercase plain-text kicker (`9 pt`) above a thin hairline |
 | **Decorative Geometry** | Floating circles, blobs, chevrons, stars, corner bars, dotted grids | Intentional open negative space |
 | **Icon / Emoji Slop** | Linear icons beside bullets/headings, or Unicode emojis (`🚀💡📊✨🔥🎯`) | Minimal geometric Beamer markers (`▸`, `–`) and crisp ordinal numerals (`01`, `02`) |
+
+---
+
+## 5. Cognitive Psychology & Evidence-Based Multimedia Principles (Mayer 2009, Kosslyn 2007, UCSD Multimedia)
+
+In addition to Swiss graphic design, `academic-editorial-ppt` codifies eight evidence-based multimedia learning recommendations synthesized by **UC San Diego Multimedia Services** from **Richard Mayer's _Multimedia Learning_ (2009)** and **Stephen Kosslyn's _Clear and to the Point_ (2007)**:
+
+| Evidence-Based Principle | Cognitive Foundation | Mechanical Enforcement in This Skill |
+|---|---|---|
+| **1. Visuals Over Redundant Text (Redundancy Principle)** | Mayer (2009); Grady et al. (1998): graphics + spoken narration beat graphics + narration + verbatim onscreen prose. | `empirical_figure_dominant` supports full-width `C1..C12` exhibits with zero side prose; place detailed talking points in `speaker_notes` rather than cramming scripts onto the canvas. |
+| **2. High-Resolution & Never Upscale > 100%** | Pixelated raster enlargements degrade visual clarity and subconsciously signal low rigor. | `chart_factory.py` renders at `300 DPI`; **`R03-IMAGE-UPSCALE`** (`audit_pptx_design.py`) inspects every placed `<p:pic>` and warns whenever effective resolution drops below `110 DPI`. Always use royalty-free, original, or properly attributed figures. |
+| **3. Working-Memory "Rule of Four" (`<= 4` Bullets)** | Human working memory retains ~4 chunked concepts (`Kosslyn, 2007`). | `validate_deck_spec.py` enforces `<= 4` bullets per zone and concise chunked bullets; shift background explanations into `speaker_notes`. |
+| **4. Progressive Reveal on Click (Temporal Contiguity)** | Mayer (2009): presenting corresponding spoken words and visuals simultaneously prevents premature slide reading. | Opt-in `"progressive_reveal": true` (slide or deck level) emits native ECMA-376 `<p:timing>` subtle `Appear` entrances per Beamer bullet — zero flashy fly-ins/bounces. Leave `false` (default) for standalone handouts / PDF exports. |
+| **5. Dim Discussed Items (Principle of Salience)** | Kosslyn (2007): lowering contrast on completed items locks audience gaze onto the active point. | Opt-in `"dim_after_reveal": true` (paired with `progressive_reveal`) smoothly dims each previously discussed bullet to the palette's muted hairline neutral on the next click. |
+| **6. Visual Signaling (Signaling Principle)** | Mayer (2009): explicit contrast cues guide viewers straight to essential evidence. | Single restrained **Accent** color highlights only focal curves, focal quadrants (`focal: true`), focal table rows (`highlight_rows`), or critical paths. |
+| **7. Zero Decorative / "Seductive" Illustrations** | Mayer (2009): only **Representational**, **Organizational**, and **Explanative** visuals aid comprehension; purely decorative illustrations steal cognitive load. | Enforced by `R02` anti-slop rules: zero clip art, zero decorative geometry, zero icon spam; every chart/diagram must encode quantitative or structural meaning. |
+| **8. Mandatory Digital Accessibility Alt Text** | Screen-reader & LMS distribution accessibility (WCAG / UCSD). | `build_academic_deck.py` automatically writes OOXML `p:cNvPr[@descr]` alt text on EVERY content figure (using explicit `alt_text` or auto-inferred from `chart_spec`/`figure_caption`/`equation_latex`) and marks paper-grain backdrops as decorative (`adec:decorative`); **`R04-ALT-TEXT`** audits all figures post-build. |
+
+> **Live Talk vs. Standalone Handout Distinction**: Following UCSD & Kosslyn (2007), sparse visual-first decks with `progressive_reveal: true` + `speaker_notes` maximize live/video learning, whereas archival handouts shared without narration should keep `progressive_reveal: false` and include concise self-contained `Note.` captions.

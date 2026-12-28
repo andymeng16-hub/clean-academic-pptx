@@ -102,6 +102,8 @@ ALLOWED_TOP_KEYS: Set[str] = {
     "slides",
     "custom_palette",
     "custom_fonts",
+    "progressive_reveal",
+    "dim_after_reveal",
 }
 
 ALLOWED_SLIDE_KEYS: Set[str] = {
@@ -133,6 +135,9 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "side_blocks",
     "figure_path",
     "figure_caption",
+    "alt_text",
+    "progressive_reveal",
+    "dim_after_reveal",
     "chart_spec",
     "table",
     "equation_label",

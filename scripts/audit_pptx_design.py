@@ -424,6 +424,44 @@ def audit_pptx(
                     content_rects.append(rect)
                     if width < 0.75 and height < 0.75:
                         small_icon_pics += 1
+
+                    # UCSD / WCAG Digital Accessibility: every content figure must carry meaningful OOXML alt text (`descr`), not empty or raw filename
+                    cnv_nodes = shape._element.xpath(".//p:nvPicPr/p:cNvPr")
+                    is_marked_dec = bool(shape._element.xpath(".//*[local-name()='decorative' and @val='1']"))
+                    alt_desc = (cnv_nodes[0].get("descr") or "").strip() if cnv_nodes else ""
+                    is_raw_filename = bool(
+                        re.match(
+                            r"^(?:[^\s]+\.(?:png|jpe?g|gif|bmp|webp|svg|tiff?)|(?:image|picture)\s*\d+)$",
+                            alt_desc,
+                            re.IGNORECASE,
+                        )
+                    )
+                    if (not alt_desc or is_raw_filename) and not is_marked_dec:
+                        report.issues.append(
+                            AuditIssue(
+                                "WARN",
+                                "R04-ALT-TEXT",
+                                s_idx,
+                                f"Content figure at ({left:.2f}, {top:.2f}) in is missing descriptive OOXML alt text (`descr`={alt_desc!r}) for digital accessibility (UCSD/WCAG). Add `alt_text` or rebuild via build_academic_deck.py.",
+                            )
+                        )
+
+                    # UCSD High-Resolution Rule: never upscale raster images noticeably beyond native resolution (< 110 DPI)
+                    try:
+                        px_w, px_h = shape.image.size
+                        eff_dpi = min(px_w / max(0.05, width), px_h / max(0.05, height))
+                        if eff_dpi < 110.0:
+                            report.issues.append(
+                                AuditIssue(
+                                    "WARN",
+                                    "R03-IMAGE-UPSCALE",
+                                    s_idx,
+                                    f"Raster image is upscaled / low resolution ({px_w}x{px_h} px over {width:.2f}x{height:.2f} in -> {eff_dpi:.0f} DPI < 110 DPI; UCSD never-upscale rule). Provide higher-resolution source or faithfully redraw via chart_spec.",
+                                )
+                            )
+                    except Exception:
+                        pass
+
                     # 2D X+Y Swiss grid check on primary figure blocks (exclude right-bleed cover photo panel)
                     is_bleed_panel = (top <= 0.02 and height >= grid.spec.slide_height * 0.96)
                     if not is_bleed_panel and layout_name not in ("equation_derivation",):
