@@ -73,35 +73,35 @@ ZONE_STYLES: Dict[str, Tuple[Tuple[int, int, int], Tuple[int, int, int], Tuple[i
 
 
 def _load_font(bold: bool, size: int, serif: bool = False, cjk: bool = False) -> ImageFont.ImageFont:
+    import matplotlib
+    mpl_ttf = Path(matplotlib.get_data_path()) / "fonts/ttf"
     if cjk:
         candidates = [
-            "/System/Library/Fonts/Hiragino Sans GB.ttc",
-            "/System/Library/Fonts/STHeiti Medium.ttc",
-            "/System/Library/Fonts/PingFang.ttc",
-            "/Library/Fonts/Arial Unicode.ttf",
+            (str(Path.home() / "Library/Fonts/NotoSansCJKsc-Regular.otf"), 0),
+            (str(Path.home() / "Library/Fonts/SourceHanSansSC-Regular.otf"), 0),
+            ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 2),
+            ("/System/Library/Fonts/Hiragino Sans GB.ttc", 0),
+            ("/System/Library/Fonts/STHeiti Medium.ttc", 0),
         ]
     elif serif and bold:
         candidates = [
-            "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
-            "/System/Library/Fonts/Georgia Bold.ttf",
-            "/System/Library/Fonts/HelveticaNeue.ttc",
+            ("/System/Library/Fonts/Supplemental/PTSerif.ttc", 3),
+            (str(mpl_ttf / "DejaVuSerif-Bold.ttf"), 0),
         ]
     elif bold:
         candidates = [
-            "/System/Library/Fonts/HelveticaNeue.ttc",
-            "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-            "/System/Library/Fonts/Helvetica.ttc",
+            ("/System/Library/Fonts/Supplemental/PTSans.ttc", 7),
+            (str(mpl_ttf / "DejaVuSans-Bold.ttf"), 0),
         ]
     else:
         candidates = [
-            "/System/Library/Fonts/HelveticaNeue.ttc",
-            "/System/Library/Fonts/Helvetica.ttc",
-            "/System/Library/Fonts/Supplemental/Arial.ttf",
+            ("/System/Library/Fonts/Supplemental/PTSans.ttc", 0),
+            (str(mpl_ttf / "DejaVuSans.ttf"), 0),
         ]
-    for p in candidates:
+    for p, face_idx in candidates:
         if Path(p).exists():
             try:
-                return ImageFont.truetype(p, max(8, size))
+                return ImageFont.truetype(p, max(8, size), index=face_idx)
             except Exception:
                 pass
     return ImageFont.load_default()
@@ -701,7 +701,7 @@ def _draw_grid_spec_card(g: EditorialGrid, width_px: int = 1120) -> Image.Image:
 
     by = height_px - int(round(56 * s))
     draw.line([(pad, by - int(round(10 * s))), (width_px - pad, by - int(round(10 * s)))], fill=HAIR_RGB, width=1)
-    draw.text((pad, by), "Source: Machine-Readable Coordinates Stored In templates/grid_blueprint_registry.json (v2.13.0).", fill=MUTED_RGB, font=f_body)
+    draw.text((pad, by), "Source: Machine-Readable Coordinates Stored In templates/grid_blueprint_registry.json (v2.15.0).", fill=MUTED_RGB, font=f_body)
     draw.line([(pad, height_px - int(round(16 * s))), (width_px - pad, height_px - int(round(16 * s)))], fill=PRIMARY_RGB, width=2)
     return img
 
@@ -714,11 +714,18 @@ def _setup_cad_matplotlib() -> Any:
         {
             "font.family": "sans-serif",
             "font.sans-serif": [
+                "Noto Sans CJK SC",
+                "Source Han Sans SC",
                 "Hiragino Sans GB",
-                "Helvetica Neue",
-                "PingFang SC",
-                "Arial",
+                "STHeiti",
+                "PT Sans",
                 "DejaVu Sans",
+            ],
+            "font.serif": [
+                "PT Serif",
+                "Source Serif 4",
+                "Noto Serif",
+                "DejaVu Serif",
             ],
             "axes.unicode_minus": False,
             "figure.facecolor": PAPER_HEX,
@@ -800,7 +807,7 @@ def _render_slide_grid_spec(g: EditorialGrid, out_path: Path) -> Path:
         3.2, 95.4,
         "16:9 Slide Grid Layout And Side-Rail Typography Specification",
         fontsize=23.5, fontweight="bold", color=PRIMARY_HEX, va="center",
-        fontfamily="Georgia",
+        fontfamily="PT Serif",
     )
     bg.text(
         96.8, 95.4,
@@ -847,7 +854,7 @@ def _render_slide_grid_spec(g: EditorialGrid, out_path: Path) -> Path:
 
     # Title slot (R1 centered — whisper tint, single Primary outline, larger commanding title text)
     ax.add_patch(Rectangle((c1, r1_t), c12_r - c1, r1_b - r1_t, facecolor=TINT_HEX, edgecolor=PRIMARY_HEX, lw=1.2, zorder=4))
-    ax.text((c1 + c12_r) / 2.0, (r1_t + r1_b) / 2.0, "Slide Main Title (C1 To C12, R1 Centered, 28.0 To 32.0 pt Serif Bold)", ha="center", va="center", fontsize=10.2, fontweight="bold", color=PRIMARY_HEX, fontfamily="Georgia", zorder=5)
+    ax.text((c1 + c12_r) / 2.0, (r1_t + r1_b) / 2.0, "Slide Main Title (C1 To C12, R1 Centered, 28.0 To 32.0 pt Serif Bold)", ha="center", va="center", fontsize=10.2, fontweight="bold", color=PRIMARY_HEX, fontfamily="PT Serif", zorder=5)
 
     # Main Exhibit Zone (single Accent focal tint)
     ax.add_patch(Rectangle((c1, r2_m), c8_in - c1, r8_b - r2_m, facecolor=ACCENT_WASH_HEX, edgecolor=ACCENT_HEX, lw=1.4, zorder=4))
@@ -942,14 +949,14 @@ def _render_slide_grid_spec(g: EditorialGrid, out_path: Path) -> Path:
     ax_a.set_ylim(0, 6.2)
     ax_a.axis("off")
     ax_a.plot([0, 10], [6.05, 6.05], color=PRIMARY_HEX, lw=1.4)
-    ax_a.text(0.0, 5.52, "01   Side Heading And Subheading Scale", fontsize=12.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
+    ax_a.text(0.0, 5.52, "01   Side Heading And Subheading Scale", fontsize=12.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="PT Serif")
 
     bx0, bx1 = 0.15, 5.35
     ax_a.plot([0.0, 5.55], [4.92, 4.92], color=ACCENT_HEX, lw=0.95, ls="--")
     ax_a.text(0.0, 5.04, "R2.5 Start (1.91 in)", fontsize=7.4, fontweight="bold", color=ACCENT_HEX)
 
     # Open typography specimen (zero enclosing boxes!)
-    ax_a.text(bx0, 4.46, "Manage Boarding Interface", fontsize=13.0, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
+    ax_a.text(bx0, 4.46, "Manage Boarding Interface", fontsize=13.0, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="PT Serif")
     ax_a.annotate("Side Heading: 18.0 pt\nSerif Bold, Primary, LH 1.06", xy=(bx1, 4.46), xytext=(5.95, 4.46),
                   arrowprops={"arrowstyle": "->", "color": PRIMARY_HEX, "lw": 0.85}, fontsize=7.8, fontweight="bold", color=PRIMARY_HEX, va="center")
 
@@ -974,7 +981,7 @@ def _render_slide_grid_spec(g: EditorialGrid, out_path: Path) -> Path:
     ax_b.set_ylim(0, 6.2)
     ax_b.axis("off")
     ax_b.plot([0, 10], [6.05, 6.05], color=PRIMARY_HEX, lw=1.4)
-    ax_b.text(0.0, 5.52, "02   Chart Projection Fonts", fontsize=12.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
+    ax_b.text(0.0, 5.52, "02   Chart Projection Fonts", fontsize=12.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="PT Serif")
     ax_b.plot([0, 10], [5.05, 5.05], color=PRIMARY_HEX, lw=0.75)
 
     rows_b = [
@@ -995,11 +1002,11 @@ def _render_slide_grid_spec(g: EditorialGrid, out_path: Path) -> Path:
     ax_t.set_ylim(0, 6.2)
     ax_t.axis("off")
     ax_t.plot([0, 10], [6.05, 6.05], color=ACCENT_HEX, lw=1.4)
-    ax_t.text(0.0, 5.52, "03   Grid Constants", fontsize=12.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
+    ax_t.text(0.0, 5.52, "03   Grid Constants", fontsize=12.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="PT Serif")
     ax_t.plot([0, 10], [5.05, 5.05], color=HAIR_HEX, lw=0.75)
 
     tb_rows = [
-        ("Version", "v2.13.0 (Oxford)"),
+        ("Version", "v2.15.0 (Oxford)"),
         ("Canvas", "13.333 By 7.500 in"),
         ("Paper", "#FFFFFF Pure White"),
         ("Grid", "12 Cols By 8 Rows"),
@@ -1040,7 +1047,7 @@ def _render_page_geometry_guide(g: EditorialGrid, out_path: Path) -> Path:
     bg.text(
         2.6, 95.3,
         "16:9 Slide Page Geometric Layout Guide",
-        fontsize=24.0, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia",
+        fontsize=24.0, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="PT Serif",
     )
     bg.text(
         97.4, 95.3,
@@ -1065,8 +1072,8 @@ def _render_page_geometry_guide(g: EditorialGrid, out_path: Path) -> Path:
         hdr.set_ylim(0, 10)
         hdr.axis("off")
         hdr.plot([0, 10], [9.90, 9.90], color=PRIMARY_HEX, lw=1.4)
-        hdr.text(0.0, 9.20, num_str, fontsize=13.0, fontweight="bold", color=ACCENT_HEX, va="center", fontfamily="Georgia")
-        hdr.text(1.05, 9.20, title_txt, fontsize=11.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
+        hdr.text(0.0, 9.20, num_str, fontsize=13.0, fontweight="bold", color=ACCENT_HEX, va="center", fontfamily="PT Serif")
+        hdr.text(1.05, 9.20, title_txt, fontsize=11.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="PT Serif")
         hdr.text(0.0, 0.72, steps_txt, fontsize=7.8, color=MUTED_HEX, va="center", linespacing=1.42)
 
         ax = fig.add_axes([px0, py0 + 0.072, pw, ph - 0.138])
@@ -1266,7 +1273,7 @@ def _render_chart_geometry_guide(out_path: Path) -> Path:
     bg.text(
         2.6, 95.3,
         "Chart And Diagram Geometric Drafting Guide",
-        fontsize=24.0, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia",
+        fontsize=24.0, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="PT Serif",
     )
     bg.text(
         97.4, 95.3,
@@ -1285,8 +1292,8 @@ def _render_chart_geometry_guide(out_path: Path) -> Path:
         hdr.set_ylim(0, 10)
         hdr.axis("off")
         hdr.plot([0, 10], [9.90, 9.90], color=PRIMARY_HEX, lw=1.4)
-        hdr.text(0.0, 9.20, num_str, fontsize=13.0, fontweight="bold", color=ACCENT_HEX, va="center", fontfamily="Georgia")
-        hdr.text(1.05, 9.20, title_txt, fontsize=11.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="Georgia")
+        hdr.text(0.0, 9.20, num_str, fontsize=13.0, fontweight="bold", color=ACCENT_HEX, va="center", fontfamily="PT Serif")
+        hdr.text(1.05, 9.20, title_txt, fontsize=11.6, fontweight="bold", color=PRIMARY_HEX, va="center", fontfamily="PT Serif")
         hdr.text(0.0, 0.72, steps_txt, fontsize=7.8, color=MUTED_HEX, va="center", linespacing=1.42)
 
         ax = fig.add_axes([px0 + 0.006, py0 + 0.072, pw - 0.012, ph - 0.138])

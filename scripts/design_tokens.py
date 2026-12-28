@@ -107,8 +107,9 @@ class Palette:
 @dataclass(frozen=True)
 class FontPairing:
     name: str
-    display: str  # Slide titles, cover display, oversized numerals
-    body: str     # Beamer bullets, tables, kickers, metadata
+    display: str  # Slide titles, cover display, oversized numerals (100% Free SIL OFL 1.1)
+    body: str     # Beamer bullets, tables, kickers, metadata (100% Free SIL OFL 1.1)
+    license: str = "SIL OFL 1.1 (Free Commercial Use)"
 
     def allowed_families(self) -> Set[str]:
         return {self.display, self.body}
@@ -331,36 +332,44 @@ PALETTES: Dict[str, Palette] = {
     ),
 }
 
+# 100% Free, Open-Source, Commercially Permitted Font Pairings (SIL Open Font License 1.1).
+# Zero proprietary OS/commercial fonts are referenced by default; this repo bundles zero font binaries.
 FONT_PAIRINGS: Dict[str, FontPairing] = {
     "editorial_serif_sans": FontPairing(
         name="editorial_serif_sans",
-        display="Georgia",
-        body="Helvetica Neue",
+        display="Source Serif 4",
+        body="Source Sans 3",
     ),
     "swiss_sans": FontPairing(
         name="swiss_sans",
-        display="Helvetica Neue",
-        body="Helvetica Neue",
+        display="Inter",
+        body="Inter",
     ),
     "classic_baskerville": FontPairing(
         name="classic_baskerville",
-        display="Baskerville",
-        body="Avenir Next",
+        display="Libre Baskerville",
+        body="PT Sans",
     ),
     "cjk_editorial": FontPairing(
         name="cjk_editorial",
-        display="Songti SC",
-        body="Hiragino Sans GB",
+        display="Noto Serif CJK SC",
+        body="Noto Sans CJK SC",
     ),
+    "cjk_source_han": FontPairing(
+        name="cjk_source_han",
+        display="Source Han Serif SC",
+        body="Source Han Sans SC",
+    ),
+    # Legacy key alias preserved for backward compatibility — mapped strictly to free SIL OFL 1.1 CJK fonts
     "cjk_pingfang": FontPairing(
         name="cjk_pingfang",
-        display="Songti SC",
-        body="PingFang SC",
+        display="Noto Serif CJK SC",
+        body="Noto Sans CJK SC",
     ),
     "cjk_crossplatform": FontPairing(
         name="cjk_crossplatform",
-        display="Georgia",
-        body="Arial",
+        display="PT Serif",
+        body="Noto Sans CJK SC",
     ),
 }
 

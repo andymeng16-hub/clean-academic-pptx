@@ -92,19 +92,33 @@ def _series_tonal_palette(vs: VisualSystem, n: int, focal_idx: int | None = None
 
 
 def _apply_editorial_rc(vs: VisualSystem) -> None:
+    is_cjk_pairing = "cjk" in vs.fonts.name.lower() or "han" in vs.fonts.body.lower()
+    sans_chain = (
+        [
+            vs.fonts.body,
+            "Noto Sans CJK SC",
+            "Source Han Sans SC",
+            "Hiragino Sans GB",
+            "STHeiti",
+            "PT Sans",
+            "DejaVu Sans",
+        ]
+        if is_cjk_pairing
+        else [
+            vs.fonts.body,
+            "Source Sans 3",
+            "Inter",
+            "PT Sans",
+            "Noto Sans CJK SC",
+            "Source Han Sans SC",
+            "DejaVu Sans",
+            "Hiragino Sans GB",
+        ]
+    )
     plt.rcParams.update(
         {
             "font.family": "sans-serif",
-            "font.sans-serif": [
-                vs.fonts.body,
-                "Hiragino Sans GB",
-                "Songti SC",
-                "Heiti TC",
-                "Arial Unicode MS",
-                "Helvetica Neue",
-                "Arial",
-                "DejaVu Sans",
-            ],
+            "font.sans-serif": sans_chain,
             "mathtext.fontset": "stix",
             "axes.edgecolor": vs.palette.muted,
             "axes.linewidth": 0.7,

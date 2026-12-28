@@ -28,13 +28,14 @@ Every deck selects **one** palette preset from [scripts/design_tokens.py](../scr
 
 Choose **one** pairing from [scripts/design_tokens.py](../scripts/design_tokens.py) and lock it across the entire deck AND embedded Matplotlib figures:
 
-| Pairing ID | Display / Titles / Numerals | Body / Bullets / Tables / Metadata | Ideal Context |
+| Pairing ID | Display / Titles / Numerals (SIL OFL 1.1) | Body / Bullets / Tables / Metadata (SIL OFL 1.1) | Ideal Context |
 |---|---|---|---|
-| `editorial_serif_sans` *(Default)* | `Georgia` (Regular / Bold) | `Helvetica Neue` (Regular / Bold) | English & quantitative/management academic talks |
-| `swiss_sans` | `Helvetica Neue` (Regular / Bold) | `Helvetica Neue` (Regular / Bold) | Single-family pure Swiss International style (CS / STEM) |
-| `classic_baskerville` | `Baskerville` (Regular / Bold) | `Avenir Next` (Regular / Bold) | Humanities, architecture, high-end monograph talks |
-| `cjk_editorial` | `Songti SC` (Bold) | `PingFang SC` (Regular / Semibold) | Chinese & bilingual academic presentations (macOS native) |
-| `cjk_crossplatform` | `Georgia` / `STSong` | `Arial` / `Hiragino Sans GB` | Cross-platform Windows/macOS compatibility |
+| `editorial_serif_sans` *(Default)* | `Source Serif 4` (Regular / Bold) | `Source Sans 3` (Regular / Bold) | English & quantitative/management academic talks (100% Free Commercial Use) |
+| `swiss_sans` | `Inter` (Regular / Bold) | `Inter` (Regular / Bold) | Single-family pure Swiss International style (CS / STEM) |
+| `classic_baskerville` | `Libre Baskerville` (Regular / Bold) | `PT Sans` (Regular / Bold) | Humanities, architecture, high-end monograph talks |
+| `cjk_editorial` | `Noto Serif CJK SC` (Bold) | `Noto Sans CJK SC` (Regular / Bold) | Chinese & bilingual academic presentations (思源宋体 + 思源黑体，免费可商用) |
+| `cjk_source_han` | `Source Han Serif SC` (Bold) | `Source Han Sans SC` (Regular / Bold) | Chinese decks where Adobe Source Han family names are installed |
+| `cjk_crossplatform` | `PT Serif` (Bold) | `Noto Sans CJK SC` (Regular / Bold) | Bilingual cross-platform Windows/macOS/Linux compatibility |
 
 ### Typographic Scale (High-Tension Editorial Hierarchy)
 

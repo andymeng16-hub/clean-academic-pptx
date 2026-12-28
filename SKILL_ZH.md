@@ -1,6 +1,6 @@
 # 学术与咨询编辑风 PPT 制作与强约束审计 Skill（`academic-editorial-ppt` 中文指南）
 
-> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`2.14.0`（支持可选虚线插图预留框 `image_placeholder` 与侧栏插图 `side_figure_path`・跨页 R1 统一基线・三线表智能对齐・UCSD 认知多媒体规则）
+> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`2.15.0`（全内置 SIL OFL 1.1 免费可商用开源字体・可选虚线图框 `image_placeholder`・跨页 R1 统一基线・三线表智能对齐・UCSD 认知多媒体规则）
 
 ---
 
@@ -62,7 +62,7 @@
 - **常规学术与咨询（7 套）**：`oxford_editorial`、`crimson_consulting`、`mauve_monograph`（雾紫咨询风）、`botanical_archive`、`slate_monograph`、`burgundy_canon`、`swiss_cobalt`
 - **自然建筑色卡（6 套，推荐配 `"backdrop_mode": "paper_grain"`）**：`orchard_spring`、`woodland_glaucous`、`meadow_olive`、`lotus_nocturne`、`bistre_atelier`、`alpine_violet`
 - **国际时尚同色系阶色卡（4 套，70-25-5 比例 + `chart_ramp`）**：`riviera_celadon`、`fjord_ultramarine`、`normandy_periwinkle`、`lagoon_impressionist`
-- **字体组合**：中文默认 `cjk_editorial`（`Songti SC` + `Hiragino Sans GB`）；英文默认 `editorial_serif_sans`（`Georgia` + `Helvetica Neue`）。
+- **免费可商用开源字体组合（SIL OFL 1.1）**：中文默认 `cjk_editorial`（思源宋体 `Noto Serif CJK SC` + 思源黑体 `Noto Sans CJK SC`），或 `cjk_source_han`（`Source Han Serif SC` + `Source Han Sans SC`）；英文默认 `editorial_serif_sans`（`Source Serif 4` + `Source Sans 3`），以及 `swiss_sans`（`Inter`）、`classic_baskerville`（`Libre Baskerville` + `PT Sans`）。所有商用字体授权自负条款详见 [DISCLAIMER.md](./DISCLAIMER.md)。
 
 ---
 

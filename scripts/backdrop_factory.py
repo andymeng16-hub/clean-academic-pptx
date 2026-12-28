@@ -105,12 +105,30 @@ def render_color_card_catalog(out_path: Path) -> Path:
     img = Image.new("RGB", (w, h), (248, 247, 244))
     draw = ImageDraw.Draw(img)
 
-    try:
-        f_title = ImageFont.truetype("/System/Library/Fonts/Supplemental/Georgia Bold.ttf", 28)
-        f_name = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 15)
-        f_small = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 11)
-    except Exception:
-        f_title = f_name = f_small = ImageFont.load_default()
+    def _load_ofl_font(serif: bool, bold: bool, sz: int) -> ImageFont.ImageFont:
+        import matplotlib
+        mpl_ttf = Path(matplotlib.get_data_path()) / "fonts/ttf"
+        if serif:
+            cands = [
+                ("/System/Library/Fonts/Supplemental/PTSerif.ttc", 3 if bold else 0),
+                (str(mpl_ttf / ("DejaVuSerif-Bold.ttf" if bold else "DejaVuSerif.ttf")), 0),
+            ]
+        else:
+            cands = [
+                ("/System/Library/Fonts/Supplemental/PTSans.ttc", 7 if bold else 0),
+                (str(mpl_ttf / ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf")), 0),
+            ]
+        for fp, idx_f in cands:
+            if Path(fp).exists():
+                try:
+                    return ImageFont.truetype(fp, sz, index=idx_f)
+                except Exception:
+                    continue
+        return ImageFont.load_default()
+
+    f_title = _load_ofl_font(True, True, 28)
+    f_name = _load_ofl_font(False, True, 15)
+    f_small = _load_ofl_font(False, False, 11)
 
     draw.text((48, 28), "Curated Editorial & International Fashion Color Cards (70-25-5 Proportion System)", font=f_title, fill=(28, 30, 33))
     draw.line([(48, 70), (w - 48, 70)], fill=(210, 206, 198), width=1)

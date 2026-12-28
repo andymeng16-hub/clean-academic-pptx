@@ -51,10 +51,11 @@ The bundled Python scripts execute **strictly locally** on the user's machine an
 
 **Users handling confidential client materials, NDA-protected documents, unpublished manuscripts, personal data, or regulated/export-controlled information must sanitize all sensitive content prior to transmission or operate strictly within an approved local or private enterprise environment.**
 
-### 8. Third-Party Dependencies, Font Environment & Severability
+### 8. Font Licensing, Commercial Use & Third-Party Dependencies
 
+- **Built-In Open-Source Fonts Only (No Bundled Font Binaries)**: All default font pairings in this repository reference **free, open-source fonts released under the SIL Open Font License 1.1 (OFL-1.1)** (`Source Serif 4`, `Source Sans 3`, `Inter`, `Libre Baskerville`, `PT Serif`, `PT Sans`, `Noto Serif CJK SC`, `Noto Sans CJK SC`, `Source Han Serif SC`, `Source Han Sans SC`). **This repository does NOT bundle, distribute, or sublicense any font binary files**—it only writes font-family name strings into generated output files.
+- **Commercial Font Licensing Solely the User's Responsibility**: Final rendering, line wrapping, PDF export, and rasterization depend on fonts installed on the user's own operating system. If the user's machine lacks an open-source font and automatically falls back to a pre-installed OS font, or if the user configures custom or third-party fonts (`custom_fonts`), **the user bears 100% sole legal and financial responsibility for verifying and obtaining any required personal or commercial font licenses (including font embedding, PDF export, rasterized graphics, and commercial publication). The authors and maintainers assume ZERO liability for any font copyright or commercial licensing dispute.**
 - **Third-Party Open-Source Libraries**: Runtime dependencies and any adapted open-source methodologies remain governed by their respective licenses as documented in [LICENSE](./LICENSE).
-- **Cross-Platform Rendering Variance**: Final typography, line wrapping, and kerning depend on the fonts installed in the target operating system and presentation viewer. Users must visually inspect outputs on the target projection system prior to live delivery.
 - **Severability & No Waiver**: If any provision of this Disclaimer is held invalid, illegal, or unenforceable by a court of competent jurisdiction, that provision shall be construed and enforced to the maximum extent permissible under applicable law, and the remaining provisions shall remain in full force and effect.
 - **Right to Modify**: Maintainers may update this Disclaimer in future releases; continued use of updated versions constitutes acceptance of the revised terms.
 
@@ -107,9 +108,10 @@ The bundled Python scripts execute **strictly locally** on the user's machine an
 
 **涉及保密协议（NDA）保护的客户文件、未发表手稿、个人隐私信息或受出口管制/涉密科研数据时，使用者必须在传输前完成彻底脱敏处理，或仅在经合规批准的本地或私有化企业环境中运行。**
 
-### 八、第三方开源组件、跨平台字体与条款可分割性
+### 八、字体版权、商用责任边界与条款可分割性
 
-- **第三方开源依赖**：运行所需的第三方开源组件及改编方法论分别遵循 [LICENSE](./LICENSE) 中载明的各自开源协议。
-- **跨平台字体差异**：最终排版换行与字距效果取决于放映设备的本地字体环境，正式演示前请务必在目标设备上全屏实测核验。
+- **内置默认全部采用免费可商用开源字体（不打包任何字体文件）**：本仓库所有内置默认字体组合均已切换为遵循 **SIL Open Font License 1.1（OFL-1.1）的免费可商用开源字体**（包括 `Source Serif 4`、`Source Sans 3`、`Inter`、`Libre Baskerville`、`PT Serif`、`PT Sans`、思源宋体 `Noto Serif CJK SC` / `Source Han Serif SC`、思源黑体 `Noto Sans CJK SC` / `Source Han Sans SC`）。**本仓库不打包、不分发、亦不转授权任何字体二进制文件**，仅在生成的文档中写入字体名称引用。
+- **字体商用与系统回退字体责任完全由使用者自负（重要）**：实际渲染、换行、PDF 导出及图片栅格化效果取决于使用者本机安装的字体环境。若因本机未安装上述免费开源字体而触发操作系统自动回退至预装字体，或使用者自行通过 `custom_fonts` 指定了第三方/商业字体，**一切个人或商业使用（包括字体嵌入、PDF 导出、图片发布及商业交付）所涉及的字体版权审查、授权采购及侵权纠纷均由使用者 100% 自行承担，本项目作者与维护者概不负责、不承担任何法律或经济责任。**
+- **第三方开源组件**：运行所需的第三方开源组件及改编方法论分别遵循 [LICENSE](./LICENSE) 中载明的各自开源协议。
 - **条款可分割性**：若本声明中的任何条款被有管辖权的法院或仲裁机构认定为无效、违法或不可执行，该条款应在适用法律允许的最大范围内继续有效执行，且不影响本声明其余条款的完全法律效力。
 - **条款更新**：项目维护者有权随版本迭代更新本声明；您继续使用更新后的版本即视为认可并接受修订后的条款。

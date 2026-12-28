@@ -31,87 +31,122 @@ from pptx.oxml.ns import qn
 from grid_engine import EMU_PER_INCH, EditorialGrid
 
 
-# System font search paths (macOS + Linux common locations)
-FONT_CANDIDATES: Dict[Tuple[str, bool], List[str]] = {
-    ("georgia", False): [
-        "/System/Library/Fonts/Supplemental/Georgia.ttf",
-        "/Library/Fonts/Georgia.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
-    ],
-    ("georgia", True): [
-        "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
-        "/Library/Fonts/Georgia Bold.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
-    ],
-    ("baskerville", False): [
-        "/System/Library/Fonts/Supplemental/Baskerville.ttc",
-        "/System/Library/Fonts/Supplemental/Georgia.ttf",
-    ],
-    ("baskerville", True): [
-        "/System/Library/Fonts/Supplemental/Baskerville.ttc",
-        "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
-    ],
-    ("helvetica neue", False): [
-        "/System/Library/Fonts/HelveticaNeue.ttc",
-        "/System/Library/Fonts/Helvetica.ttc",
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ],
-    ("helvetica neue", True): [
-        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-        "/System/Library/Fonts/HelveticaNeue.ttc",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    ],
-    ("arial", False): [
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "/System/Library/Fonts/Helvetica.ttc",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ],
-    ("arial", True): [
-        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    ],
-    ("songti sc", False): [
-        "/System/Library/Fonts/Supplemental/Songti.ttc",
-        "/System/Library/Fonts/Hiragino Sans GB.ttc",
-        "/System/Library/Fonts/STHeiti Medium.ttc",
-    ],
-    ("songti sc", True): [
-        "/System/Library/Fonts/Supplemental/Songti.ttc",
-        "/System/Library/Fonts/STHeiti Medium.ttc",
-    ],
-    ("hiragino sans gb", False): [
-        "/System/Library/Fonts/Hiragino Sans GB.ttc",
-        "/System/Library/Fonts/STHeiti Light.ttc",
-        "/Library/Fonts/Arial Unicode.ttf",
-    ],
-    ("hiragino sans gb", True): [
-        "/System/Library/Fonts/STHeiti Medium.ttc",
-        "/System/Library/Fonts/Hiragino Sans GB.ttc",
-    ],
-    ("pingfang sc", False): [
-        "/System/Library/Fonts/Hiragino Sans GB.ttc",
-        "/System/Library/Fonts/STHeiti Light.ttc",
-        "/Library/Fonts/Arial Unicode.ttf",
-    ],
-    ("pingfang sc", True): [
-        "/System/Library/Fonts/STHeiti Medium.ttc",
-        "/System/Library/Fonts/Hiragino Sans GB.ttc",
-    ],
+def _mpl_dejavu(name: str) -> str:
+    try:
+        import matplotlib
+        return str(Path(matplotlib.get_data_path()) / "fonts/ttf" / name)
+    except Exception:
+        return ""
+
+
+# Open-source SIL OFL 1.1 / DejaVu font paths prioritized first (with OS CJK fallback only if Noto/Source Han is not installed)
+_SERIF_REG = [
+    (str(Path.home() / "Library/Fonts/SourceSerif4-Regular.ttf"), 0),
+    ("/Library/Fonts/SourceSerif4-Regular.ttf", 0),
+    ("/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf", 0),
+    ("/System/Library/Fonts/Supplemental/PTSerif.ttc", 0),
+    (_mpl_dejavu("DejaVuSerif.ttf"), 0),
+    ("/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf", 0),
+]
+_SERIF_BOLD = [
+    (str(Path.home() / "Library/Fonts/SourceSerif4-Bold.ttf"), 0),
+    ("/Library/Fonts/SourceSerif4-Bold.ttf", 0),
+    ("/usr/share/fonts/truetype/noto/NotoSerif-Bold.ttf", 0),
+    ("/System/Library/Fonts/Supplemental/PTSerif.ttc", 3),
+    (_mpl_dejavu("DejaVuSerif-Bold.ttf"), 0),
+    ("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", 0),
+]
+_SANS_REG = [
+    (str(Path.home() / "Library/Fonts/SourceSans3-Regular.ttf"), 0),
+    ("/Library/Fonts/SourceSans3-Regular.ttf", 0),
+    (str(Path.home() / "Library/Fonts/Inter-Regular.ttf"), 0),
+    ("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf", 0),
+    ("/System/Library/Fonts/Supplemental/PTSans.ttc", 0),
+    (_mpl_dejavu("DejaVuSans.ttf"), 0),
+    ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 0),
+]
+_SANS_BOLD = [
+    (str(Path.home() / "Library/Fonts/SourceSans3-Bold.ttf"), 0),
+    ("/Library/Fonts/SourceSans3-Bold.ttf", 0),
+    (str(Path.home() / "Library/Fonts/Inter-Bold.ttf"), 0),
+    ("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf", 0),
+    ("/System/Library/Fonts/Supplemental/PTSans.ttc", 7),
+    (_mpl_dejavu("DejaVuSans-Bold.ttf"), 0),
+    ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 0),
+]
+_CJK_SERIF_REG = [
+    (str(Path.home() / "Library/Fonts/NotoSerifCJKsc-Regular.otf"), 0),
+    (str(Path.home() / "Library/Fonts/SourceHanSerifSC-Regular.otf"), 0),
+    ("/Library/Fonts/NotoSerifCJKsc-Regular.otf", 0),
+    ("/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc", 2),
+    ("/System/Library/Fonts/Supplemental/Songti.ttc", 0),
+    ("/System/Library/Fonts/Hiragino Sans GB.ttc", 0),
+    ("/System/Library/Fonts/STHeiti Medium.ttc", 0),
+]
+_CJK_SERIF_BOLD = [
+    (str(Path.home() / "Library/Fonts/NotoSerifCJKsc-Bold.otf"), 0),
+    (str(Path.home() / "Library/Fonts/SourceHanSerifSC-Bold.otf"), 0),
+    ("/Library/Fonts/NotoSerifCJKsc-Bold.otf", 0),
+    ("/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc", 2),
+    ("/System/Library/Fonts/Supplemental/Songti.ttc", 0),
+    ("/System/Library/Fonts/STHeiti Medium.ttc", 0),
+]
+_CJK_SANS_REG = [
+    (str(Path.home() / "Library/Fonts/NotoSansCJKsc-Regular.otf"), 0),
+    (str(Path.home() / "Library/Fonts/SourceHanSansSC-Regular.otf"), 0),
+    ("/Library/Fonts/NotoSansCJKsc-Regular.otf", 0),
+    ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 2),
+    ("/System/Library/Fonts/Hiragino Sans GB.ttc", 0),
+    ("/System/Library/Fonts/STHeiti Light.ttc", 0),
+]
+_CJK_SANS_BOLD = [
+    (str(Path.home() / "Library/Fonts/NotoSansCJKsc-Bold.otf"), 0),
+    (str(Path.home() / "Library/Fonts/SourceHanSansSC-Bold.otf"), 0),
+    ("/Library/Fonts/NotoSansCJKsc-Bold.otf", 0),
+    ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", 2),
+    ("/System/Library/Fonts/STHeiti Medium.ttc", 0),
+    ("/System/Library/Fonts/Hiragino Sans GB.ttc", 0),
+]
+
+FONT_CANDIDATES: Dict[Tuple[str, bool], List[Tuple[str, int]]] = {
+    ("source serif 4", False): _SERIF_REG,
+    ("source serif 4", True): _SERIF_BOLD,
+    ("libre baskerville", False): _SERIF_REG,
+    ("libre baskerville", True): _SERIF_BOLD,
+    ("pt serif", False): _SERIF_REG,
+    ("pt serif", True): _SERIF_BOLD,
+    ("dejavu serif", False): _SERIF_REG,
+    ("dejavu serif", True): _SERIF_BOLD,
+    ("source sans 3", False): _SANS_REG,
+    ("source sans 3", True): _SANS_BOLD,
+    ("inter", False): _SANS_REG,
+    ("inter", True): _SANS_BOLD,
+    ("pt sans", False): _SANS_REG,
+    ("pt sans", True): _SANS_BOLD,
+    ("dejavu sans", False): _SANS_REG,
+    ("dejavu sans", True): _SANS_BOLD,
+    ("noto serif cjk sc", False): _CJK_SERIF_REG,
+    ("noto serif cjk sc", True): _CJK_SERIF_BOLD,
+    ("source han serif sc", False): _CJK_SERIF_REG,
+    ("source han serif sc", True): _CJK_SERIF_BOLD,
+    ("noto sans cjk sc", False): _CJK_SANS_REG,
+    ("noto sans cjk sc", True): _CJK_SANS_BOLD,
+    ("source han sans sc", False): _CJK_SANS_REG,
+    ("source han sans sc", True): _CJK_SANS_BOLD,
 }
 
-_FONT_CACHE: Dict[Tuple[str, bool, int], ImageFont.FreeTypeFont] = {}
+_FONT_CACHE: Dict[Tuple[str, bool, int], ImageFont.ImageFont] = {}
 
 
 def _load_font(family: str, bold: bool, px_size: int) -> ImageFont.ImageFont:
     key = (family.lower().strip(), bold, max(8, px_size))
     if key in _FONT_CACHE:
         return _FONT_CACHE[key]
-    paths = FONT_CANDIDATES.get((key[0], bold)) or FONT_CANDIDATES.get(("helvetica neue", bold), [])
-    for p in paths:
-        if Path(p).exists():
+    paths = FONT_CANDIDATES.get((key[0], bold)) or (_SERIF_BOLD if ("serif" in key[0] and bold) else (_SERIF_REG if "serif" in key[0] else (_SANS_BOLD if bold else _SANS_REG)))
+    for p, face_idx in paths:
+        if p and Path(p).exists():
             try:
-                f = ImageFont.truetype(p, key[2])
+                f = ImageFont.truetype(p, key[2], index=face_idx)
                 _FONT_CACHE[key] = f
                 return f
             except Exception:
@@ -250,14 +285,14 @@ def _render_text_frame(
 
         tokens: List[Tuple[str, ImageFont.ImageFont, Tuple[int, int, int]]] = []
         max_pt = 12.0
-        first_fam = "Helvetica Neue"
+        first_fam = "Source Sans 3"
         for r in p.runs:
             if not r.text:
                 continue
             pt = r.font.size.pt if r.font.size is not None else 13.0
             max_pt = max(max_pt, pt)
             px = max(8, int(round(pt * dpi / 72.0)))
-            fam = r.font.name or "Helvetica Neue"
+            fam = r.font.name or "Source Sans 3"
             first_fam = fam
             fnt = _load_font(fam, bool(r.font.bold), px)
             col = _extract_run_color(r)

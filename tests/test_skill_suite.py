@@ -243,6 +243,26 @@ class TestHumanizerAndTextFormat(unittest.TestCase):
 
 
 class TestPalettesAndEndToEndDecks(unittest.TestCase):
+    def test_all_builtin_font_pairings_are_free_open_source_ofl(self) -> None:
+        banned_proprietary = {
+            "Georgia",
+            "Helvetica Neue",
+            "Helvetica",
+            "Baskerville",
+            "Avenir Next",
+            "Arial",
+            "Calibri",
+            "Songti SC",
+            "Hiragino Sans GB",
+            "PingFang SC",
+            "Microsoft YaHei",
+            "SimSun",
+        }
+        for name, fp in design_tokens.FONT_PAIRINGS.items():
+            self.assertIn("OFL", fp.license)
+            self.assertNotIn(fp.display, banned_proprietary, f"{name} uses proprietary display font {fp.display}")
+            self.assertNotIn(fp.body, banned_proprietary, f"{name} uses proprietary body font {fp.body}")
+
     def test_all_17_palettes_pass_wcag_legibility(self) -> None:
         self.assertGreaterEqual(len(design_tokens.PALETTES), 17)
         for name, pal in design_tokens.PALETTES.items():

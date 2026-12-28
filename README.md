@@ -3,7 +3,7 @@
 **Swiss 12×8 Editorial Grid, Publication-Grade Chart Engine, Academic Humanizer & 5-Gate Strict PPTX Skill (EN / ZH)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.14.0-B83A2D.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-2.15.0-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **中文完整说明**: [README_ZH.md](./README_ZH.md) ｜ **English Skill Entry**: [SKILL.md](./SKILL.md) ｜ **中文执行指南**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **Open-Source Disclaimer**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -138,7 +138,7 @@ academic-editorial-ppt/
 │   ├── render_grid_blueprints.py          # 16:9 architectural blueprint diagram generator
 │   └── validate_skill.py                  # Static hygiene, link & hardcoded-path validator
 └── tests/
-    └── test_skill_suite.py                # 22 end-to-end automated unit & adversarial tests
+    └── test_skill_suite.py                # 23 end-to-end automated unit & adversarial tests
 ```
 
 ---
@@ -152,6 +152,7 @@ academic-editorial-ppt/
 3. **Mandatory Human Verification of Data & Citations**: Automated checks cannot verify external factual truth. Users must manually verify every number, p-value, regression result, reference, and `[AUTHOR INPUT NEEDED]` marker against primary datasets and published sources prior to submission or presentation.
 4. **No Third-Party Affiliation or Endorsement**: Any descriptive references to general typographic traditions, academic formatting conventions, chart types, presentation platforms, operating systems, AI models, or agent tools are strictly educational and explanatory. All third-party trademarks belong to their respective owners; this project has **no affiliation with, sponsorship from, or endorsement by** any third party.
 5. **Local Execution & Data Privacy**: Bundled Python scripts execute strictly locally with zero telemetry. When invoking this repository via an external cloud AI model or agent service, users bear sole responsibility for sanitizing NDA-protected client files, unpublished manuscripts, or personal data prior to transmission.
+6. **Free Open-Source Default Fonts & Commercial Font Licensing**: Built-in pairings default strictly to **free, commercially permitted SIL OFL 1.1 open-source fonts** (zero bundled font binaries). If a user's OS falls back to pre-installed fonts or the user specifies custom/third-party fonts, **commercial font licensing and copyright compliance are 100% the user's sole responsibility—authors assume zero liability**.
 
 ---
 

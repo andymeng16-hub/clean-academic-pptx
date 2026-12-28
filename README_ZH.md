@@ -3,7 +3,7 @@
 **Swiss 12×8 二维编辑网格 · 23 版式 + 23 出版级图表 · 六层学术去 AI 化 · 五道硬约束闸门（中英双语）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.14.0-B83A2D.svg)](./SKILL_ZH.md)
+[![Version](https://img.shields.io/badge/Version-2.15.0-B83A2D.svg)](./SKILL_ZH.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **English README**: [README.md](./README.md) ｜ **中文执行手册**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **English Entry**: [SKILL.md](./SKILL.md) ｜ **开源免责完整声明**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -89,7 +89,7 @@ python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
 # 重新渲染全部 9 张 16:9 幻灯片网格与几何排版指南图
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
-# 静态完整性校验与 22 项端到端自动化测试
+# 静态完整性校验与 23 项端到端自动化测试
 python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ```
 
@@ -114,7 +114,7 @@ academic-editorial-ppt/
 │   └── humanizer_slide_before_after.md    # 学术幻灯片去 AI 腔前后改写对照参考
 ├── scripts/                               # 13 个本地 Python 构建、制图、审计与预览脚本
 └── tests/
-    └── test_skill_suite.py                # 22 项端到端与对抗性反 AI Slop 自动化测试
+    └── test_skill_suite.py                # 23 项端到端与对抗性反 AI Slop 自动化测试
 ```
 
 ---
@@ -128,6 +128,7 @@ academic-editorial-ppt/
 3. **数据与引用强制人工核实义务**：自动化审核系统无法验证外部经验事实真伪。使用者在提交或演示前，必须对照原始数据集、分析日志与正式发表文献，手动核对每个数字、p 值、回归结果、参考文献及 `[AUTHOR INPUT NEEDED]` 占位标记。
 4. **无第三方关联或认可声明**：文档中对通用设计流派、排版规范、图表形式、演示平台、操作系统、人工智能模型或智能体工具的任何描述性提及均仅用于教学说明与兼容性表述。一切第三方商标均归其各自合法权利人所有，**本项目与任何第三方机构、出版商、厂商或平台均无隶属、赞助、授权或认可关系**。
 5. **本地执行与数据隐私安全**：捆绑的 Python 脚本严格在本地执行，不收集任何遥测数据。当通过外部云端大模型或第三方平台调用本工具时，使用者须自行承担在传输前对受保密协议（NDA）保护的客户文件、未发表手稿或个人隐私数据进行脱敏处理的全部责任。
+6. **免费开源默认字体与商用字体版权自负**：内置字体组合均默认采用 **SIL OFL 1.1 免费可商用开源字体**（且本仓库不打包任何字体二进制文件）。若本机触发操作系统回退字体或使用者自行指定商业/第三方字体，**一切商业使用所涉字体版权与授权责任均由使用者 100% 自负，项目作者概不负责**。
 
 ---
 
