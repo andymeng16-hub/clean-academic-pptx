@@ -6,7 +6,23 @@
 [![Version](https://img.shields.io/badge/Version-2.15.0-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%20Swiss%202D-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
-> **中文完整说明**: [README_ZH.md](./README_ZH.md) ｜ **English Skill Entry**: [SKILL.md](./SKILL.md) ｜ **中文执行指南**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **Open-Source Disclaimer**: [DISCLAIMER.md](./DISCLAIMER.md)
+> **中文完整说明**: [README_ZH.md](./README_ZH.md) ｜ **English Skill Entry**: [SKILL.md](./SKILL.md) ｜ **中文执行指南**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **Full Legal Disclaimer**: [DISCLAIMER.md](./DISCLAIMER.md)
+
+---
+
+## Open-Source Legal Disclaimer & Acceptance Notice
+
+> [!IMPORTANT]
+> **ACCEPTANCE BY USE**: **By downloading, cloning, installing, running, or using any part of this repository or its outputs, you acknowledge that you have read and unconditionally agreed to the [MIT License](./LICENSE) and the full bilingual legal & academic compliance terms in [DISCLAIMER.md](./DISCLAIMER.md). If you do not agree to any term, immediately cease use and delete all local copies.**
+
+1. **Provided "AS IS" (MIT License)**: To the maximum extent permitted by applicable law, all code, blueprints, schemas, and documentation are released under the [MIT License](./LICENSE) **without warranty of any kind** (express, implied, or statutory). Authors and maintainers assume no liability for presentation outcomes, rejected manuscripts, failed defenses, declined grants, cross-platform font/rendering discrepancies across different operating systems or presentation software, or commercial disputes (subject to mandatory statutory non-excludable liability carve-outs).
+2. **Strictly a Technical Layout & Editorial Aid**: This repository provides deterministic grid-layout and surface prose-checking utilities only. Users retain **sole and full responsibility** for empirical validity, statistical accuracy, citations, originality, third-party copyright clearance, and full compliance with institutional, conference, funder, or publisher AI-disclosure policies.
+3. **Mandatory Human Verification of Data & Citations**: Automated checks cannot verify external factual truth. Users must manually verify every number, p-value, regression result, reference, and `[AUTHOR INPUT NEEDED]` marker against primary datasets and published sources prior to submission or presentation.
+4. **No Third-Party Affiliation or Endorsement**: Any descriptive references to general typographic traditions, academic formatting conventions, chart types, presentation platforms, operating systems, AI models, or agent tools are strictly educational and explanatory. All third-party trademarks belong to their respective owners; this project has **no affiliation with, sponsorship from, or endorsement by** any third party.
+5. **Local Execution & Data Privacy**: Bundled Python scripts execute strictly locally with zero telemetry. When invoking this repository via an external cloud AI model or agent service, users bear sole responsibility for sanitizing NDA-protected client files, unpublished manuscripts, or personal data prior to transmission.
+6. **Free Open-Source Default Fonts & Commercial Font Licensing**: Built-in pairings default strictly to **free, commercially permitted SIL OFL 1.1 open-source fonts** (zero bundled font binaries). If a user's OS falls back to pre-installed fonts or the user specifies custom/third-party fonts, **commercial font licensing and copyright compliance are 100% the user's sole responsibility—authors assume zero liability**.
+
+---
 
 `academic-editorial-ppt` is a self-contained, deterministic Python + Agent Skill toolkit for **building from scratch (Mode A)** and **redesigning existing `.pptx` decks (Mode B)** for academic seminars, thesis defenses, job-market talks, grant proposals, project management reviews, and executive strategy briefings.
 
@@ -90,7 +106,7 @@ python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
 # Regenerate all 9 visual 16:9 slide grid & geometric layout blueprint PNGs
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
-# Validate repository integrity and run the full automated test suite (20 tests)
+# Validate repository integrity and run the full automated test suite (23 tests)
 python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ```
 
@@ -140,19 +156,6 @@ academic-editorial-ppt/
 └── tests/
     └── test_skill_suite.py                # 23 end-to-end automated unit & adversarial tests
 ```
-
----
-
-## Open-Source Legal Disclaimer & Acceptance Notice (Summary)
-
-> **Acceptance by Use**: **By downloading, installing, running, or using any part of this repository or its outputs, you agree to the [MIT License](./LICENSE) and the full bilingual terms in [DISCLAIMER.md](./DISCLAIMER.md). If you do not agree, cease use immediately.**
-
-1. **Provided "AS IS" (MIT License)**: To the maximum extent permitted by applicable law, all code, blueprints, schemas, and documentation are released under the [MIT License](./LICENSE) **without warranty of any kind** (express, implied, or statutory). Authors and maintainers assume no liability for presentation outcomes, rejected manuscripts, failed defenses, declined grants, cross-platform font/rendering discrepancies across different operating systems or presentation software, or commercial disputes (subject to mandatory statutory non-excludable liability carve-outs).
-2. **Strictly a Technical Layout & Editorial Aid**: This repository provides deterministic grid-layout and surface prose-checking utilities only. Users retain **sole and full responsibility** for empirical validity, statistical accuracy, citations, originality, third-party copyright clearance, and full compliance with institutional, conference, funder, or publisher AI-disclosure policies.
-3. **Mandatory Human Verification of Data & Citations**: Automated checks cannot verify external factual truth. Users must manually verify every number, p-value, regression result, reference, and `[AUTHOR INPUT NEEDED]` marker against primary datasets and published sources prior to submission or presentation.
-4. **No Third-Party Affiliation or Endorsement**: Any descriptive references to general typographic traditions, academic formatting conventions, chart types, presentation platforms, operating systems, AI models, or agent tools are strictly educational and explanatory. All third-party trademarks belong to their respective owners; this project has **no affiliation with, sponsorship from, or endorsement by** any third party.
-5. **Local Execution & Data Privacy**: Bundled Python scripts execute strictly locally with zero telemetry. When invoking this repository via an external cloud AI model or agent service, users bear sole responsibility for sanitizing NDA-protected client files, unpublished manuscripts, or personal data prior to transmission.
-6. **Free Open-Source Default Fonts & Commercial Font Licensing**: Built-in pairings default strictly to **free, commercially permitted SIL OFL 1.1 open-source fonts** (zero bundled font binaries). If a user's OS falls back to pre-installed fonts or the user specifies custom/third-party fonts, **commercial font licensing and copyright compliance are 100% the user's sole responsibility—authors assume zero liability**.
 
 ---
 
