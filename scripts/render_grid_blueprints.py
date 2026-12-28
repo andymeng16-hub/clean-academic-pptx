@@ -1655,7 +1655,7 @@ def render_all_blueprints(out_dir: Path) -> List[Path]:
         1: ("blueprint_sheet_01_academic_core.png", "16:9 12x8 Grid Blueprints: Sheet 1 Of 4, Academic Core Layouts (01 To 06)"),
         2: ("blueprint_sheet_02_academic_analytical.png", "16:9 12x8 Grid Blueprints: Sheet 2 Of 4, Academic Analytical Layouts (07 To 12)"),
         3: ("blueprint_sheet_03_pm_vectors.png", "16:9 12x8 Grid Blueprints: Sheet 3 Of 4, Project Management Layouts (13 To 17)"),
-        4: ("blueprint_sheet_04_multipanel_consulting.png", "16:9 12x8 Grid Blueprints: Sheet 4 Of 4, Multi-Panel, Research-Report And Compound Data-Viz Layouts (18 To 28)"),
+        4: ("blueprint_sheet_04_multipanel_consulting.png", "16:9 12x8 Grid Blueprints: Sheet 4 Of 4, Multi-Panel And Data-Viz Layouts (18 To 28)"),
     }
     f_hdr = _load_font(True, 46, serif=True)
     f_leg = _load_font(False, 18)
