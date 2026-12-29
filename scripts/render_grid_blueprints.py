@@ -724,6 +724,19 @@ def _build_all_23_specs(g: EditorialGrid) -> List[Dict[str, Any]]:
                 {"rect": g.cell(1, 12, 8, 1), "role": "kpi", "label": "Optional Bottom Strip (Hairline / Outlined / Solid)"},
             ],
         },
+        {
+            "id": "magazine_spread",
+            "sheet": 4,
+            "subtitle_cn": "31 国际杂志跨页版式（超大主数据或引语加右栏实证）",
+            "show_r2_mid": True,
+            "zones": [
+                {"rect": g.cell(1, 12, 1, 1), "role": "title", "label": "Magazine Spread Title (C1 To C12, R1, 28.5 pt)"},
+                {"rect": g.cell(1, 5, 3, 4), "role": "kpi", "label": "Monumental Pull-Stat Or Pull-Quote", "details": ["C1 To C5, R2.5 To R6 (63 To 72 pt)"]},
+                {"rect": g.cell(1, 5, 7, 2), "role": "text", "label": "Comparison Sub-Metrics (R7 To R8)"},
+                {"rect": g.cell(7, 6, 3, 3), "role": "figure", "label": "Right Exhibit Chart (C7 To C12, R2.5 To R5)"},
+                {"rect": g.cell(7, 6, 6, 3), "role": "table", "label": "Booktabs Table Or Bullets (R6 To R8)"},
+            ],
+        },
     ]
 
 

@@ -5116,6 +5116,80 @@ class EditorialDeckBuilder:
                 self._add_hairline(slide, rc_b.left, rc_b.top, rc_b.right, rc_b.top, pt_width=1.0, hex_color=self.vs.palette.primary)
                 self._add_textbox(slide, rc_b, b_txt, font_family=self.vs.fonts.body, font_size=13.5, bold=True, color_hex=self.vs.palette.primary, margin_top_in=0.06)
 
+    def _render_magazine_spread(self, slide, sdata: Dict[str, Any]) -> None:
+        """Pure-Python 12x8 grid fallback for International Magazine Spread (`magazine_spread`)."""
+        self._place_content_title(slide, sdata["title"], col_span=12, max_pt=30.0)
+        rc_left = self.grid.cell(1, 5, 3, 6)
+        rc_right = self.grid.cell(7, 6, 3, 6)
+        vx = (rc_left.right + rc_right.left) / 2.0
+        self._add_hairline(slide, vx, rc_left.top, vx, rc_left.bottom, pt_width=0.75, hex_color=self.vs.palette.hairline)
+
+        l_paras: List[Dict[str, Any]] = []
+        if sdata.get("hero_stat") or sdata.get("kpi_value"):
+            l_paras.append({
+                "text": str(sdata.get("hero_stat") or sdata.get("kpi_value") or ""),
+                "font_family": self.vs.fonts.display,
+                "font_size": 68.0,
+                "bold": True,
+                "color_hex": self.vs.palette.accent,
+                "line_spacing": 0.98,
+                "space_after": 10.0,
+            })
+            if sdata.get("hero_label") or sdata.get("kpi_label"):
+                l_paras.append({
+                    "text": str(sdata.get("hero_label") or sdata.get("kpi_label") or ""),
+                    "font_family": self.vs.fonts.body,
+                    "font_size": 18.0,
+                    "bold": True,
+                    "color_hex": self.vs.palette.primary,
+                    "line_spacing": 1.25,
+                    "space_after": 8.0,
+                })
+            if sdata.get("hero_caption"):
+                l_paras.append({
+                    "text": str(sdata["hero_caption"]),
+                    "font_family": self.vs.fonts.body,
+                    "font_size": 14.5,
+                    "color_hex": self.vs.palette.ink,
+                    "line_spacing": 1.35,
+                })
+        elif sdata.get("pull_quote"):
+            l_paras.append({
+                "text": str(sdata["pull_quote"]),
+                "font_family": self.vs.fonts.display,
+                "font_size": 24.0,
+                "bold": True,
+                "color_hex": self.vs.palette.primary,
+                "line_spacing": 1.32,
+                "space_after": 12.0,
+            })
+            if sdata.get("quote_attribution"):
+                l_paras.append({
+                    "text": str(sdata["quote_attribution"]),
+                    "font_family": self.vs.fonts.body,
+                    "font_size": 13.5,
+                    "bold": True,
+                    "color_hex": self.vs.palette.accent,
+                })
+        if l_paras:
+            self._add_rich_cell_textbox(slide, rc_left, l_paras, valign=MSO_ANCHOR.TOP)
+
+        if sdata.get("chart_spec") or sdata.get("figure_path"):
+            fig_h = rc_right.height * (0.55 if (sdata.get("table") or sdata.get("bullets")) else 1.0)
+            self._place_visual_into_rect(slide, Rect(rc_right.left, rc_right.top, rc_right.width, fig_h), sdata)
+            rem_top = rc_right.top + fig_h + 0.14
+        else:
+            rem_top = rc_right.top
+        r_bullets = list(sdata.get("bullets") or sdata.get("takeaways") or sdata.get("right_bullets") or [])
+        if r_bullets and rem_top < rc_right.bottom - 0.5:
+            self._add_beamer_bullets(
+                slide,
+                Rect(rc_right.left, rem_top, rc_right.width, rc_right.bottom - rem_top),
+                r_bullets,
+                font_size=15.0,
+                space_after_pt=8.0,
+            )
+
     # =========================================================================
     # BUILD ORCHESTRATOR
     # =========================================================================
@@ -5154,10 +5228,19 @@ class EditorialDeckBuilder:
             "curve_minibar_dashboard": self._render_curve_minibar_dashboard,
             "dark_sidebar_split": self._render_dark_sidebar_split,
             "composed_grid": self._render_composed_grid,
+            "magazine_spread": self._render_magazine_spread,
         }
 
         deck_reveal = bool(self.spec.get("progressive_reveal", False))
         deck_dim = bool(self.spec.get("dim_after_reveal", False))
+        _editorial_logic_types = {
+            "editorial_parallel",
+            "editorial_hub",
+            "editorial_process",
+            "editorial_cycle",
+            "editorial_pyramid",
+            "tonal_chevron_flow",
+        }
 
         for idx, sdata in enumerate(slides_data, start=1):
             layout_name = sdata.get("layout", "thesis_asymmetric_split")
@@ -5165,11 +5248,15 @@ class EditorialDeckBuilder:
                 raise ValueError(
                     f"Slide {idx}: unknown layout archetype {layout_name!r}. Valid: {sorted(dispatch.keys())}"
                 )
-            layout_sig = (
-                f"composed_grid:{sdata.get('composition', 'split_65_35')}:{sdata.get('divider', 'whitespace')}"
-                if layout_name == "composed_grid"
-                else layout_name
-            )
+            cs_obj = sdata.get("chart_spec") if isinstance(sdata.get("chart_spec"), dict) else {}
+            cs_type = str(cs_obj.get("type") or "")
+            if layout_name == "composed_grid":
+                layout_sig = f"composed_grid:{sdata.get('composition', 'split_65_35')}:{sdata.get('divider', 'whitespace')}"
+            elif layout_name == "empirical_figure_dominant" and cs_type in _editorial_logic_types:
+                sub_v = str(cs_obj.get("variant") or cs_obj.get("direction") or "std").lower()
+                layout_sig = f"logic_graphic:{cs_type}:{sub_v}"
+            else:
+                layout_sig = layout_name
             slide = self._new_slide(layout_sig, idx, total, sdata)
             dispatch[layout_name](slide, sdata)
             if bool(sdata.get("progressive_reveal", deck_reveal)):

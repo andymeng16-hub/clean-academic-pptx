@@ -3305,6 +3305,105 @@ def render_tonal_chevron_flow(
     return out_path
 
 
+def render_editorial_logic_fallback(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """
+    Pure-Python 300-DPI Matplotlib fallback for the 5 v6.0.0 Editorial Logic-to-Graphic types
+    (`editorial_parallel`, `editorial_hub`, `editorial_process`, `editorial_cycle`, `editorial_pyramid`)
+    when running without Chromium/Playwright (`--renderer python`).
+    """
+    from matplotlib.patches import Circle, Polygon, Rectangle
+
+    _apply_editorial_rc(vs)
+    kind = str(spec.get("type") or "editorial_parallel")
+    fig = plt.figure(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
+    ax = fig.add_axes([0.02, 0.04, 0.96, 0.92])
+    ax.set_xlim(0, 12)
+    ax.set_ylim(0, 6)
+    ax.axis("off")
+    p = vs.palette
+
+    if kind == "editorial_pyramid":
+        layers = list(spec.get("layers") or spec.get("tiers") or spec.get("steps") or [])[:5]
+        n = max(2, len(layers))
+        is_dn = str(spec.get("direction") or "up").lower() == "down"
+        th = 5.2 / n
+        for i, ly in enumerate(layers):
+            yt = 5.6 - i * th
+            yb = yt - th + 0.12
+            ym = (yt + yb) / 2.0
+            f0, f1 = i / n, (i + 1) / n
+            hw0 = (2.1 - f0 * 1.45) if is_dn else (0.65 + f0 * 1.45)
+            hw1 = (2.1 - f1 * 1.45) if is_dn else (0.65 + f1 * 1.45)
+            is_f = bool(ly.get("focal", i == (n - 1 if is_dn else 0)))
+            fc = p.accent if is_f else _blend_hex(p.primary, p.paper, 0.28 + 0.16 * i)
+            tc = p.paper if (is_f or i >= 2) else p.primary
+            pts = [(2.5 - hw0, yt), (2.5 + hw0, yt), (2.5 + hw1, yb), (2.5 - hw1, yb)]
+            ax.add_patch(Polygon(pts, closed=True, facecolor=fc, edgecolor="none", zorder=2))
+            ax.text(2.5, ym, str(ly.get("label") or ly.get("code") or f"L{i+1}"), ha="center", va="center", fontsize=12.5, fontweight="bold", color=tc, zorder=3)
+            ax.plot([2.5 + (hw0 + hw1) / 2 + 0.1, 5.2], [ym, ym], color=p.accent if is_f else p.primary, lw=1.2)
+            ax.text(5.4, ym + 0.16, str(ly.get("title") or ""), va="center", fontsize=12.5, fontweight="bold", color=p.accent if is_f else p.primary)
+            ax.text(5.4, ym - 0.20, _wrap_diagram_text(str(ly.get("detail") or ly.get("text") or ""), 34), va="center", fontsize=10.5, color=p.ink)
+    elif kind == "editorial_hub":
+        hub = spec.get("hub") if isinstance(spec.get("hub"), dict) else {"title": str(spec.get("hub") or "")}
+        branches = list(spec.get("branches") or spec.get("items") or [])[:6]
+        n = max(1, len(branches))
+        ax.add_patch(Rectangle((0.2, 1.0), 3.1, 4.0, facecolor=p.primary, edgecolor="none", zorder=2))
+        ax.add_patch(Rectangle((0.2, 1.0), 0.1, 4.0, facecolor=p.accent, edgecolor="none", zorder=3))
+        ax.text(0.55, 3.3, _wrap_diagram_text(str(hub.get("title") or ""), 12), fontsize=14, fontweight="bold", color=p.paper, va="center", zorder=4)
+        ax.text(0.55, 2.0, _wrap_diagram_text(str(hub.get("detail") or ""), 16), fontsize=10.5, color=p.paper, va="center", zorder=4)
+        rh = 5.2 / n
+        ax.plot([3.3, 3.9], [3.0, 3.0], color=p.primary, lw=1.5)
+        ax.plot([3.9, 3.9], [5.6 - rh * 0.5, 0.4 + rh * 0.5], color=p.primary, lw=1.3)
+        for i, br in enumerate(branches):
+            ym = 5.6 - (i + 0.5) * rh
+            is_f = bool(br.get("focal", False))
+            ax.plot([3.9, 4.4], [ym, ym], color=p.accent if is_f else p.primary, lw=1.3)
+            ax.text(4.6, ym + 0.15, f"{i+1:02d}  {br.get('title', '')}", va="center", fontsize=12.5, fontweight="bold", color=p.accent if is_f else p.primary)
+            ax.text(4.6, ym - 0.18, _wrap_diagram_text(str(br.get("detail") or ""), 38), va="center", fontsize=10.2, color=p.ink)
+    elif kind == "editorial_cycle":
+        core = spec.get("core") if isinstance(spec.get("core"), dict) else {"title": str(spec.get("core") or "")}
+        nodes = list(spec.get("nodes") or spec.get("steps") or [])[:5]
+        n = max(3, len(nodes))
+        cx, cy, r = 6.0, 3.0, 1.85
+        ax.add_patch(Circle((cx, cy), r, facecolor="none", edgecolor=p.primary, lw=1.8, zorder=2))
+        ax.add_patch(Circle((cx, cy), r * 0.55, facecolor=p.table_tint, edgecolor=p.primary, lw=1.2, zorder=2))
+        ax.text(cx, cy, _wrap_diagram_text(str(core.get("title") or ""), 10), ha="center", va="center", fontsize=12.5, fontweight="bold", color=p.primary, zorder=4)
+        for i, nd in enumerate(nodes):
+            ang = math.radians(-135 + i * (360.0 / n))
+            nx, ny = cx + r * math.cos(ang), cy + r * math.sin(ang)
+            is_f = bool(nd.get("focal", False))
+            ax.add_patch(Circle((nx, ny), 0.30, facecolor=p.accent if is_f else p.primary, edgecolor="none", zorder=4))
+            ax.text(nx, ny, f"{i+1:02d}", ha="center", va="center", fontsize=10.5, fontweight="bold", color=p.paper, zorder=5)
+            side_x = (cx + r + 0.75) if nx >= cx else (cx - r - 0.75)
+            ha = "left" if nx >= cx else "right"
+            ax.text(side_x, ny + 0.16, str(nd.get("title") or ""), ha=ha, va="center", fontsize=12, fontweight="bold", color=p.accent if is_f else p.primary)
+            ax.text(side_x, ny - 0.20, _wrap_diagram_text(str(nd.get("detail") or ""), 18), ha=ha, va="center", fontsize=9.8, color=p.ink)
+    else:  # editorial_parallel & editorial_process
+        items = list(spec.get("items") or spec.get("steps") or spec.get("milestones") or [])[:6]
+        n = max(1, len(items))
+        gap = 0.28
+        cw = (11.6 - gap * (n - 1)) / n
+        for i, it in enumerate(items):
+            x0 = 0.2 + i * (cw + gap)
+            is_f = bool(it.get("focal", False))
+            col = p.accent if is_f else p.primary
+            ax.add_patch(Rectangle((x0, 5.45), cw, 0.08, facecolor=col, edgecolor="none"))
+            ax.text(x0 + 0.1, 4.95, str(it.get("stat") or it.get("code") or f"{i+1:02d}"), fontsize=24, fontweight="bold", color=col, va="top")
+            ax.text(x0 + 0.1, 3.85, _wrap_diagram_text(str(it.get("title") or ""), max(6.0, cw * 4.5)), fontsize=12.5, fontweight="bold", color=p.primary, va="top")
+            ax.text(x0 + 0.1, 2.75, _wrap_diagram_text(str(it.get("detail") or it.get("text") or ""), max(8.0, cw * 5.2)), fontsize=10.5, color=p.ink, va="top", linespacing=1.28)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
 def render_chart_from_spec(
     chart_spec: Dict[str, Any],
     vs: VisualSystem,
@@ -3346,6 +3445,11 @@ def render_chart_from_spec(
         "thin_ring_donut": render_thin_ring_donut,
         "regional_corridor_map": render_regional_corridor_map,
         "tonal_chevron_flow": render_tonal_chevron_flow,
+        "editorial_parallel": render_editorial_logic_fallback,
+        "editorial_hub": render_editorial_logic_fallback,
+        "editorial_process": render_editorial_logic_fallback,
+        "editorial_cycle": render_editorial_logic_fallback,
+        "editorial_pyramid": render_editorial_logic_fallback,
     }
     kind = chart_spec.get("type", "event_study")
     if kind not in dispatch:

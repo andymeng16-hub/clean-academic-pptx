@@ -3,7 +3,7 @@
 **去 AI 味学术与研报 12×8 栅格 PPTX 生成与重排技能（中英双语幻灯片均适用）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-5.4.4-B83A2D.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-6.0.0-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/layout_and_chart_guide.md)
 
 > **智能体统一主入口**：[SKILL.md](./SKILL.md) ｜ **AI 贡献披露**：[AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **完整法律与学术合规免责声明**：[DISCLAIMER.md](./DISCLAIMER.md)
@@ -44,7 +44,7 @@
 | **1. 视觉“AI 味”与模板疲劳** | 圆角卡片、左侧彩色竖条、悬浮阴影（含办公软件主题隐藏阴影）、渐变与发光、胶囊标签、图标或表情泛滥、标题下横线，以及每页机械套用“标题加副标题加三栏卡片加底部总结”。 | 禁止模型手写原始坐标；强制声明式 `deck.json` 字段白名单；构建后自动清空 `ppt/theme/theme*.xml` 阴影；以**四维组合范式（`composed_grid`）**替代机械套模板，并由 `R01`、`R02`、`R05` 闸门拦截。 | **强确定性拦截** |
 | **2. 色彩杂乱与跨页割裂** | 不同页面混用纯白底、米白底与深蓝底；多系列图表塞入黄、粉、青、蓝彩虹色；每栏换一种颜色导致焦点发散、投影可读性差。 | 全套锁定 **4 大精选配色系 / 19 套 WCAG 校验色板**（严格 1 主色同色阶梯加 1 焦点强调色加中性色），由 `R04-COLOR-DRIFT` 与 `R04-HTML-COLOR-DRIFT` 逐元素扫描 CSS、SVG 与 OOXML 颜色。 | **强确定性拦截** |
 | **3. 二维对齐漂移、溢出与 macOS 字体异常** | 跨页标题高低跳动、混排无框与微底列错位、正文截断或掉出单字孤行（如单独的 `。`）、三线表回归星号（`***`）小数点不齐；在 macOS 演示软件中打开 `python-pptx` 文件时，生成的英文粗体退化为宽字距 `STSong` 伪粗体，与手动键入的粗体不一致。 | 全部元素锁定至 16:9 的 `12×8` 栅格（`EditorialGrid`）；同排混排基线锁（`cg-align-pad`）；真实浏览器 DOM 溢出核检（`R03-DOM-OVERFLOW`）加数学溢出与孤词检测；透明占位星号对齐；落盘钩子 `finalize_pptx_mac_fonts()` 同步 `<a:latin>`、`<a:ea>`、`<a:cs>`、`lang`、`<a:endParaRPr>` 与 `theme1.xml`，英文默认采用 macOS 原生预装全四字重的免费开源字体（`PT Serif` 与 `PT Sans`）。 | **强确定性拦截** |
-| **4. 图表不可编辑、模糊与结构失真** | 整页导出为静态图片无法再编辑；图表字号过小投影模糊；强行拉伸低分辨率位图；圆形压扁；炫光插画与简洁版面割裂。 | 默认走 **HTML+SVG 经浏览器渲染转 100% 原生可编辑 `.pptx`**（文字、三线表与线条全部原生可改，复杂矢量图按高倍率嵌入）；内置 33 种出版级矢量与 300 DPI 图表（投影字号 `11.5–14.5 pt`）、`>= 110 DPI` 防拉糊核检（`R03-IMAGE-UPSCALE`）与插画去 AI 味描边重绘（`figure_style: "line_art"`）。 | **强确定性保障** |
+| **4. 图表不可编辑、模糊与结构失真** | 整页导出为静态图片无法再编辑；图表字号过小投影模糊；强行拉伸低分辨率位图；圆形压扁；炫光插画与简洁版面割裂。 | 默认走 **HTML+SVG 经浏览器渲染转 100% 原生可编辑 `.pptx`**（文字、三线表与线条全部原生可改，复杂矢量图按高倍率嵌入）；内置 **38 种出版级矢量图表与编辑级逻辑图**（采用国际杂志级舒适字号体系：页标 `28.5 pt`、正文 `14–15.5 pt`、图内 `13–19 pt`、超大主数据 `63–72 pt`）、`>= 110 DPI` 防拉糊核检（`R03-IMAGE-UPSCALE`）与插画去 AI 味描边重绘（`figure_style: "line_art"`）。 | **强确定性保障** |
 | **5. AI 腔、空话套话与备注泄露** | 充斥空洞商业热词（如“赋能”“抓手”“闭环”“赛道”等）、省略小数前导零（`.04`）、滥用杂乱符号、无统计检验支撑乱写“显著”、结论复读标题、流程图塞满“数据收集→模型训练→输出”，甚至把“单一色板、零阴影、自动编译”等制作备注误放进页面页脚。 | 内置中英双语 6 层去 AI 化审计、洁净标点规则、`R06-METAPHOR`、`R06-ECHO-CHAMBER`（防标题复读）、`R06-GENERIC-NODE`（防空洞节点）、`R06-META-LEAK`（拦截制作备注泄露），并在审批交付时输出《数据与文献人工核对清单》。 | **中强拦截（规则可覆盖常见模式，深层文风仍需模型与人把关）** |
 
 ---
@@ -100,6 +100,24 @@
 
 ---
 
+## 国际杂志字号体系与六大编辑级逻辑图形排版法
+
+为打破传统学术 PPT “字号偏小、通篇套文字框模板”的僵硬感，本技能建立了一套**去圆角、去阴影、去渐变的国际杂志排版与逻辑图形系统**：
+
+- **国际杂志级舒适字号体系**（16:9 画布实测投影字号）：封面主标题 `40.5 pt`（自动平衡双行断句）、内容页标题 `28.5 pt`、正文与条列 `14.0–15.5 pt`、三线表 `13.1–13.9 pt`、超大序数与指标 `34.5–46.5 pt`、跨页主数据 `63–72 pt`，并内置智能防孤字与防悬空开括号折行。
+- **六大逻辑关系 × 项数自适应图形引擎**（全部锁死单一色板、锐利直角几何）：
+
+| 逻辑关系 | 图表 / 版式类型 | 适用项数与变体 | 视觉构造特征 |
+|---|---|---|---|
+| **并列逻辑** | `editorial_parallel` | `2 项`（`versus`）｜ `3–5 项`（`columns`）｜ `4–6 项`（`matrix`） | 两极对立张力分栏配中央强调色棱形支点；或三至五栏超大衬线序数（`01–05`）加极细竖线；或 2×2 / 3×2 十字网格 |
+| **总分 / 分总** | `editorial_hub` | `2–6 分支`（`diverge` 总→分 ｜ `converge` 分→总） | 实心主色建筑方柱配合正交总线与强调色方节点，右接大字号横向分支条带与右对齐关键指标 |
+| **流程演进** | `editorial_process` / `tonal_chevron_flow` | `3–6 阶段` | 开放式水平站点轨道（方形编号节点加段间箭头与下方大字号分栏），或单主色同色阶斜切推进块 |
+| **循环互证** | `editorial_cycle` | `3–5 节点` | 同心双环核心圆盘加顺时针弧线箭头，四节点自动呈左右对称杂志构图，外接正交引线与宽幅大字说明 |
+| **金字塔 / 漏斗** | `editorial_pyramid` | `3–5 层级`（`up` 正金字塔 ｜ `down` 筛选漏斗） | 单主色阶梯平切梯形加实心强调色焦点尖端，右侧以精准水平引线一一对齐说明层 |
+| **国际杂志跨页** | `magazine_spread`（第 31 种版式） | `1 个主结论/主数据` + 右侧实证 | 左栏 44% 放置 `63–72 pt` 超大主数据（或粗强调色竖线引语）加底部对照小指标；右栏 56% 组合图表、三线表与精炼论点 |
+
+---
+
 ## 四大精选配色系与三种底面模式
 
 全套演示稿严格遵守规则 04（单一主色阶梯加唯一焦点强调色加中性色，禁用多色杂盘）。在 `deck.json` 或 `--palette` 参数中，既可直接传入**色系标识**（自动启用该系带星标的默认旗舰色板），也可传入 19 套中的任意具体色板标识（随时运行 `python3 scripts/run_strict_pipeline.py --list-palettes` 查看）：
@@ -125,7 +143,7 @@
 | **02 — 零 AI Slop、零标题横线与零指标堆砌** | 禁止渐变、发光、玻璃拟态、装饰几何图形、胶囊标签、表情与图标泛滥、标题下横线（`R02-TITLE-UNDERLINE`）、三项以上堆砌指标墙（`R02-AI-KPI-STACK`）以及非流程图页面过多杂线（`R02-LINE-CLUTTER`）。 | `validate_deck_spec.py`、`audit_pptx_design.py` |
 | **03 — 二维 12×8 栅格、防拉糊与防溢出** | 锁定横纵栅格、`28–32 pt` 主标题、`R2.5` 起排、`2g = 0.40 in` 分栏通道、侧栏层级（`18 / 12.5 / 15 pt`）、投影舒适字号（`R03-MIN-FONT`）、`>= 110 DPI` 防拉糊（`R03-IMAGE-UPSCALE`）、孤词孤行检测（`R03-ORPHAN-LINE`）及防溢出核检（`R03-TEXT-OVERFLOW`、`R03-DOM-OVERFLOW`）。 | `grid_engine.py`、`audit_pptx_design.py`、`html_to_pptx.py` |
 | **04 — 单色板同色阶梯、自动中英字族与 macOS 真粗体** | 全套锁定单一主色阶梯加唯一强调色加中性色（`R04-HTML-COLOR-DRIFT` 拦截杂色）；每种文字脚本不超过 2 种免费开源字体（SIL OFL 1.1），英文与混排拉丁默认用 macOS 原生预装全四字重的 `PT Serif` 与 `PT Sans`，落盘同步 `theme1.xml` 与多脚本 XML 节点；自动写入无障碍替代文本（`R04-ALT-TEXT`）并支持可选逐条显现节奏。 | `design_tokens.py`、`html_to_pptx.py`、`build_academic_deck.py` |
-| **05 — 四维组合范式、30 种版式与 33 种图表** | 禁用正文副标题（`R05-CONTENT-SUBTITLE`）与连续重复版式（`R05-CONSECUTIVE-DUP`）。通过 **`composed_grid`** 按需组合**空间构图 × 分隔语法 × 面线层级 × 焦点信号**而非机械套模板；默认优先走 HTML+SVG 经浏览器渲染输出 100% 原生可编辑 `.pptx`，同时提供零浏览器纯 Python 兜底。 | `run_strict_pipeline.py`、`deck_to_html.py`、`svg_factory.py`、`html_to_pptx.py`、`build_academic_deck.py` |
+| **05 — 国际杂志跨页、六大逻辑图形与 31 版式 / 38 图表** | 禁用正文副标题（`R05-CONTENT-SUBTITLE`）与连续重复版式（`R05-CONSECUTIVE-DUP`）。以**六大逻辑图形（并列、总分、流程、循环、金字塔、杂志跨页）**加 **`composed_grid`** 四维组合范式替代套模板；默认优先走 HTML+SVG 经浏览器渲染输出 100% 原生可编辑 `.pptx`，同时提供零浏览器纯 Python 兜底。 | `run_strict_pipeline.py`、`deck_to_html.py`、`svg_factory.py`、`html_to_pptx.py`、`build_academic_deck.py` |
 | **06 — 评委思考协议、防备注泄露与学术去 AI 化** | 内置评委追问思考协议（[narrative_and_redesign_guide.md](./references/narrative_and_redesign_guide.md)）、**制作备注防泄露闸门（`R06-META-LEAK`）**、防标题复读（`R06-ECHO-CHAMBER`）、防空洞流程节点（`R06-GENERIC-NODE`）、中英 6 层去 AI 化审计、去商业隐喻（`R06-METAPHOR`）、小数前导零（`0.04`）及洁净标点规则。 | `audit_slide_text.py`、`validate_deck_spec.py`、`run_strict_pipeline.py` |
 
 ---
@@ -196,9 +214,9 @@ clean-academic-pptx/
 │   └── grid_blueprints/                   # 9 张 16:9 栅格定位与几何作图蓝图
 ├── templates/
 │   ├── deck_spec_schema.json              # 严格声明式 deck.json 字段白名单模板
-│   └── grid_blueprint_registry.json       # 30 种版式与 33 种图表的机器可读坐标注册表
+│   └── grid_blueprint_registry.json       # 31 种版式与 38 种图表/逻辑图的机器可读坐标注册表
 ├── references/                            # 4 份无重叠参考指南：
-│   ├── layout_and_chart_guide.md          #   12x8 栅格数学、30 种版式、33 种图表与项目管理矢量
+│   ├── layout_and_chart_guide.md          #   12x8 栅格数学、31 种版式、38 种图表/逻辑图与项目管理矢量
 │   ├── visual_and_rendering_guide.md      #   4 大色系 19 套色板、单色阶梯、开源字体、五级方框与渲染链路
 │   ├── writing_and_humanizer_guide.md     #   中英 6 层学术去 AI 化、洁净标点、条列语体与三线表规范
 │   └── narrative_and_redesign_guide.md    #   评委视角叙事思考协议与存量 PPTX 重排诊断流程
@@ -206,7 +224,7 @@ clean-academic-pptx/
 │   └── humanizer_slide_before_after.md    # 幻灯片去 AI 化改写前后对照示例
 ├── scripts/                               # 17 个确定性构建、渲染、重绘、质检与预览脚本
 └── tests/
-    └── test_skill_suite.py                # 35 项端到端与对抗自动化测试套件
+    └── test_skill_suite.py                # 36 项端到端与对抗自动化测试套件
 ```
 
 ---

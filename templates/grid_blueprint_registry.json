@@ -423,6 +423,15 @@
         "zones": {"cols": "Auto-solved on C1..C12 x R2.5..R8 from `composition` & `divider`", "rows": "R2.5..R8 (R2.5..R7 if bottom_strip present)"},
         "bottom_strip_optional": {"cols": "C1..C12", "rows": "R8", "note": "Hairline, outlined, or solid_primary synthesis strip"}
       }
+    },
+    "magazine_spread": {
+      "category": "international_editorial_magazine",
+      "use_case": "Monocle / Cereal / FT Weekend asymmetric spread: left 44% monumental pull-stat (84-96px / 63-72pt) or oversized 30px pull-quote with 4px Accent vertical bar + bottom comparison sub-metrics; right 56% analytical proof (chart, large Booktabs table, and/or 20.5px bullets)",
+      "slots": {
+        "slide_title": {"cols": "C1..C12", "rows": "R1 (38px / 28.5pt)", "font_pt": 28.5},
+        "left_feature_anchor": {"cols": "C1..C5", "rows": "R2.5..R8 (monumental hero_stat or pull_quote + optional 2-col side_metrics)", "font_pt": "63.0-72.0 / 22.5"},
+        "right_analytical_spread": {"cols": "C7..C12", "rows": "R2.5..R8 (exhibit chart + Booktabs table and/or spacious bullets)", "font_pt": "13.1-15.4"}
+      }
     }
   },
   "charts": {
@@ -656,6 +665,41 @@
       "target_grid_box": "1152x460px in HTML+SVG (or C1..C12 x R2.5..R8)",
       "drafting_method": "4-6 sharp chamfered architectural chevron blocks stepping down a pure Primary monochrome tonal ramp (100% -> 82% -> 66% -> 50% -> 34%) culminating in an Accent-outlined focal milestone box, anchored by a full-width bottom Accent directional summary arrow bar (zero gradients, zero shadows).",
       "required_keys": ["steps"]
+    },
+    "editorial_parallel": {
+      "family": "editorial_logic_graphics",
+      "host_layout": "empirical_figure_dominant",
+      "target_grid_box": "1152x532px in HTML+SVG (or C1..C12 x R2.5..R8)",
+      "drafting_method": "Parallel logic graphic (并列逻辑) adapting to 2-6 items: 'versus' (2-pole tension split with central rotated Accent fulcrum diamond), 'columns' (3-5 magazine columns anchored by 44-62px monumental Serif numerals), or 'matrix' (4-6 item architectural crosshair grid).",
+      "required_keys": ["items"]
+    },
+    "editorial_hub": {
+      "family": "editorial_logic_graphics",
+      "host_layout": "empirical_figure_dominant",
+      "target_grid_box": "1152x532px in HTML+SVG (or C1..C12 x R2.5..R8)",
+      "drafting_method": "Hub-and-spoke diverge (总->分) or converge (分->总) logic graphic for 2-6 branches: Solid Primary architectural monolith with 6px Accent trim radiating orthogonal bus hairlines and square junction nodes to spacious horizontal rows with right-aligned tabular metrics.",
+      "required_keys": ["hub", "branches"]
+    },
+    "editorial_process": {
+      "family": "editorial_logic_graphics",
+      "host_layout": "empirical_figure_dominant or timeline_process",
+      "target_grid_box": "1152x532px in HTML+SVG (or C1..C12 x R2.5..R8)",
+      "drafting_method": "Open magazine horizontal architectural track (流程逻辑) for 3-6 stages: solid square numbered station nodes along a crisp track with inline directional arrowheads, phase kickers above, and generous large-type columns below.",
+      "required_keys": ["steps"]
+    },
+    "editorial_cycle": {
+      "family": "editorial_logic_graphics",
+      "host_layout": "empirical_figure_dominant",
+      "target_grid_box": "1152x532px in HTML+SVG (or C1..C12 x R2.5..R8)",
+      "drafting_method": "Geometric concentric orbital loop (循环逻辑) for 3-5 nodes: central core disk surrounded by clockwise segmented directional arcs and circular station badges, pointing via orthogonal leader hairlines to wide non-overlapping outer editorial callouts.",
+      "required_keys": ["core", "nodes"]
+    },
+    "editorial_pyramid": {
+      "family": "editorial_logic_graphics",
+      "host_layout": "empirical_figure_dominant",
+      "target_grid_box": "1152x532px in HTML+SVG (or C1..C12 x R2.5..R8)",
+      "drafting_method": "Stepped flat architectural trapezoid pyramid ('up') or inverted screening funnel ('down') for 3-5 tiers using a monochrome Primary tonal ramp + Solid Accent focal apex, paired via exact horizontal leader hairlines to aligned right-hand explanations.",
+      "required_keys": ["layers"]
     }
   }
 }

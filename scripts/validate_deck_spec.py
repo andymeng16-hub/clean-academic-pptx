@@ -70,6 +70,7 @@ VALID_LAYOUTS: Set[str] = {
     "curve_minibar_dashboard",
     "dark_sidebar_split",
     "composed_grid",
+    "magazine_spread",
 }
 
 VALID_CHART_TYPES: Set[str] = {
@@ -106,6 +107,11 @@ VALID_CHART_TYPES: Set[str] = {
     "thin_ring_donut",
     "regional_corridor_map",
     "tonal_chevron_flow",
+    "editorial_parallel",
+    "editorial_hub",
+    "editorial_process",
+    "editorial_cycle",
+    "editorial_pyramid",
 }
 
 ALLOWED_TOP_KEYS: Set[str] = {
@@ -152,6 +158,11 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "takeaways",
     "kpi_value",
     "kpi_label",
+    "hero_stat",
+    "hero_label",
+    "hero_caption",
+    "pull_quote",
+    "quote_attribution",
     "side_metrics",
     "side_blocks",
     "figure_path",
@@ -284,6 +295,7 @@ LAYOUT_REQUIRED_ANY: Dict[str, List[Tuple[str, ...]]] = {
     "swimlane_strategy_matrix": [("title",), ("swimlanes",)],
     "dark_sidebar_split": [("title",), ("chart_spec", "figure_path", "table", "bullets")],
     "composed_grid": [("title",), ("zones",)],
+    "magazine_spread": [("title",), ("hero_stat", "kpi_value", "pull_quote")],
 }
 
 KICKER_SLASH_RE = re.compile(r"^(\d{1,2})\s*/\s*(.+)$")
@@ -583,11 +595,23 @@ def validate_deck_spec(
             )
             continue
 
-        layout_sig = (
-            f"composed_grid:{slide.get('composition', 'split_65_35')}:{slide.get('divider', 'whitespace')}"
-            if layout == "composed_grid"
-            else layout
-        )
+        _editorial_logic_types = {
+            "editorial_parallel",
+            "editorial_hub",
+            "editorial_process",
+            "editorial_cycle",
+            "editorial_pyramid",
+            "tonal_chevron_flow",
+        }
+        cs_obj = slide.get("chart_spec") if isinstance(slide.get("chart_spec"), dict) else {}
+        cs_type = str(cs_obj.get("type") or "")
+        if layout == "composed_grid":
+            layout_sig = f"composed_grid:{slide.get('composition', 'split_65_35')}:{slide.get('divider', 'whitespace')}"
+        elif layout == "empirical_figure_dominant" and cs_type in _editorial_logic_types:
+            sub_v = str(cs_obj.get("variant") or cs_obj.get("direction") or "std").lower()
+            layout_sig = f"logic_graphic:{cs_type}:{sub_v}"
+        else:
+            layout_sig = layout
         layouts_seen.append(layout_sig)
         # Consecutive duplicate layout pre-check (Rule 05)
         if prev_layout == layout_sig:

@@ -36,6 +36,11 @@ HTML_FLAGSHIP_CHARTS = {
     "regional_corridor_map",
     "tonal_chevron_flow",
     "radar_multi_dim",
+    "editorial_parallel",
+    "editorial_hub",
+    "editorial_process",
+    "editorial_cycle",
+    "editorial_pyramid",
 }
 
 HTML_NATIVE_LAYOUTS = {
@@ -56,6 +61,7 @@ HTML_NATIVE_LAYOUTS = {
     "table_chart_diagnosis",
     "curve_minibar_dashboard",
     "composed_grid",
+    "magazine_spread",
 }
 
 
@@ -226,66 +232,79 @@ def _build_css(vs: VisualSystem) -> str:
     margin: 24px auto;
   }}
   .slide-title {{
-    position: absolute; left: 64px; right: 64px; top: 42px; height: 52px;
+    position: absolute; left: 64px; right: 64px; top: 36px; height: 58px;
     display: flex; align-items: center;
     font-family: var(--font-display);
-    font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -0.3px;
+    font-size: 38px; font-weight: 700; line-height: 1.14; letter-spacing: -0.4px;
     color: var(--primary);
   }}
   .slide-footer {{
     position: absolute; left: 64px; right: 64px; top: 676px; height: 24px;
     display: flex; align-items: center; justify-content: space-between;
   }}
-  .slide-source {{ font-size: 13px; line-height: 1.2; color: var(--muted); max-width: 1030px; }}
+  .slide-source {{ font-size: 14.5px; line-height: 1.22; color: var(--muted); max-width: 1030px; }}
   .slide-source strong {{ font-weight: 700; color: var(--ink); }}
-  .slide-folio {{ font-size: 13.5px; font-weight: 600; letter-spacing: 1.2px; color: var(--muted); text-align: right; }}
+  .slide-folio {{ font-size: 15px; font-weight: 600; letter-spacing: 1.2px; color: var(--muted); text-align: right; }}
 
-  /* Native-synced Beamer Bullets */
-  ul.beamer-list {{ list-style: none; display: flex; flex-direction: column; gap: 13px; }}
-  ul.beamer-list.compact {{ gap: 9px; }}
-  ul.beamer-list li {{ position: relative; padding-left: 17px; font-size: 16px; line-height: 1.5; color: var(--ink); }}
-  ul.beamer-list.compact li {{ font-size: 15px; line-height: 1.44; }}
+  /* Native-synced Beamer Bullets — International Editorial Magazine Scale (14-15.5 pt real PPTX!) */
+  ul.beamer-list {{ list-style: none; display: flex; flex-direction: column; gap: 16px; }}
+  ul.beamer-list.compact {{ gap: 11px; }}
+  ul.beamer-list li {{ position: relative; padding-left: 20px; font-size: 20.5px; line-height: 1.50; color: var(--ink); }}
+  ul.beamer-list.compact li {{ font-size: 18.5px; line-height: 1.44; }}
   ul.beamer-list li strong {{ color: var(--primary); font-weight: 700; }}
   ul.beamer-list li[data-bullet]::before {{
     content: attr(data-bullet); position: absolute; left: 0; top: 0; color: var(--accent); font-weight: 700;
   }}
+  /* Scoped tighter scale inside dense multi-panel/dashboard tiles to guarantee 0 overflows */
+  .mp-grid22 ul.beamer-list.compact li,
+  .smg-top ul.beamer-list.compact li,
+  .smg-grid ul.beamer-list.compact li,
+  .reg-notes ul.beamer-list.compact li {{ font-size: 15.5px; line-height: 1.40; }}
+  .mp-grid22 ul.beamer-list.compact,
+  .smg-top ul.beamer-list.compact,
+  .reg-notes ul.beamer-list.compact {{ gap: 8px; }}
 
-  /* Booktabs Table */
-  table.booktabs-tbl {{ width: 100%; border-collapse: collapse; font-size: 15px; }}
-  table.booktabs-tbl.compact {{ font-size: 14.5px; }}
+  /* Booktabs Table — Magazine Legibility (13.1-13.9 pt real PPTX!) */
+  table.booktabs-tbl {{ width: 100%; border-collapse: collapse; font-size: 18.5px; }}
+  table.booktabs-tbl.compact {{ font-size: 17.5px; }}
+  .tcd-table table.booktabs-tbl.compact,
+  .mp-grid22 table.booktabs-tbl.compact {{ font-size: 14.5px; }}
   table.booktabs-tbl th {{
-    border-top: 2px solid var(--primary); border-bottom: 1px solid var(--primary);
-    padding: 8px 14px; font-weight: 700; color: var(--primary);
+    border-top: 2.2px solid var(--primary); border-bottom: 1.2px solid var(--primary);
+    padding: 10px 14px; font-weight: 700; color: var(--primary);
   }}
   table.booktabs-tbl td {{
-    border-bottom: 1px solid var(--rule-soft); padding: 7.5px 14px; color: var(--ink);
+    border-bottom: 1px solid var(--rule-soft); padding: 9.5px 14px; color: var(--ink);
   }}
-  table.booktabs-tbl tbody tr:first-child td {{ border-top: 1px solid var(--primary); }}
-  table.booktabs-tbl tr:last-child td {{ border-bottom: 2px solid var(--primary); }}
+  .tcd-table table.booktabs-tbl th, .tcd-table table.booktabs-tbl td {{ padding: 6.5px 12px; }}
+  table.booktabs-tbl tbody tr:first-child td {{ border-top: 1.2px solid var(--primary); }}
+  table.booktabs-tbl tr:last-child td {{ border-bottom: 2.2px solid var(--primary); }}
 
-  /* Cover Editorial */
-  .cov-left {{ position: absolute; left: 64px; top: 68px; width: 656px; height: 580px; }}
-  .cov-left.wide {{ width: 920px; }}
-  .cov-kicker {{ font-size: 13px; font-weight: 700; letter-spacing: 2.6px; color: var(--accent); margin-bottom: 28px; }}
-  .cov-h1 {{ font-family: var(--font-cover); font-size: 46px; font-weight: 700; line-height: 1.24; color: var(--primary); margin-bottom: 24px; }}
-  .cov-rule {{ width: 56px; height: 2px; background: var(--accent); margin-bottom: 24px; }}
-  .cov-sub {{ font-size: 18px; line-height: 1.6; color: var(--muted); max-width: 610px; }}
+  /* Cover Editorial — Monumental Magazine Masthead Scale */
+  .cov-left {{ position: absolute; left: 64px; top: 64px; width: 656px; height: 588px; }}
+  .cov-left.wide {{ width: 960px; }}
+  .cov-kicker {{ font-size: 15px; font-weight: 700; letter-spacing: 2.4px; color: var(--accent); margin-bottom: 24px; }}
+  .cov-h1 {{ font-family: var(--font-cover); font-size: 54px; font-weight: 700; line-height: 1.22; color: var(--primary); margin-bottom: 26px; text-wrap: balance; }}
+  .cov-left.wide .cov-h1 {{ max-width: 780px; }}
+  .cov-rule {{ width: 64px; height: 3px; background: var(--accent); margin-bottom: 26px; }}
+  .cov-sub {{ font-size: 21.5px; line-height: 1.56; color: var(--muted); max-width: 630px; }}
+  .cov-left.wide .cov-sub {{ max-width: 820px; }}
   .cov-meta {{
     position: absolute; left: 0; right: 0; bottom: 0;
     border-top: 1px solid var(--hairline); padding-top: 18px;
     display: flex; justify-content: space-between; align-items: flex-end;
   }}
   .cov-meta-col {{ display: flex; flex-direction: column; gap: 4px; }}
-  .cov-meta-k {{ font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); }}
-  .cov-meta-v {{ font-size: 15px; font-weight: 700; color: var(--primary); }}
-  .cov-meta-s {{ font-size: 13.5px; color: var(--muted); }}
+  .cov-meta-k {{ font-size: 13px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); }}
+  .cov-meta-v {{ font-size: 17px; font-weight: 700; color: var(--primary); }}
+  .cov-meta-s {{ font-size: 15px; color: var(--muted); }}
   .cov-art {{
     position: absolute; left: 756px; top: 56px; width: 460px; height: 596px;
     border-left: 1px solid var(--hairline); padding-left: 28px;
     display: flex; flex-direction: column; justify-content: space-between;
   }}
   .cov-plate-hdr {{
-    font-size: 12px; font-weight: 700; letter-spacing: 1.8px; color: var(--muted);
+    font-size: 13px; font-weight: 700; letter-spacing: 1.8px; color: var(--muted);
     display: flex; justify-content: space-between;
     border-bottom: 1px solid var(--hairline); padding-bottom: 8px;
   }}
@@ -293,23 +312,23 @@ def _build_css(vs: VisualSystem) -> str:
   /* Empirical Figure Dominant + Optional Bottom KPI Strip */
   .emp-full {{ position: absolute; left: 64px; top: 112px; width: 1152px; height: 536px; }}
   .emp-full.with-kpis {{ height: 432px; }}
-  .emp-split-fig {{ position: absolute; left: 64px; top: 118px; width: 742px; height: 530px; }}
-  .emp-split-rail {{ position: absolute; left: 844px; top: 118px; width: 372px; height: 530px; display: flex; flex-direction: column; gap: 22px; }}
+  .emp-split-fig {{ position: absolute; left: 64px; top: 116px; width: 742px; height: 532px; }}
+  .emp-split-rail {{ position: absolute; left: 844px; top: 116px; width: 372px; height: 532px; display: flex; flex-direction: column; gap: 22px; }}
   .side-blk {{ padding-bottom: 16px; border-bottom: 1px solid var(--rule-soft); }}
   .side-blk:last-child {{ border-bottom: none; }}
-  .side-blk-h {{ font-size: 19px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }}
-  .side-blk-sub {{ font-size: 12.5px; font-weight: 700; letter-spacing: 0.9px; color: var(--accent); margin-bottom: 8px; }}
-  .side-blk-p {{ font-size: 15.5px; line-height: 1.5; color: var(--ink); }}
+  .side-blk-h {{ font-size: 22px; font-weight: 700; color: var(--primary); margin-bottom: 5px; }}
+  .side-blk-sub {{ font-size: 14.5px; font-weight: 700; letter-spacing: 0.8px; color: var(--accent); margin-bottom: 8px; }}
+  .side-blk-p {{ font-size: 18px; line-height: 1.5; color: var(--ink); }}
 
   .bot-kpi-strip {{
-    position: absolute; left: 64px; right: 64px; top: 560px; height: 98px;
-    border-top: 1px solid var(--hairline); display: flex; justify-content: space-between; padding-top: 16px;
+    position: absolute; left: 64px; right: 64px; top: 558px; height: 100px;
+    border-top: 1.2px solid var(--hairline); display: flex; justify-content: space-between; padding-top: 16px;
   }}
-  .bot-kpi-item {{ width: 356px; display: flex; align-items: flex-start; gap: 16px; }}
-  .bot-kpi-num {{ font-size: 36px; font-weight: 700; line-height: 1.05; color: var(--primary); white-space: nowrap; }}
+  .bot-kpi-item {{ width: 360px; display: flex; align-items: flex-start; gap: 16px; }}
+  .bot-kpi-num {{ font-size: 42px; font-weight: 700; line-height: 1.05; color: var(--primary); white-space: nowrap; }}
   .bot-kpi-num.accent {{ color: var(--accent); }}
-  .bot-kpi-head {{ font-size: 15px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }}
-  .bot-kpi-desc {{ font-size: 13.5px; line-height: 1.38; color: var(--muted); }}
+  .bot-kpi-head {{ font-size: 17px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }}
+  .bot-kpi-desc {{ font-size: 15px; line-height: 1.38; color: var(--muted); }}
 
   /* Multi-Panel 2x2 Institutional Grid */
   .mp-grid22 {{
@@ -373,55 +392,55 @@ def _build_css(vs: VisualSystem) -> str:
   .cmd-ctext {{ font-size: 14.5px; line-height: 1.48; color: var(--ink); }}
 
   /* Two-Column Contrast (Content-Hugging Framed OR Open!) */
-  .tcc-grid {{ position: absolute; left: 64px; top: 122px; width: 1152px; display: grid; grid-template-columns: 540px 560px; gap: 52px; align-items: start; }}
+  .tcc-grid {{ position: absolute; left: 64px; top: 120px; width: 1152px; display: grid; grid-template-columns: 540px 560px; gap: 52px; align-items: start; }}
   .tcc-box {{ border: 1.2px solid var(--primary); background: var(--paper); }}
   .tcc-box.accent {{ border-color: var(--accent); }}
-  .tcc-hdr {{ padding: 11px 18px; background: var(--primary); color: var(--paper); font-size: 16px; font-weight: 700; }}
+  .tcc-hdr {{ padding: 13px 20px; background: var(--primary); color: var(--paper); font-size: 20px; font-weight: 700; }}
   .tcc-hdr.accent {{ background: var(--accent); }}
-  .tcc-open-hdr {{ font-size: 20px; font-weight: 700; color: var(--primary); margin-bottom: 14px; }}
+  .tcc-open-hdr {{ font-size: 24px; font-weight: 700; color: var(--primary); margin-bottom: 16px; }}
   .tcc-open-hdr.accent {{ color: var(--accent); }}
-  .tcc-body {{ padding: 18px 20px 20px 20px; }}
+  .tcc-body {{ padding: 20px 22px 22px 22px; }}
 
-  /* XHS 1 — Flinn / Goldman Sachs Dark Primary Sidebar Split (`dark_sidebar_split`) */
+  /* Dark Primary Sidebar Split (`dark_sidebar_split`) */
   .dsb-left {{
     position: absolute; left: 0; top: 0; width: 396px; height: 720px;
-    background: var(--primary); padding: 52px 38px 46px 46px;
+    background: var(--primary); padding: 48px 36px 42px 44px;
     display: flex; flex-direction: column; justify-content: flex-start;
   }}
-  .dsb-title {{ font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.24; color: var(--paper); margin-bottom: 28px; }}
+  .dsb-title {{ font-family: var(--font-display); font-size: 33px; font-weight: 700; line-height: 1.22; color: var(--paper); margin-bottom: 26px; }}
   .dsb-kpis {{ display: flex; flex-direction: column; }}
-  .dsb-kpi {{ border-top: 1px solid {_blend(p.paper, p.primary, 0.24)}; padding: 18px 0; }}
-  .dsb-kpi-lbl {{ font-size: 13.5px; color: {_blend(p.paper, p.primary, 0.72)}; margin-bottom: 4px; }}
-  .dsb-kpi-val {{ font-family: var(--font-display); font-size: 31px; font-weight: 700; line-height: 1.12; color: var(--paper); margin-bottom: 4px; }}
-  .dsb-kpi-note {{ font-size: 13px; line-height: 1.4; color: {_blend(p.paper, p.primary, 0.68)}; }}
-  .dsb-right {{ position: absolute; left: 436px; top: 44px; width: 780px; height: 616px; display: flex; flex-direction: column; justify-content: space-between; }}
-  .dsb-exhibit {{ width: 780px; height: 432px; }}
+  .dsb-kpi {{ border-top: 1px solid {_blend(p.paper, p.primary, 0.24)}; padding: 16px 0; }}
+  .dsb-kpi-lbl {{ font-size: 15.5px; color: {_blend(p.paper, p.primary, 0.76)}; margin-bottom: 4px; }}
+  .dsb-kpi-val {{ font-family: var(--font-display); font-size: 40px; font-weight: 700; line-height: 1.10; color: var(--paper); margin-bottom: 4px; }}
+  .dsb-kpi-note {{ font-size: 14.5px; line-height: 1.42; color: {_blend(p.paper, p.primary, 0.74)}; }}
+  .dsb-right {{ position: absolute; left: 436px; top: 42px; width: 780px; height: 618px; display: flex; flex-direction: column; justify-content: space-between; }}
+  .dsb-exhibit {{ width: 780px; height: 424px; }}
   .dsb-exhibit.full {{ height: 590px; }}
   .dsb-bot {{
-    border-top: 1px solid var(--hairline); padding-top: 18px;
+    border-top: 1px solid var(--hairline); padding-top: 16px;
     display: grid; grid-template-columns: 290px 1fr; gap: 28px; align-items: start;
   }}
   .dsb-bot.single {{ grid-template-columns: 1fr; }}
-  .dsb-bm-lbl {{ font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }}
-  .dsb-bm-val {{ font-size: 38px; font-weight: 700; line-height: 1.05; color: var(--accent); margin-bottom: 6px; }}
-  .dsb-bm-note {{ font-size: 13px; line-height: 1.4; color: var(--muted); }}
-  .dsb-imp {{ border-left: 1px solid var(--hairline); padding-left: 24px; font-size: 15px; line-height: 1.54; color: var(--ink); }}
+  .dsb-bm-lbl {{ font-size: 15.5px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }}
+  .dsb-bm-val {{ font-size: 44px; font-weight: 700; line-height: 1.04; color: var(--accent); margin-bottom: 6px; }}
+  .dsb-bm-note {{ font-size: 14.5px; line-height: 1.42; color: var(--muted); }}
+  .dsb-imp {{ border-left: 1px solid var(--hairline); padding-left: 24px; font-size: 17px; line-height: 1.54; color: var(--ink); }}
   .dsb-imp strong {{ color: var(--primary); font-weight: 700; }}
   .dsb-footer {{ position: absolute; left: 436px; right: 64px; top: 676px; height: 24px; display: flex; align-items: center; justify-content: space-between; }}
 
-  /* XHS 2 — huashu-design Editorial Monograph Spread (`section_monolith`) */
-  .sec-spread {{ position: absolute; left: 64px; top: 64px; width: 1152px; height: 584px; display: grid; grid-template-columns: 472px 1fr; }}
-  .sec-left {{ border-right: 1px solid var(--hairline); padding: 24px 48px 24px 0; display: flex; flex-direction: column; justify-content: space-between; }}
-  .sec-num {{ font-family: var(--font-cover); font-size: 112px; font-weight: 400; line-height: 1.0; color: var(--accent); margin-bottom: 22px; }}
-  .sec-rule {{ width: 42px; height: 2px; background: var(--primary); margin-bottom: 22px; }}
-  .sec-h1 {{ font-family: var(--font-cover); font-size: 36px; font-weight: 700; line-height: 1.24; color: var(--primary); margin-bottom: 16px; }}
-  .sec-sub {{ font-size: 16px; line-height: 1.58; color: var(--muted); }}
-  .sec-seal {{ width: 32px; height: 32px; background: var(--accent); color: var(--paper); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }}
-  .sec-right {{ padding: 42px 0 24px 56px; display: grid; grid-template-columns: 1fr 196px; gap: 36px; align-content: start; }}
+  /* Editorial Monograph Spread (`section_monolith`) */
+  .sec-spread {{ position: absolute; left: 64px; top: 60px; width: 1152px; height: 590px; display: grid; grid-template-columns: 472px 1fr; }}
+  .sec-left {{ border-right: 1px solid var(--hairline); padding: 20px 46px 20px 0; display: flex; flex-direction: column; justify-content: space-between; }}
+  .sec-num {{ font-family: var(--font-cover); font-size: 124px; font-weight: 400; line-height: 1.0; color: var(--accent); margin-bottom: 20px; }}
+  .sec-rule {{ width: 48px; height: 2.5px; background: var(--primary); margin-bottom: 20px; }}
+  .sec-h1 {{ font-family: var(--font-cover); font-size: 42px; font-weight: 700; line-height: 1.22; color: var(--primary); margin-bottom: 16px; }}
+  .sec-sub {{ font-size: 19px; line-height: 1.56; color: var(--muted); }}
+  .sec-seal {{ width: 36px; height: 36px; background: var(--accent); color: var(--paper); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }}
+  .sec-right {{ padding: 36px 0 20px 52px; display: grid; grid-template-columns: 1fr 208px; gap: 36px; align-content: start; }}
   .sec-right.no-marg {{ grid-template-columns: 1fr; }}
   .sec-marg {{ border-left: 1px solid var(--rule-soft); padding-left: 18px; display: flex; flex-direction: column; gap: 22px; }}
-  .sec-marg-k {{ font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--accent); margin-bottom: 4px; }}
-  .sec-marg-v {{ font-size: 12.5px; line-height: 1.52; color: var(--muted); }}
+  .sec-marg-k {{ font-size: 14px; font-weight: 700; letter-spacing: 0.8px; color: var(--accent); margin-bottom: 4px; }}
+  .sec-marg-v {{ font-size: 14.5px; line-height: 1.52; color: var(--muted); }}
 
   /* XHS 3 — 铁人张进喜 Small Multiples + Solid Key Takeaway Anchor (`small_multiples_grid`) */
   .smg-top {{ position: absolute; left: 64px; top: 110px; width: 1152px; min-height: 102px; display: grid; grid-template-columns: 136px 1fr; gap: 24px; align-items: stretch; }}
@@ -457,19 +476,58 @@ def _build_css(vs: VisualSystem) -> str:
   .ses-sub {{ font-size: 14px; font-weight: 700; letter-spacing: 0.8px; color: var(--accent); margin-bottom: 12px; }}
 
   /* Clean Asymmetric Thesis, Booktabs Table Spread & Conclusion Synthesis */
-  .th-wrap {{ position: absolute; left: 64px; top: 126px; width: 1152px; height: 520px; display: grid; grid-template-columns: 380px 716px; gap: 56px; }}
+  .th-wrap {{ position: absolute; left: 64px; top: 120px; width: 1152px; height: 526px; display: grid; grid-template-columns: 380px 716px; gap: 56px; }}
   .th-left {{ border-right: 1px solid var(--hairline); padding-right: 36px; display: flex; flex-direction: column; justify-content: space-between; }}
-  .th-q {{ font-family: var(--font-display); font-size: 24px; font-weight: 700; line-height: 1.38; color: var(--primary); }}
-  .bts-wrap {{ position: absolute; left: 64px; top: 122px; width: 1152px; display: grid; grid-template-columns: 760px 344px; gap: 48px; align-items: start; }}
+  .th-q {{ font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.36; color: var(--primary); }}
+  .bts-wrap {{ position: absolute; left: 64px; top: 118px; width: 1152px; display: grid; grid-template-columns: 760px 344px; gap: 48px; align-items: start; }}
   .bts-wrap.full {{ grid-template-columns: 1fr; }}
-  .con-wrap {{ position: absolute; left: 64px; top: 126px; width: 1152px; height: 520px; display: grid; grid-template-columns: 730px 366px; gap: 56px; }}
-  .con-item {{ display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--rule-soft); }}
+  .con-wrap {{ position: absolute; left: 64px; top: 118px; width: 1152px; height: 528px; display: grid; grid-template-columns: 730px 366px; gap: 56px; }}
+  .con-item {{ display: grid; grid-template-columns: 56px 1fr; gap: 16px; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--rule-soft); }}
   .con-item:last-child {{ border-bottom: none; }}
-  .con-idx {{ font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--accent); line-height: 1.1; }}
+  .con-idx {{ font-family: var(--font-display); font-size: 38px; font-weight: 700; color: var(--accent); line-height: 1.04; }}
   .con-side {{ border-left: 1px solid var(--hairline); padding-left: 30px; }}
 
+  /* International Magazine Spread (`magazine_spread` — Monocle / Cereal / FT Weekend) */
+  .mag-wrap {{
+    position: absolute; left: 64px; top: 112px; width: 1152px; height: 526px;
+    display: grid; grid-template-columns: 500px 604px; gap: 48px; align-items: stretch;
+  }}
+  .mag-left {{
+    border-right: 1px solid var(--hairline); padding: 4px 42px 6px 0;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }}
+  .mag-hero-val {{
+    font-family: var(--font-cover); font-size: 92px; font-weight: 700; line-height: 0.96;
+    letter-spacing: -2.0px; color: var(--accent); margin-bottom: 16px;
+  }}
+  .mag-hero-rule {{ width: 58px; height: 3px; background: var(--primary); margin-bottom: 16px; }}
+  .mag-hero-lbl {{ font-size: 24px; font-weight: 700; line-height: 1.30; color: var(--primary); margin-bottom: 10px; }}
+  .mag-hero-cap {{ font-size: 18px; line-height: 1.50; color: var(--ink); }}
+  .mag-quote-box {{
+    border-left: 4px solid var(--accent); padding-left: 26px; margin-top: 6px;
+  }}
+  .mag-quote {{
+    font-family: var(--font-cover); font-size: 30px; font-weight: 700; line-height: 1.36;
+    color: var(--primary); margin-bottom: 16px;
+  }}
+  .mag-qattr {{ font-size: 16px; font-weight: 700; letter-spacing: 0.6px; color: var(--accent); }}
+  .mag-submetrics {{
+    border-top: 1px solid var(--hairline); padding-top: 14px;
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;
+  }}
+  .mag-sm-val {{ font-family: var(--font-display); font-size: 32px; font-weight: 700; line-height: 1.04; color: var(--primary); }}
+  .mag-sm-lbl {{ font-size: 15px; font-weight: 700; color: var(--ink); margin-top: 4px; }}
+  .mag-sm-note {{ font-size: 13.5px; line-height: 1.36; color: var(--muted); margin-top: 3px; }}
+  .mag-right {{
+    padding-top: 4px; display: flex; flex-direction: column; justify-content: flex-start; gap: 14px;
+  }}
+  .mag-right table.booktabs-tbl.compact {{ font-size: 16.5px; }}
+  .mag-right table.booktabs-tbl.compact th,
+  .mag-right table.booktabs-tbl.compact td {{ padding: 7px 12px; }}
+  .mag-rhdr {{ font-size: 20.5px; font-weight: 700; color: var(--primary); letter-spacing: 0.3px; }}
+
   /* Compositional Visual Design Paradigm (`composed_grid` — 4 Orthogonal Axes, ZERO Template Cloning!) */
-  .cg-stage {{ position: absolute; left: 64px; top: 116px; width: 1152px; height: 536px; }}
+  .cg-stage {{ position: absolute; left: 64px; top: 114px; width: 1152px; height: 538px; }}
   .cg-stage.with-strip {{ height: 472px; }}
   .cg-stage.div-hairline {{ padding-top: 8px; }}
   .cg-split-65-35 {{ display: grid; grid-template-columns: 726px 386px; gap: 40px; height: 100%; align-items: start; }}
@@ -485,34 +543,34 @@ def _build_css(vs: VisualSystem) -> str:
   .cg-col3-mid {{ border-left: 1px solid var(--hairline); padding-left: 24px; padding-right: 12px; }}
   .cg-col3-last {{ border-left: 1px solid var(--hairline); padding-left: 24px; }}
   .cg-col3-first {{ padding-right: 12px; }}
-  .cg-zone {{ display: flex; flex-direction: column; gap: 12px; }}
-  .cg-zone.cg-align-pad {{ padding-top: 18px; padding-bottom: 18px; }}
-  .cg-zone.s-tinted {{ background: var(--mist); padding: 18px 20px; }}
-  .cg-zone.s-tinted.focal {{ background: {_blend(p.accent, p.paper, 0.11)}; }}
-  .cg-zone.s-outlined {{ background: var(--paper); border: 1.1px solid var(--primary); padding: 18px 20px; }}
+  .cg-zone {{ display: flex; flex-direction: column; gap: 14px; }}
+  .cg-zone.cg-align-pad {{ padding-top: 20px; padding-bottom: 20px; }}
+  .cg-zone.s-tinted {{ background: var(--mist); padding: 20px 22px; }}
+  .cg-zone.s-tinted.focal {{ background: {_blend(p.accent, p.paper, 0.10)}; }}
+  .cg-zone.s-outlined {{ background: var(--paper); border: 1.2px solid var(--primary); padding: 20px 22px; }}
   .cg-zone.s-outlined.focal {{ border-color: var(--accent); }}
-  .cg-zone.s-dashed {{ background: var(--paper); border: 1.3px dashed var(--accent); padding: 18px 20px; }}
-  .cg-zone.s-solid {{ background: var(--primary); color: var(--paper); padding: 18px 20px; }}
-  .cg-zhdr {{ font-size: 14px; font-weight: 700; letter-spacing: 0.7px; color: var(--primary); }}
+  .cg-zone.s-dashed {{ background: var(--paper); border: 1.4px dashed var(--accent); padding: 20px 22px; }}
+  .cg-zone.s-solid {{ background: var(--primary); color: var(--paper); padding: 20px 22px; }}
+  .cg-zhdr {{ font-size: 20px; font-weight: 700; letter-spacing: 0.3px; color: var(--primary); }}
   .cg-zhdr.focal {{ color: var(--accent); }}
-  .cg-zone.s-solid .cg-zhdr {{ color: {_blend(p.paper, p.primary, 0.78)}; }}
-  .cg-zsub {{ font-size: 12.5px; font-weight: 700; letter-spacing: 0.6px; color: var(--accent); margin-top: -6px; }}
-  .cg-ztxt {{ font-size: 15.5px; line-height: 1.54; color: var(--ink); }}
+  .cg-zone.s-solid .cg-zhdr {{ color: {_blend(p.paper, p.primary, 0.84)}; }}
+  .cg-zsub {{ font-size: 15.5px; font-weight: 700; letter-spacing: 0.5px; color: var(--accent); margin-top: -6px; }}
+  .cg-ztxt {{ font-size: 19.5px; line-height: 1.54; color: var(--ink); }}
   .cg-zone.s-solid .cg-ztxt {{ color: var(--paper); }}
-  .cg-mstack {{ display: flex; flex-direction: column; gap: 14px; }}
-  .cg-mitem {{ border-top: 1px solid var(--rule-soft); padding-top: 12px; }}
+  .cg-mstack {{ display: flex; flex-direction: column; gap: 16px; }}
+  .cg-mitem {{ border-top: 1px solid var(--rule-soft); padding-top: 14px; }}
   .cg-mitem:first-child {{ border-top: none; padding-top: 0; }}
   .cg-zone.s-solid .cg-mitem {{ border-top-color: {_blend(p.paper, p.primary, 0.24)}; }}
-  .cg-mval {{ font-family: var(--font-display); font-size: 32px; font-weight: 700; line-height: 1.08; color: var(--accent); }}
+  .cg-mval {{ font-family: var(--font-display); font-size: 46px; font-weight: 700; line-height: 1.04; color: var(--accent); }}
   .cg-zone.s-solid .cg-mval {{ color: var(--paper); }}
-  .cg-mlbl {{ font-size: 14px; font-weight: 700; color: var(--primary); margin-top: 4px; }}
-  .cg-zone.s-solid .cg-mlbl {{ color: {_blend(p.paper, p.primary, 0.76)}; }}
-  .cg-mnote {{ font-size: 13px; line-height: 1.42; color: var(--muted); margin-top: 2px; }}
-  .cg-zone.s-solid .cg-mnote {{ color: {_blend(p.paper, p.primary, 0.66)}; }}
+  .cg-mlbl {{ font-size: 17px; font-weight: 700; color: var(--primary); margin-top: 5px; }}
+  .cg-zone.s-solid .cg-mlbl {{ color: {_blend(p.paper, p.primary, 0.82)}; }}
+  .cg-mnote {{ font-size: 15px; line-height: 1.44; color: var(--muted); margin-top: 3px; }}
+  .cg-zone.s-solid .cg-mnote {{ color: {_blend(p.paper, p.primary, 0.72)}; }}
   .cg-strip-hair {{
     position: absolute; left: 64px; right: 64px; top: 604px; height: 50px;
-    border-top: 1.4px solid var(--primary); display: flex; align-items: center;
-    font-size: 15.5px; font-weight: 600; color: var(--primary);
+    border-top: 1.5px solid var(--primary); display: flex; align-items: center;
+    font-size: 17.5px; font-weight: 600; color: var(--primary);
   }}
   .cg-strip-hair strong {{ color: var(--accent); font-weight: 700; }}
 """
@@ -887,12 +945,64 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
         for ci, b in enumerate(items, start=1):
             lead = str(b.get("lead_in") or "").strip() if isinstance(b, dict) else ""
             txt = str(b.get("text") or "").strip() if isinstance(b, dict) else str(b).strip()
-            h_part = f'<div style="font-size:17px;font-weight:700;color:var(--primary);margin-bottom:4px;">{_esc(lead)}</div>' if lead else ""
-            c_rows.append(f'<div class="con-item"><div class="con-idx">{ci:02d}</div><div>{h_part}<div style="font-size:15.5px;line-height:1.5;color:var(--ink);">{_esc(txt)}</div></div></div>')
+            h_part = f'<div style="font-size:21px;font-weight:700;color:var(--primary);margin-bottom:5px;">{_esc(lead)}</div>' if lead else ""
+            c_rows.append(f'<div class="con-item"><div class="con-idx">{ci:02d}</div><div>{h_part}<div style="font-size:18.8px;line-height:1.5;color:var(--ink);">{_esc(txt)}</div></div></div>')
         r_b = list(sdata.get("right_bullets") or sdata.get("scope_bullets") or [])
         r_hdr = _esc(sdata.get("right_title") or ("研究局限与后续工作" if spec_has_cjk(sdata) else "Limitations And Next Steps"))
         side_h = f'<div class="con-side"><div class="side-blk-h" style="margin-bottom:14px;">{r_hdr}</div>{_render_bullets_html(r_b, vs, extra_cls="compact")}</div>' if r_b else ""
         body_parts.append(f'<div class="con-wrap"><div>{"".join(c_rows)}</div>{side_h}</div>')
+
+    elif layout == "magazine_spread":
+        body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
+        left_top_parts: List[str] = []
+        if sdata.get("hero_stat") or sdata.get("kpi_value"):
+            hv = str(sdata.get("hero_stat") or sdata.get("kpi_value") or "")
+            hl = str(sdata.get("hero_label") or sdata.get("kpi_label") or "")
+            hc = str(sdata.get("hero_caption") or "")
+            hv_fs = "84px" if len(hv) >= 6 else "98px"
+            left_top_parts.append(f'<div class="mag-hero-val" style="font-size:{hv_fs};">{_esc(hv)}</div><div class="mag-hero-rule"></div>')
+            if hl:
+                left_top_parts.append(f'<div class="mag-hero-lbl">{_esc(hl)}</div>')
+            if hc:
+                left_top_parts.append(f'<div class="mag-hero-cap">{_esc(hc)}</div>')
+        elif sdata.get("pull_quote"):
+            pq = str(sdata.get("pull_quote") or "")
+            qa = str(sdata.get("quote_attribution") or "")
+            qa_h = f'<div class="mag-qattr">{_esc(qa)}</div>' if qa else ""
+            left_top_parts.append(f'<div class="mag-quote-box"><div class="mag-quote">{_esc(pq)}</div>{qa_h}</div>')
+
+        sm_list = list(sdata.get("side_metrics") or sdata.get("metrics") or [])[:2]
+        sm_html = ""
+        if sm_list:
+            sm_cells = []
+            for m in sm_list:
+                mn = f'<div class="mag-sm-note">{_esc(m["note"])}</div>' if m.get("note") else ""
+                sm_cells.append(
+                    f'<div><div class="mag-sm-val">{_esc(m.get("value", ""))}</div>'
+                    f'<div class="mag-sm-lbl">{_esc(m.get("label", ""))}</div>{mn}</div>'
+                )
+            sm_html = f'<div class="mag-submetrics">{"".join(sm_cells)}</div>'
+
+        right_parts: List[str] = []
+        if sdata.get("right_title"):
+            right_parts.append(f'<div class="mag-rhdr">{_esc(sdata["right_title"])}</div>')
+        has_fig = bool(sdata.get("chart_spec") or sdata.get("figure_path"))
+        has_tbl = bool(sdata.get("table"))
+        r_bullets = list(sdata.get("bullets") or sdata.get("takeaways") or sdata.get("right_bullets") or [])
+        if has_fig:
+            fh = 224 if (has_tbl or r_bullets) else 468
+            right_parts.append(_figure_or_svg(sdata, vs, 604, fh, base_dir))
+        if has_tbl:
+            right_parts.append(_render_booktabs_table_html(sdata["table"], vs, compact=bool(has_fig or r_bullets)))
+        if r_bullets:
+            right_parts.append(_render_bullets_html(r_bullets, vs, extra_cls="compact" if (has_fig or has_tbl) else ""))
+
+        body_parts.append(
+            f'<div class="mag-wrap">'
+            f'<div class="mag-left"><div>{"".join(left_top_parts)}</div>{sm_html}</div>'
+            f'<div class="mag-right">{"".join(right_parts)}</div>'
+            f"</div>"
+        )
 
     elif layout == "composed_grid":
         comp = str(sdata.get("composition") or "split_65_35").lower()

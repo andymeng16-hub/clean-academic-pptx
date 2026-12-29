@@ -106,6 +106,10 @@ def _spec_uses_html_flagship_charts(spec: Dict[str, Any], flagship_types: Set[st
             cs = pan.get("chart_spec") if isinstance(pan, dict) else None
             if isinstance(cs, dict) and str(cs.get("type") or "") in flagship_types:
                 return True
+        for zn in (sl.get("zones") or []):
+            cs = zn.get("chart_spec") if isinstance(zn, dict) else None
+            if isinstance(cs, dict) and str(cs.get("type") or "") in flagship_types:
+                return True
     return False
 
 

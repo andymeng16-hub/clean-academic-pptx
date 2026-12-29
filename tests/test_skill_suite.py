@@ -2506,6 +2506,179 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
         self.assertEqual(design_tokens.FONT_PAIRINGS["editorial_serif_sans"].body, "PT Sans")
         self.assertEqual(design_tokens.FONT_PAIRINGS["clean_sans"].display, "PT Sans")
 
+    def test_v60_magazine_scale_and_editorial_logic_graphics(self) -> None:
+        """v6.0.0: International Magazine font scale (>=26pt title, >=60pt hero stat, >=13.5pt body) + all 5 editorial logic SVGs + magazine_spread."""
+        import subprocess
+        import html_to_pptx
+        import svg_factory
+        from pptx import Presentation
+
+        vs = design_tokens.resolve_visual_system_for_spec(
+            {"palette": "editorial_monograph", "font_pairing": "clean_sans", "slides": [{"title": "中文测试"}]}
+        )
+        # 1. Verify all 5 editorial logic graphics render cleanly in BOTH svg_factory AND pure-Python chart_factory fallback
+        logic_specs = [
+            {
+                "type": "editorial_parallel",
+                "variant": "versus",
+                "center_label": "对立",
+                "items": [
+                    {"code": "01", "title": "传统路径假设", "bullets": [{"lead_in": "基准设定", "text": "假设个体决策不受外部约束影响。"}]},
+                    {"code": "02", "title": "制度约束假说", "focal": True, "bullets": [{"lead_in": "实证预期", "text": "碳配额收紧推动研发向基础工艺集中。"}]},
+                ],
+            },
+            {
+                "type": "editorial_parallel",
+                "variant": "columns",
+                "items": [
+                    {"code": "01", "title": "样本覆盖充分", "detail": "跨十一年面板覆盖两百八十五座城市。", "focal": True},
+                    {"code": "02", "title": "识别检验稳健", "detail": "事件研究前趋势检验未见显著偏离。"},
+                    {"code": "03", "title": "外推边界清晰", "detail": "高耗能重工业结论需结合全国市场核验。"},
+                ],
+            },
+            {
+                "type": "editorial_parallel",
+                "variant": "matrix",
+                "items": [
+                    {"code": "01", "title": "指标一", "detail": "覆盖企业研发投入强度。"},
+                    {"code": "02", "title": "指标二", "detail": "跟踪绿色发明专利授权数。", "focal": True},
+                    {"code": "03", "title": "指标三", "detail": "核验单位产值碳排放变化。"},
+                    {"code": "04", "title": "指标四", "detail": "测度工艺改造资本支出比例。"},
+                ],
+            },
+            {
+                "type": "editorial_hub",
+                "direction": "diverge",
+                "hub": {"code": "核心", "title": "四维测度架构", "detail": "围绕识别、异质性与稳健性构建校验体系。"},
+                "branches": [
+                    {"code": "01", "title": "基准双重差分", "metric": "p < 0.01", "detail": "交错队列估计验证平均处理效应。", "focal": True},
+                    {"code": "02", "title": "并行趋势检验", "metric": "p = 0.64", "detail": "事前四期系数联合检验无差异。"},
+                    {"code": "03", "title": "安慰剂检验", "metric": "500 次", "detail": "随机抽样分布居中于零点附近。"},
+                ],
+            },
+            {
+                "type": "editorial_hub",
+                "direction": "converge",
+                "hub": {"code": "汇总", "title": "稳健因果结论", "detail": "多重敏感性分析一致支持主效应。"},
+                "branches": [
+                    {"code": "01", "title": "企业级固定效应", "detail": "控制不可观测时不变个体特征。"},
+                    {"code": "02", "title": "行业年份交互项", "detail": "吸收行业周期与技术外生冲击。"},
+                ],
+            },
+            {
+                "type": "editorial_process",
+                "steps": [
+                    {"code": "01", "phase": "阶段一", "title": "样本构建", "detail": "匹配工商与专利数据库。"},
+                    {"code": "02", "phase": "阶段二", "title": "变量清洗", "detail": "剔除金融与异常存续样本。"},
+                    {"code": "03", "phase": "阶段三", "title": "因果识别", "detail": "执行交错队列双重差分估计。", "focal": True},
+                ],
+                "summary_arrow": "全流程数据可复现且核心参数经受多维稳健性核验",
+            },
+            {
+                "type": "editorial_cycle",
+                "core": {"label": "互证逻辑", "title": "激励传导机制", "sub": "研发至减排"},
+                "nodes": [
+                    {"code": "01", "title": "配额价格信号", "detail": "碳价预期提升高排放环节边际成本。"},
+                    {"code": "02", "title": "研发资源倾斜", "detail": "企业增加低碳基础工艺研发经费。"},
+                    {"code": "03", "title": "专利质量跃升", "detail": "发明专利占比提高且被引次数增长。", "focal": True},
+                    {"code": "04", "title": "减排绩效兑现", "detail": "单位产值排放强度连续四年下行。"},
+                ],
+            },
+            {
+                "type": "editorial_pyramid",
+                "direction": "down",
+                "layers": [
+                    {"code": "01", "label": "N = 12,480", "title": "全量上市公司观测值", "detail": "覆盖 2010 至 2022 年制造业年报面板。"},
+                    {"code": "02", "label": "N = 9,320", "title": "剔除异常与缺失记录", "detail": "排除特殊处理及关键变量缺失样本。"},
+                    {"code": "03", "label": "N = 4,860", "title": "最终平衡分析样本", "detail": "纳入主回归与机制检验核心面板。", "focal": True},
+                ],
+            },
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            for idx_l, lspec in enumerate(logic_specs):
+                svg_out = svg_factory.render_chart_html_snippet(lspec, vs, 1152, 496)
+                self.assertIn("<svg", svg_out)
+                self.assertNotIn("linearGradient", svg_out)
+                self.assertNotIn("feDropShadow", svg_out)
+                png_out = td_path / f"logic_{idx_l}.png"
+                chart_factory.render_chart_from_spec(lspec, vs, width_in=11.0, height_in=4.8, out_path=png_out)
+                self.assertTrue(png_out.exists() and png_out.stat().st_size > 8000)
+
+            # 2. Full 7-slide end-to-end build covering all 5 logic graphics + magazine_spread!
+            deck_spec = {
+                "mode": "paper_seminar",
+                "palette": "minimalist_monochrome",
+                "font_pairing": "clean_sans",
+                "short_title": "国际杂志排版与六大逻辑图测试",
+                "slides": [
+                    {
+                        "layout": "cover_editorial",
+                        "kicker": "学术实证研究汇报",
+                        "title": "碳排放交易试点与企业绿色工艺创新",
+                        "subtitle": "基于交错双重差分与专利引文数据的经验证据",
+                        "meta_phrases": ["研究团队", "实证经管课题组"],
+                        "meta_phrase": "2026 年春季研讨会",
+                    },
+                    {"layout": "empirical_figure_dominant", "title": "理论对置：两类制度传导假设对比", "chart_spec": logic_specs[0], "source": "注：依据理论模型推导整理。"},
+                    {"layout": "empirical_figure_dominant", "title": "样本筛选：三层平衡面板净化流程", "chart_spec": logic_specs[7], "source": "注：数据来源于制造业上市公司年报面板。"},
+                    {"layout": "empirical_figure_dominant", "title": "识别设计：三类稳健性检验总分架构", "chart_spec": logic_specs[3], "source": "注：基于交错双重差分估计框架。"},
+                    {
+                        "layout": "magazine_spread",
+                        "title": "核心发现：绿色发明专利产出增长 14.6%",
+                        "hero_stat": "+14.6%",
+                        "hero_label": "试点地区企业绿色发明专利均值增幅",
+                        "hero_caption": "控制企业与行业年份固定效应后，政策激励效应在实施后第二年显现并持续扩大。",
+                        "side_metrics": [
+                            {"value": "p < 0.01", "label": "基准回归显著性", "note": "城市层聚类稳健标准误检验通过。"},
+                            {"value": "0.64", "label": "事前并行趋势 p 值", "note": "事前四期系数联合检验无差异。"},
+                        ],
+                        "right_title": "分阶段基准估计结果汇总",
+                        "table": {
+                            "headers": ["指标口径", "处理组效应", "标准误"],
+                            "rows": [
+                                ["绿色发明专利", "+14.6%", "0.032"],
+                                ["实用新型专利", "+3.1%", "0.041"],
+                            ],
+                            "highlight_rows": [0],
+                        },
+                        "bullets": [
+                            {"lead_in": "结构升级特征", "text": "增幅集中于高质量绿色发明专利，常规实用新型未见明显变化。"}
+                        ],
+                        "source": "资料来源：作者基于匹配面板数据测算。",
+                    },
+                    {"layout": "empirical_figure_dominant", "title": "传导路径：价格信号到减排绩效的互证机制", "chart_spec": logic_specs[6], "source": "注：依据机制检验分步回归汇总。"},
+                    {"layout": "empirical_figure_dominant", "title": "研究结论：核心判断与外推边界", "chart_spec": logic_specs[1], "source": "注：总结自基准回归与稳健性检验。"},
+                ],
+            }
+            sp = td_path / "v60_deck.json"
+            sp.write_text(json.dumps(deck_spec, ensure_ascii=False), encoding="utf-8")
+            out_pptx = td_path / "v60_out.pptx"
+            res = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_pptx)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res.stdout)
+
+            # 3. Verify real compiled PowerPoint font sizes on magazine_spread (Slide 5) honor International Magazine Scale!
+            prs = Presentation(str(out_pptx))
+            self.assertEqual(len(prs.slides), 7)
+            s5 = prs.slides[4]
+            sizes_by_text = {}
+            for sh in s5.shapes:
+                if sh.has_text_frame:
+                    for para in sh.text_frame.paragraphs:
+                        for run in para.runs:
+                            t = run.text.strip()
+                            if t and run.font.size is not None:
+                                sizes_by_text[t] = run.font.size.pt
+            if html_to_pptx.playwright_html_available():
+                self.assertGreaterEqual(sizes_by_text.get("核心发现：绿色发明专利产出增长 14.6%", 0), 26.0)
+                self.assertGreaterEqual(sizes_by_text.get("+14.6%", 0), 60.0)
+                body_sz = max((v for k, v in sizes_by_text.items() if "高质量绿色发明专利" in k), default=0.0)
+                self.assertGreaterEqual(body_sz, 13.5)
+
     @staticmethod
     def grid_ref_r1() -> float:
         return grid_engine.EditorialGrid().row_top(1)

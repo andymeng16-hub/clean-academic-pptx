@@ -194,6 +194,22 @@ All 32 charts render either as **single-palette-locked inline `<svg>` (3× Retin
 | 32 | `regional_corridor_map` | `multi_panel_charts` (`2×2` quadrant) or `empirical_figure_dominant` | Minimalist geometric regional corridor SVG silhouette on subtle coordinate grid with proportional primary pins, ONE focal accent pin halo, and crisp leader callouts. Keys: `pins`. |
 | 33 | `tonal_chevron_flow` | `timeline_process` or `empirical_figure_dominant` (`1152×460 px`) | 4–6 sharp chamfered blocks stepping smoothly down Primary monochrome tonal opacity (`100% -> 82% -> 66% -> 50% -> 34%`) culminating in a crisp Accent-outlined peak + full-width bottom Accent directional summary arrow bar. Keys: `steps`, `summary_arrow`. |
 
+#### G. Editorial Logic-to-Graphic System (34–38, `v6.0.0`) + `magazine_spread` (31st Layout)
+
+Pick the graphic from the slide's **logic relationship × item count** (all hosted in `empirical_figure_dominant` full-width `1152×532 px`, flat 90° vectors, single palette, `16–25px` in-diagram text):
+
+| # | `chart_spec.type` | Logic | Items & Variants | Required Keys |
+|---|---|---|---|---|
+| 34 | `editorial_parallel` | 并列 | `2` → `variant: "versus"`; `3–5` → `"columns"`; `4–6` → `"matrix"` | `items` (+ optional `center_label`, `bottom_caption`) |
+| 35 | `editorial_hub` | 总分 / 分总 | `2–6` branches, `direction: "diverge" \| "converge"` | `hub`, `branches` |
+| 36 | `editorial_process` | 流程 | `3–6` stages (open station track) | `steps` (+ optional `summary_arrow`) |
+| 37 | `editorial_cycle` | 循环 | `3–5` nodes (`N=4` bilateral symmetry) | `core`, `nodes` |
+| 38 | `editorial_pyramid` | 金字塔 / 漏斗 | `3–5` tiers, `direction: "up" \| "down"` | `layers` |
+
+- **`magazine_spread`**: left `C1..C5` monumental `hero_stat` (`63–72 pt`) or `pull_quote` + optional 2 `side_metrics`; right `C7..C12` `chart_spec` + `table` and/or `bullets`. Required: `title` + one of `hero_stat`, `kpi_value`, `pull_quote`.
+- **Rhythm rule**: consecutive `empirical_figure_dominant` slides hosting different logic graphics count as distinct signatures (`logic_graphic:<type>:<variant>`).
+- **Magazine typography scale (HTML path, 0.75 pt/px)**: title `38px`, cover `54px`, bullets `18.5–20.5px`, tables `17.5–18.5px`, metrics `46px`, hero stat `84–96px`.
+
 ---
 
 ### 4. Machine-Checkable Synchronization Guarantee
