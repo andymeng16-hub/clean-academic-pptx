@@ -69,6 +69,7 @@ VALID_LAYOUTS: Set[str] = {
     "table_chart_diagnosis",
     "curve_minibar_dashboard",
     "dark_sidebar_split",
+    "composed_grid",
 }
 
 VALID_CHART_TYPES: Set[str] = {
@@ -180,6 +181,10 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "key_takeaway_bullets",
     "marginalia",
     "seal_mark",
+    "composition",
+    "divider",
+    "zones",
+    "bottom_strip",
     "progressive_reveal",
     "dim_after_reveal",
     "chart_spec",
@@ -278,6 +283,7 @@ LAYOUT_REQUIRED_ANY: Dict[str, List[Tuple[str, ...]]] = {
     "strategy_evidence_split": [("title",), ("table", "left_top_table", "left_bottom_table", "right_top_table")],
     "swimlane_strategy_matrix": [("title",), ("swimlanes",)],
     "dark_sidebar_split": [("title",), ("chart_spec", "figure_path", "table", "bullets")],
+    "composed_grid": [("title",), ("zones",)],
 }
 
 KICKER_SLASH_RE = re.compile(r"^(\d{1,2})\s*/\s*(.+)$")
@@ -571,19 +577,24 @@ def validate_deck_spec(
             )
             continue
 
-        layouts_seen.append(layout)
+        layout_sig = (
+            f"composed_grid:{slide.get('composition', 'split_65_35')}:{slide.get('divider', 'whitespace')}"
+            if layout == "composed_grid"
+            else layout
+        )
+        layouts_seen.append(layout_sig)
         # Consecutive duplicate layout pre-check (Rule 05)
-        if prev_layout == layout:
+        if prev_layout == layout_sig:
             report.issues.append(
                 ValidationIssue(
                     "ERROR",
                     "R05-CONSECUTIVE-DUP",
                     f"{sloc}.layout",
-                    f"Consecutive slides {idx - 1} and {idx} reuse identical layout '{layout}'.",
-                    "Switch one of the two slides to a different narrative archetype.",
+                    f"Consecutive slides {idx - 1} and {idx} reuse identical layout '{layout_sig}'.",
+                    "Switch one of the two slides to a different narrative archetype or `composition`.",
                 )
             )
-        prev_layout = layout
+        prev_layout = layout_sig
 
         # Required fields for layout
         for req_group in LAYOUT_REQUIRED_ANY.get(layout, []):
@@ -620,6 +631,9 @@ def validate_deck_spec(
         for p_idx, p in enumerate(slide.get("panels") or [], start=1):
             if isinstance(p, dict) and p.get("chart_spec") is not None:
                 check_chart_obj(p["chart_spec"], f"{sloc}.panels[{p_idx}].chart_spec")
+        for z_idx, zn in enumerate(slide.get("zones") or [], start=1):
+            if isinstance(zn, dict) and zn.get("chart_spec") is not None:
+                check_chart_obj(zn["chart_spec"], f"{sloc}.zones[{z_idx}].chart_spec")
 
         # --- HARD PER-SLOT DENSITY BUDGETS (Prevents weak-model text cramming & overflow!) ---
         title = str(slide.get("title") or "").strip()

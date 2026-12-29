@@ -298,10 +298,10 @@ def svg_sankey_flow(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152, h: in
     leg_norm = _esc(spec.get("legend_normal", "有效流向"))
     leg_foc = _esc(spec.get("legend_focal", "焦点损耗路径"))
     norm_rib = _blend(p.primary, p.paper, 0.14)
-    parts.append(f'<rect x="224" y="13" width="11" height="11" fill="{norm_rib}"/>')
-    parts.append(f'<text x="240" y="23" font-family="{sans}" font-size="12" fill="{p.muted}">{leg_norm}</text>')
-    parts.append(f'<rect x="302" y="13" width="11" height="11" fill="{p.accent}"/>')
-    parts.append(f'<text x="318" y="23" font-family="{sans}" font-size="12" font-weight="700" fill="{p.accent}">{leg_foc}</text>')
+    parts.append(f'<rect x="596" y="13" width="11" height="11" fill="{norm_rib}"/>')
+    parts.append(f'<text x="612" y="23" font-family="{sans}" font-size="12" fill="{p.muted}">{leg_norm}</text>')
+    parts.append(f'<rect x="684" y="13" width="11" height="11" fill="{p.accent}"/>')
+    parts.append(f'<text x="700" y="23" font-family="{sans}" font-size="12" font-weight="700" fill="{p.accent}">{leg_foc}</text>')
 
     # Stage 1 -> Stage 2 ribbons
     src_cursor = src_y0
@@ -1191,8 +1191,9 @@ def svg_radar_multi_dim(spec: Dict[str, Any], vs: VisualSystem, w: int = 520, h:
     n_ax = max(3, len(axes_lbls))
     max_v = float(spec.get("max_value") or max((float(v) for s in series for v in (s.get("values") or [1.0])), default=1.0))
     vb_w, vb_h = float(w), float(h)
-    cx, cy = vb_w * 0.50, vb_h * 0.52
-    rad = min(vb_w * 0.31, vb_h * 0.34)
+    cx = vb_w * 0.50
+    cy = vb_h * (0.45 if vb_h < 280 else 0.50)
+    rad = min(vb_w * 0.30, vb_h * (0.29 if vb_h < 280 else 0.33))
     alt = _esc(spec.get("alt_text") or spec.get("title") or "多维雷达对比图")
     grid_c = _blend(p.hairline, p.paper, 0.72)
 

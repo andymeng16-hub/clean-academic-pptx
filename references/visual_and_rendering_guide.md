@@ -1,6 +1,19 @@
 # Visual System, Strict Rule 04 Single-Palette Lock & HTML+SVG Rendering Guide (`visual_and_rendering_guide.md`)
 
-> **Unified Visual & Rendering Reference (`v5.1.0`)** ｜ Consolidates Rule 01/02/04 anti-slop discipline, 19 WCAG palettes (strict 1 Primary tonal ladder + 1 Accent + Neutrals — ZERO rainbow hues), unified EN/ZH auto-CJK free SIL OFL 1.1 fonts, 5-tier box grammar, color cards/backdrops, and HTML+SVG-to-Editable-PPTX art direction.
+> **Unified Visual & Rendering Reference (`v5.3.0`)** ｜ Consolidates the **4-Axis Compositional Visual Design Paradigm** (`composed_grid`), Rule 01/02/04 anti-slop discipline, 19 WCAG palettes (strict 1 Primary tonal ladder + 1 Accent + Neutrals — ZERO rainbow hues), unified EN/ZH auto-CJK free SIL OFL 1.1 fonts, 5-tier box grammar, color cards/backdrops, and HTML+SVG-to-Editable-PPTX art direction.
+
+---
+
+## Part 0 — The 4-Axis Compositional Visual Design Paradigm (视觉设计范式，而非套模板)
+
+Rather than memorizing or cloning fixed external slide templates, design **every** slide from first principles along **4 orthogonal axes** using `layout: "composed_grid"`:
+
+| Design Axis | Orthogonal Choices | First-Principles Selection Rule |
+|---|---|---|
+| **1. Spatial Composition (`composition`)** | `full`, `split_65_35`, `split_35_65`, `split_50_50`, `stack_top_bottom`, `grid_2x2`, `columns_3` | Derive directly from evidence weight: asymmetric `65/35` when one chart/table dominates; `50/50` for paired contrasts; `stack_top_bottom` when a summary table precedes 2 linked visual/mechanism breakdowns; `columns_3` for 3 parallel stages/mechanisms. Never repeat the same `composition:divider` back-to-back. |
+| **2. Structural Divider (`divider`)** | `whitespace` (default), `hairline`, `sidebar_solid` | Use `whitespace` (`2g` breathing channel) by default; `hairline` (`1px` architectural crosshairs) when aligning high-density quantitative zones; `sidebar_solid` (`split_35_65` left Primary monolith) sparingly (at most 1–2 anchor slides per deck) for high-contrast section/KPI framing. |
+| **3. Surface Hierarchy & Focal Mechanism** | `zone.surface`: `open`, `tinted`, `outlined`, `dashed`, `solid_primary` (`<= 15%` area) + **1 Focal Accent Cue** (`focal_fill`, `highlight_ring`, `callout_box`, or `focal_tint`) | Leave `>= 75%` of each slide on open flat paper. Reserve the ONE Accent color for **at most 1–2 focal jobs per slide** (e.g., circling ONE peak with `highlight_ring` OR arcing ONE curved `callout_box` arrow — never piling multiple loud blocks). |
+| **4. Content Purity (`R06-META-LEAK`)** | **100% Domain Content + Real Sources ONLY** | **NEVER** place PPT production notes, palette/font remarks, layout explanations, or tool names (`editorial_monograph`, `零渐变`, `单一色板`, `自动编译`, `版式示范`) inside visible titles, bullets, marginalia, callouts, or `Source:` footers. Keep design rationale strictly in `narrative_brief` and presenter remarks strictly in `speaker_notes`. |
 
 
 ---

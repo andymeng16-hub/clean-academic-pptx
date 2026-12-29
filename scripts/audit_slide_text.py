@@ -240,6 +240,19 @@ PROSE_COLON_ALLOW_RE = re.compile(
 )
 ZH_COLON_ALLOW_RE = re.compile(r"(?:注|数据来源|来源|样本|观测窗口|联系邮箱|复现数据包|工作论文版本|图\s*\d+|表\s*\d+)\s*：")
 
+# Meta-Production / Design-Note Leakage Guard (`R06-META-LEAK`)
+# Strictly blocks PPT construction instructions, palette/renderer jargon, or demo self-commentary
+# from leaking onto audience-facing slide copy, marginalia, or Source/Note footers.
+META_PRODUCTION_LEAK_RE = re.compile(
+    r"(?:单[一]?色板|锁定.*色板|炭黑主色|珊瑚红强调|零渐变|零阴影|90\s*度直角|明度阶梯|同色阶|同色明度|"
+    r"原生可编辑\s*PPTX?|自动编译为?.*PPTX?|单命令直出|版式示范|示范数据|书页留白|小红书|WorkBuddy|"
+    r"HTML\+SVG|Playwright|deck\.json|editorial_monograph|oxford_editorial|grant_cobalt_crimson|"
+    r"淡红聚焦条头|实色洞察锚块|弯箭头图外标注|强调色椭圆|纯平面.*排布|规则\s*0[1-6]|"
+    r"\b(?:single[- ]palette|native editable pptx|zero gradient|zero shadow|auto[- ]compiled|"
+    r"layout demo|template showcase|WorkBuddy|Playwright|deck\.json|HTML\+SVG|editorial_monograph)\b)",
+    re.I,
+)
+
 # Omitted leading zero detector (catches '.04', '-.04', '(.024)', 'p < .01'; allows '0.04', '1.4', '...')
 OMITTED_LEADING_ZERO_RE = re.compile(r"(?<![\dA-Za-z_.])\.\d+")
 
@@ -490,6 +503,22 @@ def scan_humanizer_tells(
                 code="R02-EMOJI",
                 location=location,
                 message="Emoji or decorative pictograph detected; strictly banned in academic editorial slides.",
+                excerpt=text[:120],
+            )
+        )
+
+    # Meta-Production / Design-Note Leakage check (never render PPT production notes onto slides!)
+    m_meta = META_PRODUCTION_LEAK_RE.search(text)
+    if m_meta:
+        findings.append(
+            TextFinding(
+                severity="ERROR",
+                code="R06-META-LEAK",
+                location=location,
+                message=(
+                    f"PPT design/production meta-note ('{m_meta.group(0)}') leaked onto slide content or footer. "
+                    "Keep ONLY genuine domain content and real data sources on slides; move design notes to `narrative_brief` or `speaker_notes`."
+                ),
                 excerpt=text[:120],
             )
         )
@@ -1218,7 +1247,38 @@ def audit_deck_spec(deck: Dict[str, Any], mode_override: str | None = None) -> T
                         )
                     )
 
-        # Audit slide source / Note. footer for AI tells, leading zeros, and prose semicolons
+        # Audit marginalia, implication, bottom_strip, and composed_grid zones
+        for mg_idx, mg in enumerate(slide.get("marginalia") or [], start=1):
+            mgloc = f"{sloc}.marginalia[{mg_idx}]"
+            mg_txt = mg.get("text", "") if isinstance(mg, dict) else str(mg)
+            if mg_txt:
+                report.findings.extend(scan_humanizer_tells(str(mg_txt), mgloc, mode=mode, is_bullet=False))
+        if slide.get("implication"):
+            report.findings.extend(scan_humanizer_tells(str(slide["implication"]), f"{sloc}.implication", mode=mode, is_bullet=False))
+        b_strip = slide.get("bottom_strip")
+        if isinstance(b_strip, dict) and b_strip.get("text"):
+            report.findings.extend(scan_humanizer_tells(str(b_strip["text"]), f"{sloc}.bottom_strip.text", mode=mode, is_bullet=False))
+        for z_idx, zn in enumerate(slide.get("zones") or [], start=1):
+            if not isinstance(zn, dict):
+                continue
+            zloc = f"{sloc}.zones[{z_idx}]"
+            if zn.get("header"):
+                check_phrase_field(zn["header"], f"{zloc}.header")
+            if zn.get("bullets"):
+                check_bullets_field(zn["bullets"], f"{zloc}.bullets")
+            if zn.get("text"):
+                report.findings.extend(scan_humanizer_tells(str(zn["text"]), f"{zloc}.text", mode=mode, is_bullet=False))
+            for zm_idx, zm in enumerate(zn.get("metrics") or [], start=1):
+                if isinstance(zm, dict):
+                    check_phrase_field(zm.get("label"), f"{zloc}.metrics[{zm_idx}].label")
+                    if zm.get("note"):
+                        report.findings.extend(scan_humanizer_tells(str(zm["note"]), f"{zloc}.metrics[{zm_idx}].note", mode=mode, is_bullet=False))
+            for zmg_idx, zmg in enumerate(zn.get("marginalia") or [], start=1):
+                zmg_txt = zmg.get("text", "") if isinstance(zmg, dict) else str(zmg)
+                if zmg_txt:
+                    report.findings.extend(scan_humanizer_tells(str(zmg_txt), f"{zloc}.marginalia[{zmg_idx}]", mode=mode, is_bullet=False))
+
+        # Audit slide source / Note. footer for AI tells, meta-notes, leading zeros, and prose semicolons
         if slide.get("source"):
             report.findings.extend(
                 scan_humanizer_tells(slide["source"], f"{sloc}.source", mode=mode, is_bullet=False)

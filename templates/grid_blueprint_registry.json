@@ -414,6 +414,15 @@
         "right_chart_or_table": {"cols": "C5..C12", "rows": "R1..R6", "note": "Clean chart or Booktabs table on pure white canvas"},
         "right_bottom_strip": {"cols": "C5..C8 | C9..C12", "rows": "R7..R8", "note": "Left Accent focal ratio (`bottom_metric`) + right `implication` takeaway separated by thin hairlines"}
       }
+    },
+    "composed_grid": {
+      "category": "compositional_paradigm",
+      "use_case": "First-principles 4-axis compositional grid paradigm (NOT a fixed cloned template): freely compose 2-4 zones across `composition` (split_65_35, split_35_65, split_50_50, stack_top_bottom, grid_2x2, columns_3, full) x `divider` (whitespace, hairline, sidebar_solid) x `zone.surface` (open, tinted, outlined, dashed, solid_primary) x evidence role (figure, table, bullets, metrics, layers, marginalia) under strict Rule 01-06 gates",
+      "slots": {
+        "slide_title": {"cols": "C1..C12 (or left sidebar in sidebar_solid)", "rows": "R1", "font_pt": "28.0-32.0"},
+        "zones": {"cols": "Auto-solved on C1..C12 x R2.5..R8 from `composition` & `divider`", "rows": "R2.5..R8 (R2.5..R7 if bottom_strip present)"},
+        "bottom_strip_optional": {"cols": "C1..C12", "rows": "R8", "note": "Hairline, outlined, or solid_primary synthesis strip"}
+      }
     }
   },
   "charts": {

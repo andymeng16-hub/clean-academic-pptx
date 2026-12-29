@@ -4906,6 +4906,48 @@ class EditorialDeckBuilder:
                     color_hex=self.vs.palette.ink, line_spacing=1.25, valign=MSO_ANCHOR.TOP,
                 )
 
+    def _render_composed_grid(self, slide, sdata: Dict[str, Any]) -> None:
+        """Pure-Python 12x8 grid fallback for the 4-axis `composed_grid` paradigm."""
+        self._place_content_title(slide, sdata["title"])
+        comp = str(sdata.get("composition") or "split_65_35").lower()
+        zones = [z for z in (sdata.get("zones") or []) if isinstance(z, dict)][:4]
+        has_strip = bool(sdata.get("bottom_strip") or sdata.get("bottom_takeaway"))
+        row_span = 5 if has_strip else 6
+
+        if comp in ("split_35_65", "split_30_70") and len(zones) >= 2:
+            rects = [self.grid.cell(1, 4, 3, row_span), self.grid.cell(5, 8, 3, row_span)]
+        elif comp == "split_50_50" and len(zones) >= 2:
+            rects = [self.grid.cell(1, 6, 3, row_span), self.grid.cell(7, 6, 3, row_span)]
+        elif comp == "columns_3" and len(zones) >= 3:
+            rects = [self.grid.cell(1, 4, 3, row_span), self.grid.cell(5, 4, 3, row_span), self.grid.cell(9, 4, 3, row_span)]
+        elif comp == "stack_top_bottom" and len(zones) >= 3:
+            rects = [self.grid.cell(1, 12, 3, 2), self.grid.cell(1, 6, 5, 3), self.grid.cell(7, 6, 5, 3)]
+        elif len(zones) >= 2:
+            rects = [self.grid.cell(1, 8, 3, row_span), self.grid.cell(9, 4, 3, row_span)]
+        else:
+            rects = [self.grid.cell(1, 12, 3, row_span)]
+
+        for zn, rc in zip(zones, rects):
+            fig_p = self._resolve_figure(zn, rc)
+            if fig_p is not None:
+                pic = slide.shapes.add_picture(str(fig_p), Inches(rc.left), Inches(rc.top), width=Inches(rc.width), height=Inches(rc.height))
+                _disable_shadow(pic)
+                pic._element.xpath(".//p:cNvPr")[0].set("descr", str(zn.get("header") or sdata.get("title") or "Figure"))
+            elif zn.get("table"):
+                self._add_booktabs_table(slide, rc, zn["table"], compact=True)
+            elif zn.get("bullets"):
+                self._add_beamer_bullets(slide, rc, zn["bullets"], font_size=13.5)
+            elif zn.get("text"):
+                self._add_textbox(slide, rc, str(zn["text"]), font_family=self.vs.fonts.body, font_size=14.0, color_hex=self.vs.palette.ink)
+
+        if has_strip:
+            b_st = sdata.get("bottom_strip")
+            b_txt = str(b_st.get("text") if isinstance(b_st, dict) else sdata.get("bottom_takeaway") or "").strip()
+            if b_txt:
+                rc_b = self.grid.cell(1, 12, 8, 1)
+                self._add_hairline(slide, rc_b.left, rc_b.top, rc_b.right, rc_b.top, pt_width=1.0, hex_color=self.vs.palette.primary)
+                self._add_textbox(slide, rc_b, b_txt, font_family=self.vs.fonts.body, font_size=13.5, bold=True, color_hex=self.vs.palette.primary, margin_top_in=0.06)
+
     # =========================================================================
     # BUILD ORCHESTRATOR
     # =========================================================================
@@ -4943,6 +4985,7 @@ class EditorialDeckBuilder:
             "table_chart_diagnosis": self._render_table_chart_diagnosis,
             "curve_minibar_dashboard": self._render_curve_minibar_dashboard,
             "dark_sidebar_split": self._render_dark_sidebar_split,
+            "composed_grid": self._render_composed_grid,
         }
 
         deck_reveal = bool(self.spec.get("progressive_reveal", False))
@@ -4954,7 +4997,12 @@ class EditorialDeckBuilder:
                 raise ValueError(
                     f"Slide {idx}: unknown layout archetype {layout_name!r}. Valid: {sorted(dispatch.keys())}"
                 )
-            slide = self._new_slide(layout_name, idx, total, sdata)
+            layout_sig = (
+                f"composed_grid:{sdata.get('composition', 'split_65_35')}:{sdata.get('divider', 'whitespace')}"
+                if layout_name == "composed_grid"
+                else layout_name
+            )
+            slide = self._new_slide(layout_sig, idx, total, sdata)
             dispatch[layout_name](slide, sdata)
             if bool(sdata.get("progressive_reveal", deck_reveal)):
                 self._apply_progressive_reveal(slide, dim_after=bool(sdata.get("dim_after_reveal", deck_dim)))

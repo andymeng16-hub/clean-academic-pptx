@@ -55,6 +55,7 @@ HTML_NATIVE_LAYOUTS = {
     "regression_visual_split",
     "table_chart_diagnosis",
     "curve_minibar_dashboard",
+    "composed_grid",
 }
 
 
@@ -466,6 +467,49 @@ def _build_css(vs: VisualSystem) -> str:
   .con-item:last-child {{ border-bottom: none; }}
   .con-idx {{ font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--accent); line-height: 1.1; }}
   .con-side {{ border-left: 1px solid var(--hairline); padding-left: 30px; }}
+
+  /* Compositional Visual Design Paradigm (`composed_grid` — 4 Orthogonal Axes, ZERO Template Cloning!) */
+  .cg-stage {{ position: absolute; left: 64px; top: 116px; width: 1152px; height: 536px; }}
+  .cg-stage.with-strip {{ height: 472px; }}
+  .cg-stage.div-hairline {{ border-top: 1px solid var(--hairline); padding-top: 18px; }}
+  .cg-split-65-35 {{ display: grid; grid-template-columns: 726px 386px; gap: 40px; height: 100%; align-items: start; }}
+  .cg-split-35-65 {{ display: grid; grid-template-columns: 386px 726px; gap: 40px; height: 100%; align-items: start; }}
+  .cg-split-50-50 {{ display: grid; grid-template-columns: 556px 556px; gap: 40px; height: 100%; align-items: start; }}
+  .cg-columns-3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; height: 100%; align-items: start; }}
+  .cg-grid-2x2 {{ display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 22px 34px; height: 100%; }}
+  .cg-stack {{ display: flex; flex-direction: column; gap: 22px; height: 100%; }}
+  .cg-stack-bot {{ flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: start; }}
+  .cg-div-right {{ border-right: 1px solid var(--hairline); padding-right: 26px; }}
+  .cg-div-left {{ border-left: 1px solid var(--hairline); padding-left: 26px; }}
+  .cg-zone {{ display: flex; flex-direction: column; gap: 12px; }}
+  .cg-zone.s-tinted {{ background: var(--mist); padding: 18px 20px; }}
+  .cg-zone.s-tinted.focal {{ background: {_blend(p.accent, p.paper, 0.10)}; }}
+  .cg-zone.s-outlined {{ background: var(--paper); border: 1.1px solid var(--primary); padding: 18px 20px; }}
+  .cg-zone.s-outlined.focal {{ border-color: var(--accent); }}
+  .cg-zone.s-dashed {{ background: var(--paper); border: 1.3px dashed var(--accent); padding: 18px 20px; }}
+  .cg-zone.s-solid {{ background: var(--primary); color: var(--paper); padding: 20px 22px; }}
+  .cg-zhdr {{ font-size: 14px; font-weight: 700; letter-spacing: 0.7px; color: var(--primary); }}
+  .cg-zhdr.focal {{ color: var(--accent); }}
+  .cg-zone.s-solid .cg-zhdr {{ color: {_blend(p.paper, p.primary, 0.78)}; }}
+  .cg-zsub {{ font-size: 12.5px; font-weight: 700; letter-spacing: 0.6px; color: var(--accent); margin-top: -6px; }}
+  .cg-ztxt {{ font-size: 15.5px; line-height: 1.54; color: var(--ink); }}
+  .cg-zone.s-solid .cg-ztxt {{ color: var(--paper); }}
+  .cg-mstack {{ display: flex; flex-direction: column; gap: 14px; }}
+  .cg-mitem {{ border-top: 1px solid var(--rule-soft); padding-top: 12px; }}
+  .cg-mitem:first-child {{ border-top: none; padding-top: 0; }}
+  .cg-zone.s-solid .cg-mitem {{ border-top-color: {_blend(p.paper, p.primary, 0.24)}; }}
+  .cg-mval {{ font-family: var(--font-display); font-size: 32px; font-weight: 700; line-height: 1.08; color: var(--accent); }}
+  .cg-zone.s-solid .cg-mval {{ color: var(--paper); }}
+  .cg-mlbl {{ font-size: 14px; font-weight: 700; color: var(--primary); margin-top: 4px; }}
+  .cg-zone.s-solid .cg-mlbl {{ color: {_blend(p.paper, p.primary, 0.76)}; }}
+  .cg-mnote {{ font-size: 13px; line-height: 1.42; color: var(--muted); margin-top: 2px; }}
+  .cg-zone.s-solid .cg-mnote {{ color: {_blend(p.paper, p.primary, 0.66)}; }}
+  .cg-strip-hair {{
+    position: absolute; left: 64px; right: 64px; top: 604px; height: 50px;
+    border-top: 1.4px solid var(--primary); display: flex; align-items: center;
+    font-size: 15.5px; font-weight: 600; color: var(--primary);
+  }}
+  .cg-strip-hair strong {{ color: var(--accent); font-weight: 700; }}
 """
 
 
@@ -844,6 +888,131 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
         r_hdr = _esc(sdata.get("right_title") or ("研究局限与后续工作" if spec_has_cjk(sdata) else "Limitations And Next Steps"))
         side_h = f'<div class="con-side"><div class="side-blk-h" style="margin-bottom:14px;">{r_hdr}</div>{_render_bullets_html(r_b, vs, extra_cls="compact")}</div>' if r_b else ""
         body_parts.append(f'<div class="con-wrap"><div>{"".join(c_rows)}</div>{side_h}</div>')
+
+    elif layout == "composed_grid":
+        comp = str(sdata.get("composition") or "split_65_35").lower()
+        div = str(sdata.get("divider") or "whitespace").lower()
+        zones: List[Dict[str, Any]] = [z for z in (sdata.get("zones") or []) if isinstance(z, dict)][:4]
+        b_strip = sdata.get("bottom_strip")
+        if not b_strip and sdata.get("bottom_takeaway"):
+            b_strip = {"surface": str(sdata.get("bottom_takeaway_style") or "hairline"), "text": str(sdata["bottom_takeaway"])}
+        has_strip = bool(isinstance(b_strip, dict) and str(b_strip.get("text") or "").strip())
+
+        def render_zone(zn: Dict[str, Any], zw: int, zh: int, extra_cls: str = "", force_solid: bool = False) -> str:
+            surf = "solid_primary" if force_solid else str(zn.get("surface") or "open").lower()
+            is_f = bool(zn.get("focal", False))
+            s_cls = {"tinted": "s-tinted", "outlined": "s-outlined", "dashed": "s-dashed", "solid_primary": "s-solid"}.get(surf, "")
+            f_cls = "focal" if is_f else ""
+            pptx_attr = ' data-pptx-name="STRUCTURAL_OUTLINE_BOX"' if surf in ("outlined", "dashed") else (' data-pptx-name="STRUCTURAL_SOLID_BAR"' if surf == "solid_primary" else "")
+            pad_sub = 40 if s_cls else 0
+            in_w, in_h = max(180, zw - pad_sub), max(120, zh - pad_sub - (30 if zn.get("header") else 0))
+            parts_z: List[str] = []
+            if zn.get("header"):
+                parts_z.append(f'<div class="cg-zhdr {f_cls}">{_esc(zn["header"])}</div>')
+            if zn.get("subhead"):
+                parts_z.append(f'<div class="cg-zsub">{_esc(zn["subhead"])}</div>')
+            if zn.get("chart_spec") or zn.get("figure_path"):
+                fig_h = in_h - (80 if (zn.get("bullets") or zn.get("text")) else 0)
+                parts_z.append(_figure_or_svg(zn, vs, in_w, max(140, fig_h), base_dir))
+            if zn.get("table"):
+                parts_z.append(_render_booktabs_table_html(zn["table"], vs, compact=True))
+            if zn.get("metrics"):
+                ms_h = []
+                for m in list(zn["metrics"])[:4]:
+                    nt = f'<div class="cg-mnote">{_esc(m["note"])}</div>' if m.get("note") else ""
+                    ms_h.append(f'<div class="cg-mitem"><div class="cg-mval">{_esc(m.get("value", ""))}</div><div class="cg-mlbl">{_esc(m.get("label", ""))}</div>{nt}</div>')
+                parts_z.append(f'<div class="cg-mstack">{"".join(ms_h)}</div>')
+            if zn.get("layers"):
+                l_h = []
+                for li, ly in enumerate(list(zn["layers"])[:4]):
+                    c_l = "solid" if li == 0 else ("tint" if li == len(zn["layers"]) - 1 else "")
+                    lh = _esc(ly.get("title") or "") if isinstance(ly, dict) else _esc(str(ly))
+                    ld = _esc(ly.get("detail") or "") if isinstance(ly, dict) else ""
+                    l_h.append(f'<div class="kas-layer {c_l}"><div class="kas-layer-h">{lh}</div><div class="kas-layer-d">{ld}</div></div>')
+                parts_z.append(f'<div style="display:flex;flex-direction:column;gap:12px;">{"".join(l_h)}</div>')
+            if zn.get("bullets"):
+                parts_z.append(_render_bullets_html(zn["bullets"], vs, extra_cls="compact"))
+            if zn.get("marginalia"):
+                m_h = "".join(
+                    f'<div><div class="sec-marg-k">{_esc(mg.get("label", ""))}</div><div class="sec-marg-v">{_esc(mg.get("text", ""))}</div></div>'
+                    for mg in list(zn["marginalia"])[:3] if isinstance(mg, dict)
+                )
+                parts_z.append(f'<div class="sec-marg">{m_h}</div>')
+            if zn.get("text"):
+                parts_z.append(f'<div class="cg-ztxt">{_esc(zn["text"])}</div>')
+            cls_all = f"cg-zone {s_cls} {f_cls} {extra_cls}".strip()
+            return f'<div class="{cls_all}"{pptx_attr}>{"".join(parts_z)}</div>'
+
+        if div == "sidebar_solid" and comp in ("split_35_65", "split_30_70") and len(zones) >= 2:
+            z0 = zones[0]
+            sb_m = list(z0.get("metrics") or [])[:3]
+            sb_b = list(z0.get("bullets") or [])[:3]
+            k_h = "".join(
+                f'<div class="dsb-kpi"><div class="dsb-kpi-lbl">{_esc(m.get("label", ""))}</div>'
+                f'<div class="dsb-kpi-val">{_esc(m.get("value", ""))}</div>'
+                f'{"<div class=dsb-kpi-note>" + _esc(m["note"]) + "</div>" if m.get("note") else ""}</div>'
+                for m in sb_m
+            )
+            if not k_h and sb_b:
+                k_h = "".join(
+                    f'<div class="dsb-kpi"><div class="dsb-kpi-lbl">{_esc(b.get("lead_in", "") if isinstance(b, dict) else "")}</div>'
+                    f'<div class="dsb-kpi-note" style="font-size:14.5px;color:var(--paper);">{_esc(b.get("text", b) if isinstance(b, dict) else b)}</div></div>'
+                    for b in sb_b
+                )
+            body_parts.append(
+                f'<div class="dsb-left" data-pptx-name="DARK_SIDEBAR_MONOLITH">'
+                f'<h1 class="dsb-title">{_esc(sdata.get("title", ""))}</h1><div class="dsb-kpis">{k_h}</div></div>'
+            )
+            r_parts = [render_zone(zones[1], 780, 410 if len(zones) > 2 else 560)]
+            if len(zones) >= 3:
+                r_parts.append(f'<div style="border-top:1px solid var(--hairline);padding-top:16px;">{render_zone(zones[2], 780, 150)}</div>')
+            body_parts.append(f'<div class="dsb-right">{"".join(r_parts)}</div>')
+            src = _format_source_html(sdata.get("source") or "")
+            return (
+                f'<section class="slide slide-{idx:02d}">\n' + "\n".join(body_parts) + "\n"
+                f'<div class="dsb-footer"><div class="slide-source" style="max-width:680px;">{src}</div><div class="slide-folio">{idx:02d}</div></div>\n</section>'
+            )
+
+        body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
+        stage_h = 468 if has_strip else 528
+        stage_cls = f'cg-stage {"with-strip" if has_strip else ""} {"div-hairline" if div == "hairline" else ""}'.strip()
+        if comp == "split_65_35" and len(zones) >= 2:
+            c0 = "cg-div-right" if div == "hairline" else ""
+            inner_s = f'<div class="cg-split-65-35">{render_zone(zones[0], 710, stage_h, c0)}{render_zone(zones[1], 380, stage_h)}</div>'
+        elif comp in ("split_35_65", "split_30_70") and len(zones) >= 2:
+            c0 = "cg-div-right" if div == "hairline" else ""
+            inner_s = f'<div class="cg-split-35-65">{render_zone(zones[0], 380, stage_h, c0)}{render_zone(zones[1], 710, stage_h)}</div>'
+        elif comp == "split_50_50" and len(zones) >= 2:
+            c0 = "cg-div-right" if div == "hairline" else ""
+            inner_s = f'<div class="cg-split-50-50">{render_zone(zones[0], 536, stage_h, c0)}{render_zone(zones[1], 536, stage_h)}</div>'
+        elif comp == "columns_3" and len(zones) >= 3:
+            def _col_div(z_i: Dict[str, Any]) -> str:
+                return "cg-div-left" if (div == "hairline" and str(z_i.get("surface") or "open").lower() == "open") else ""
+            inner_s = f'<div class="cg-columns-3">{render_zone(zones[0], 350, stage_h)}{render_zone(zones[1], 350, stage_h, _col_div(zones[1]))}{render_zone(zones[2], 350, stage_h, _col_div(zones[2]))}</div>'
+        elif comp == "grid_2x2" and len(zones) >= 2:
+            inner_s = '<div class="cg-grid-2x2">' + "".join(render_zone(z, 540, stage_h // 2 - 14) for z in zones[:4]) + "</div>"
+        elif comp == "stack_top_bottom" and len(zones) >= 2:
+            top_h = 200 if zones[0].get("table") else 180
+            bot_h = max(210, stage_h - top_h - 24)
+            if len(zones) >= 3:
+                c_b0 = "cg-div-right" if div == "hairline" else ""
+                bot_html = f'<div class="cg-stack-bot">{render_zone(zones[1], 544, bot_h, c_b0)}{render_zone(zones[2], 544, bot_h)}</div>'
+            else:
+                bot_html = render_zone(zones[1], 1152, bot_h)
+            inner_s = f'<div class="cg-stack">{render_zone(zones[0], 1152, top_h)}{bot_html}</div>'
+        else:
+            inner_s = render_zone(zones[0], 1152, stage_h) if zones else ""
+        body_parts.append(f'<div class="{stage_cls}">{inner_s}</div>')
+
+        if has_strip and isinstance(b_strip, dict):
+            s_surf = str(b_strip.get("surface") or "hairline").lower()
+            s_txt = _esc(b_strip.get("text") or "")
+            if s_surf == "solid_primary":
+                body_parts.append(f'<div class="bottom-bar-solid" data-pptx-name="STRUCTURAL_SOLID_BAR">{s_txt}</div>')
+            elif s_surf == "outlined":
+                body_parts.append(f'<div class="bottom-bar-outlined" data-pptx-name="STRUCTURAL_OUTLINE_BOX">{s_txt}</div>')
+            else:
+                body_parts.append(f'<div class="cg-strip-hair">{s_txt}</div>')
 
     else:
         # Clean generic editorial layout fallback for booktabs_table_spread, thesis_asymmetric_split, conclusion_synthesis, etc.

@@ -712,6 +712,18 @@ def _build_all_23_specs(g: EditorialGrid) -> List[Dict[str, Any]]:
                 {"rect": g.cell(8, 5, 7, 2), "role": "text", "label": "Implication Strip", "details": ["C8 To C12, R7 To R8"]},
             ],
         },
+        {
+            "id": "composed_grid",
+            "sheet": 4,
+            "subtitle_cn": "30 四维组合范式页（构图×分隔×面线×证据自由组合）",
+            "show_r2_mid": True,
+            "zones": [
+                {"rect": g.cell(1, 12, 1, 1), "role": "title", "label": "Compositional Paradigm Title (C1 To C12, R1)"},
+                {"rect": g.cell(1, 7, 3, 5), "role": "figure", "label": "Zone 1 (Chart / Table / Open)", "details": ["composition x divider x surface"]},
+                {"rect": g.cell(8, 5, 3, 5), "role": "text", "label": "Zone 2 (Evidence / Metrics / Layers)", "details": ["Zero Template Cloning"]},
+                {"rect": g.cell(1, 12, 8, 1), "role": "kpi", "label": "Optional Bottom Strip (Hairline / Outlined / Solid)"},
+            ],
+        },
     ]
 
 

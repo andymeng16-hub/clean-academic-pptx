@@ -2155,7 +2155,7 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                         "title": "研究设计：碳定价与制造企业低碳转向",
                         "seal_mark": "壹",
                         "scope_bullets": [{"lead_in": "识别问题", "text": "检验城市碳试点对实质发明专利的净影响。"}],
-                        "marginalia": [{"label": "注 01", "text": "书页留白边注验证。"}],
+                        "marginalia": [{"label": "注 01", "text": "样本区间覆盖 2013 至 2023 年工业企业专利面板。"}],
                     },
                     {
                         "layout": "dark_sidebar_split",
@@ -2202,6 +2202,94 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                 self.assertIn("renderer=html_svg_playwright", res.stdout)
             # Also verify pure-Python fallback builds dark_sidebar_split + tonal_chevron_flow with 0 errors
             out_py = td_path / "xhs_v52_py.pptx"
+            res_py = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_py), "--renderer", "python"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res_py.returncode, 0, res_py.stdout + res_py.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res_py.stdout)
+
+    def test_v53_compositional_paradigm_and_meta_leak_gate(self) -> None:
+        import subprocess
+        import html_to_pptx
+
+        # 1. Adversarial R06-META-LEAK: PPT design/production notes on slide content or Source footer MUST be blocked!
+        leaky_spec = {
+            "mode": "paper_seminar",
+            "palette": "editorial_monograph",
+            "font_pairing": "clean_sans",
+            "slides": [
+                {
+                    "layout": "composed_grid",
+                    "composition": "split_50_50",
+                    "divider": "hairline",
+                    "title": "研究框架：碳定价与企业创新检验",
+                    "zones": [
+                        {"surface": "open", "bullets": [{"lead_in": "识别假设", "text": "处理组与对照组满足事前平行趋势假设。"}]},
+                        {"surface": "tinted", "text": "样本包含 142 座试点城市工业企业面板。"},
+                    ],
+                    "source": "注：全页采用单一色板、零渐变零阴影，由单命令直出原生可编辑 PPTX。",
+                }
+            ],
+        }
+        t_rep = audit_slide_text.audit_deck_spec(leaky_spec)
+        self.assertTrue(any(f.code == "R06-META-LEAK" for f in t_rep.findings), "Expected R06-META-LEAK to catch PPT production notes in footer")
+
+        # 2. Clean 3-slide composed_grid deck (distinct compositions back-to-back, ZERO meta-notes) MUST pass both HTML auto & Python!
+        clean_paradigm = {
+            "mode": "paper_seminar",
+            "palette": "editorial_monograph",
+            "font_pairing": "clean_sans",
+            "slides": [
+                {
+                    "layout": "composed_grid",
+                    "composition": "split_35_65",
+                    "divider": "hairline",
+                    "title": "异质响应：高碳价约束组专利增幅居首",
+                    "zones": [
+                        {"surface": "open", "metrics": [{"value": "+14.6%", "label": "平均净增幅", "note": "控制双向固定效应。"}]},
+                        {
+                            "surface": "open",
+                            "chart_spec": {
+                                "type": "bar_comparison",
+                                "orientation": "vertical",
+                                "labels": ["低约束组", "高约束组", "对照组"],
+                                "values": [6.2, 18.4, 4.1],
+                                "focal_index": 1,
+                                "highlight_ring": {"index": 1},
+                            },
+                        },
+                    ],
+                    "source": "数据来源：工业企业发明专利匹配面板（2013 至 2023 年）。",
+                },
+                {
+                    "layout": "composed_grid",
+                    "composition": "columns_3",
+                    "divider": "hairline",
+                    "title": "政策启示：分阶段优化碳定价激励组合",
+                    "zones": [
+                        {"surface": "open", "header": "01 短期窗口", "bullets": [{"lead_in": "稳定预期", "text": "提前公布免费配额递减路线。"}]},
+                        {"surface": "tinted", "focal": True, "header": "02 中期转向", "bullets": [{"lead_in": "定向激励", "text": "财政补贴向基础材料研发倾斜。"}]},
+                        {"surface": "open", "header": "03 长期局限", "bullets": [{"lead_in": "外推检验", "text": "扩围至全国碳市场仍需后续评估。"}]},
+                    ],
+                    "source": "注：政策启示依据交错双重差分动态处理效应归纳。",
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            sp = td_path / "paradigm.json"
+            sp.write_text(json.dumps(clean_paradigm, ensure_ascii=False), encoding="utf-8")
+            out_auto = td_path / "paradigm_auto.pptx"
+            res = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_auto), "--auto-fix"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res.stdout)
+            if html_to_pptx.playwright_html_available():
+                self.assertIn("renderer=html_svg_playwright", res.stdout)
+            out_py = td_path / "paradigm_py.pptx"
             res_py = subprocess.run(
                 [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_py), "--renderer", "python"],
                 capture_output=True, text=True,
