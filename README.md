@@ -3,7 +3,7 @@
 **去 AI 味学术与研报 12×8 栅格 PPTX 生成与重排技能 ｜ Anti-AI-Slop 12×8 Grid PPTX Generator & Redesign Skill (Unified EN / ZH)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-5.4.1-B83A2D.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-5.4.2-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/layout_and_chart_guide.md)
 
 > **Unified Skill Entry / 智能体统一主入口**: [SKILL.md](./SKILL.md) ｜ **AI Contribution / 贡献披露**: [AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **Legal Disclaimer / 完整双语免责声明**: [DISCLAIMER.md](./DISCLAIMER.md)

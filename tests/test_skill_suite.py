@@ -2365,7 +2365,7 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             backdrop_factory.render_palette_families_catalog(cat_png)
             self.assertTrue(cat_png.exists())
             with Image.open(cat_png) as im:
-                self.assertEqual(im.size, (2400, 1580))
+                self.assertEqual(im.size, (2560, 1440))
 
             sp = td_path / "fam_spec.json"
             sp.write_text(json.dumps(fam_spec, ensure_ascii=False), encoding="utf-8")
