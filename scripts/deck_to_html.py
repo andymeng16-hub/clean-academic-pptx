@@ -471,7 +471,7 @@ def _build_css(vs: VisualSystem) -> str:
   /* Compositional Visual Design Paradigm (`composed_grid` — 4 Orthogonal Axes, ZERO Template Cloning!) */
   .cg-stage {{ position: absolute; left: 64px; top: 116px; width: 1152px; height: 536px; }}
   .cg-stage.with-strip {{ height: 472px; }}
-  .cg-stage.div-hairline {{ border-top: 1px solid var(--hairline); padding-top: 18px; }}
+  .cg-stage.div-hairline {{ padding-top: 8px; }}
   .cg-split-65-35 {{ display: grid; grid-template-columns: 726px 386px; gap: 40px; height: 100%; align-items: start; }}
   .cg-split-35-65 {{ display: grid; grid-template-columns: 386px 726px; gap: 40px; height: 100%; align-items: start; }}
   .cg-split-50-50 {{ display: grid; grid-template-columns: 556px 556px; gap: 40px; height: 100%; align-items: start; }}

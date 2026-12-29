@@ -409,8 +409,8 @@ def auto_capitalize_phrase(text: str) -> str:
             return seg
         if core in PHRASE_LOWERCASE_WHITELIST:
             return seg
-        # Preserve pure numbers/variables like p<0.01 or t=0
-        if re.match(r"^[a-z]\s*[<=>]", core):
+        # Preserve pure numbers/variables like p<0.01, t=0, or numeric decades/ordinals like 20s, 1990s, 1st, 2nd
+        if re.match(r"^[a-z]\s*[<=>]", core) or re.match(r"^\d+(?:s|st|nd|rd|th)$", core, re.I):
             return seg
         # Find first alphabetic ASCII char
         for idx, ch in enumerate(seg):

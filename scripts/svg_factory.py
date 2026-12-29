@@ -509,8 +509,8 @@ def svg_bar_comparison(spec: Dict[str, Any], vs: VisualSystem, w: int = 498, h: 
     max_v = max((abs(v) for v in values), default=1.0)
     focal_idx = spec.get("focal_index", 0)
     dec = int(spec.get("decimals", 1))
-    sfx = str(spec.get("suffix", "%"))
-    signed = bool(spec.get("signed", True))
+    sfx = str(spec.get("suffix", spec.get("value_suffix", "%")))
+    signed = bool(spec["signed"]) if "signed" in spec else any(v < 0 for v in values)
     orient = str(spec.get("orientation") or ("vertical" if spec.get("callout_box") else "horizontal")).lower()
     callout = spec.get("callout_box") if isinstance(spec.get("callout_box"), dict) else None
     ring_spec = spec.get("highlight_ring")
@@ -559,23 +559,24 @@ def svg_bar_comparison(spec: Dict[str, Any], vs: VisualSystem, w: int = 498, h: 
                 parts.append(f'  <ellipse cx="{xc:.1f}" cy="{yt - 13.5:.1f}" rx="{rx:.1f}" ry="13.5" fill="none" stroke="{p.accent}" stroke-width="2.1"/>')
             parts.append(f'  <text x="{xc:.1f}" y="{pb + 20:.1f}" text-anchor="middle" font-size="12" font-weight="{"700" if is_f else "400"}" fill="{p.primary if is_f else p.ink}">{_esc(lbl)}</text>')
 
-        # XHS Curved Chart-to-Callout Connector Arrow (铁人张进喜 Q7 Analysis pattern)
+        # XHS Curved Chart-to-Callout Connector Arrow (content-hugging height, zero dead air!)
         if callout and bar_tops:
-            ci = int(callout.get("index", focal_idx if focal_idx is not None else 0)) % len(bar_tops)
+            c_idx_raw = callout.get("index", callout.get("target_index", focal_idx if focal_idx is not None else 0))
+            ci = int(c_idx_raw) % len(bar_tops)
             bx_t, by_t = bar_tops[ci]
             cb_x = pr + 38.0
             cb_w = max(140.0, vb_w - cb_x - 8.0)
             cb_y = pt + 22.0
-            cb_h = min(156.0, pb - cb_y - 16.0)
-            parts.append(f'  <rect x="{cb_x:.1f}" y="{cb_y:.1f}" width="{cb_w:.1f}" height="{cb_h:.1f}" fill="{_blend(p.accent, p.paper, 0.06)}" stroke="{p.accent}" stroke-width="1.35"/>')
             c_title = str(callout.get("title") or "")
             c_text = str(callout.get("text") or "")
+            c_lines = _wrap_svg_lines(c_text, max_units=max(11.0, (cb_w - 28.0) / 11.2), max_lines=6)
+            natural_h = (48.0 if c_title else 24.0) + len(c_lines) * 19.0 + 14.0
+            cb_h = min(pb - cb_y - 16.0, max(78.0, natural_h))
+            parts.append(f'  <rect x="{cb_x:.1f}" y="{cb_y:.1f}" width="{cb_w:.1f}" height="{cb_h:.1f}" fill="{_blend(p.accent, p.paper, 0.06)}" stroke="{p.accent}" stroke-width="1.35"/>')
             cy_txt = cb_y + 26.0
             if c_title:
                 parts.append(f'  <text x="{cb_x + 14:.1f}" y="{cy_txt:.1f}" font-size="13.5" font-weight="700" fill="{p.accent}">{_esc(c_title)}</text>')
                 cy_txt += 22.0
-            # Wrap concise callout text cleanly without orphan punctuation or split numbers
-            c_lines = _wrap_svg_lines(c_text, max_units=max(11.0, (cb_w - 28.0) / 12.2), max_lines=4)
             for li, ln in enumerate(c_lines):
                 parts.append(f'  <text x="{cb_x + 14:.1f}" y="{cy_txt + li * 19:.1f}" font-size="12" fill="{p.ink}">{_esc(ln)}</text>')
             # Smooth cubic Bézier Accent arc arriving cleanly from outside left of the callout box (zero crossover!)
@@ -1158,10 +1159,11 @@ def svg_tonal_chevron_flow(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152
 
         d_str = str(st.get("detail") or st.get("text") or "")
         if d_str:
-            d_lines = _wrap_svg_lines(d_str, max_units=max(9.0, (sw - 34.0) / 13.5), max_lines=5)
             dy = ty + len(t_lines) * 25 + 16.0
+            max_fit_lines = max(5, int((bot_y - dy - 16.0) // 20.0))
+            d_lines = _wrap_svg_lines(d_str, max_units=max(10.0, (sw - 30.0) / 11.4), max_lines=max_fit_lines)
             for li, ln in enumerate(d_lines):
-                parts.append(f'  <text x="{x0 + 18:.1f}" y="{dy + li * 21:.1f}" font-size="13.2" fill="{body_c}">{_esc(ln)}</text>')
+                parts.append(f'  <text x="{x0 + 18:.1f}" y="{dy + li * 20:.1f}" font-size="13.0" fill="{body_c}">{_esc(ln)}</text>')
 
         if is_f:
             # Crisp editorial checkmark / accent bar at bottom of culmination step

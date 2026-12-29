@@ -123,8 +123,8 @@ FONT_CANDIDATES: Dict[Tuple[str, bool], List[Tuple[str, int]]] = {
     ("inter", True): _SANS_BOLD,
     ("pt sans", False): _SANS_REG,
     ("pt sans", True): _SANS_BOLD,
-    ("dejavu sans", False): _SANS_REG,
-    ("dejavu sans", True): _SANS_BOLD,
+    ("dejavu sans", False): [(_mpl_dejavu("DejaVuSans.ttf"), 0)] + _SANS_REG,
+    ("dejavu sans", True): [(_mpl_dejavu("DejaVuSans-Bold.ttf"), 0)] + _SANS_BOLD,
     ("noto serif cjk sc", False): _CJK_SERIF_REG,
     ("noto serif cjk sc", True): _CJK_SERIF_BOLD,
     ("source han serif sc", False): _CJK_SERIF_REG,
@@ -308,7 +308,8 @@ def _render_text_frame(
             px = max(8, int(round(pt * dpi / 72.0)))
             fam = r.font.name or "PT Sans"
             first_fam = fam
-            fnt = _load_font(fam, bool(r.font.bold), px)
+            has_greek_math = any(ch in "αβγδεζηθλμρστφχψωΔΣΩ²³±≤≥≠≈" for ch in r.text)
+            fnt = _load_font("DejaVu Sans" if has_greek_math else fam, bool(r.font.bold), px)
             col = _extract_run_color(r)
             tokens.append((r.text, fnt, col))
         if not tokens:
