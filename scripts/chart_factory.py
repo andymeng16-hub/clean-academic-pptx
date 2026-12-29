@@ -3166,6 +3166,91 @@ def render_stacked_winner_minibars(
     return out_path
 
 
+def render_editorial_cover_plate(
+    spec: Dict[str, Any], vs: VisualSystem, width_in: float, height_in: float, out_path: Path
+) -> Path:
+    """Clean Matplotlib fallback for editorial_cover_plate when pure-Python renderer is used."""
+    from matplotlib.patches import Circle
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
+    ax.set_facecolor(vs.palette.paper)
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 12)
+    ax.axis("off")
+    ax.add_patch(Circle((6.8, 8.8), 2.1, fill=False, edgecolor=vs.palette.hairline, linestyle="--", lw=1.0))
+    ax.add_patch(Circle((6.8, 8.8), 0.55, facecolor=_blend_hex(vs.palette.accent, vs.palette.paper, 0.16), edgecolor=vs.palette.accent, lw=1.2))
+    ax.add_patch(Rectangle((1.6, 3.0), 3.0, 4.2, facecolor=vs.palette.table_tint, edgecolor=vs.palette.primary, lw=1.2))
+    ax.add_patch(Rectangle((3.6, 3.0), 4.0, 2.8, facecolor=vs.palette.paper, edgecolor=vs.palette.primary, lw=1.3))
+    ax.plot([0.5, 9.5], [3.0, 3.0], color=vs.palette.primary, lw=1.6)
+    ax.text(1.0, 10.6, str(spec.get("badge_value", "")), fontsize=10.5, fontweight="bold", color=vs.palette.accent)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_sankey_flow(
+    spec: Dict[str, Any], vs: VisualSystem, width_in: float, height_in: float, out_path: Path
+) -> Path:
+    """Clean Matplotlib fallback for sankey_flow (full smooth cubic Bézier version lives in svg_factory.py)."""
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
+    ax.set_facecolor(vs.palette.paper)
+    ax.set_xlim(0, 12)
+    ax.set_ylim(0, 6)
+    ax.axis("off")
+    mids = list(spec.get("mid_nodes") or [])
+    ends = list(spec.get("end_nodes") or [])
+    ax.add_patch(Rectangle((0.4, 0.8), 0.25, 4.4, facecolor=vs.palette.primary))
+    for i, m in enumerate(mids):
+        y = 4.6 - i * (4.0 / max(1, len(mids)))
+        col = vs.palette.accent if m.get("focal") else vs.palette.primary
+        ax.add_patch(Rectangle((5.2, y - 0.5), 0.25, 0.8, facecolor=col))
+        ax.text(5.0, y - 0.1, str(m.get("label", "")), ha="right", va="center", fontsize=10.0, fontweight="bold", color=col)
+    for i, e in enumerate(ends):
+        y = 4.4 - i * (3.8 / max(1, len(ends)))
+        col = vs.palette.accent if e.get("focal") else vs.palette.primary
+        ax.add_patch(Rectangle((9.2, y - 0.5), 0.25, 0.9, facecolor=col))
+        ax.text(9.6, y - 0.1, str(e.get("label", "")), ha="left", va="center", fontsize=10.0, fontweight="bold", color=col)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
+def render_thin_ring_donut(
+    spec: Dict[str, Any], vs: VisualSystem, width_in: float, height_in: float, out_path: Path
+) -> Path:
+    """Clean Matplotlib fallback for thin_ring_donut."""
+    return render_donut_small_multiples(
+        {"donuts": [{"title": spec.get("title", ""), "center": spec.get("center_value", ""), "slices": spec.get("slices") or []}]},
+        vs, width_in, height_in, out_path,
+    )
+
+
+def render_regional_corridor_map(
+    spec: Dict[str, Any], vs: VisualSystem, width_in: float, height_in: float, out_path: Path
+) -> Path:
+    """Clean Matplotlib fallback for regional_corridor_map (bespoke SVG version lives in svg_factory.py)."""
+    _apply_editorial_rc(vs)
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
+    ax.set_facecolor(vs.palette.paper)
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 6)
+    ax.axis("off")
+    pins = list(spec.get("pins") or [])[:4]
+    coords = [(6.2, 4.4), (7.0, 2.8), (6.0, 1.4), (3.4, 2.8)]
+    for i, pin in enumerate(pins):
+        px, py = coords[i]
+        col = vs.palette.accent if pin.get("focal") else vs.palette.primary
+        ax.scatter([px], [py], s=90 if pin.get("focal") else 55, color=col, zorder=4)
+        ax.text(px + 0.35, py, f"{pin.get('label', '')} {pin.get('value', '')}", va="center", fontsize=10.5, fontweight="bold", color=col)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
 def render_chart_from_spec(
     chart_spec: Dict[str, Any],
     vs: VisualSystem,
@@ -3202,6 +3287,10 @@ def render_chart_from_spec(
         "hanging_baseline_bar": render_hanging_baseline_bar,
         "node_link_metrics": render_node_link_metrics,
         "stacked_winner_minibars": render_stacked_winner_minibars,
+        "editorial_cover_plate": render_editorial_cover_plate,
+        "sankey_flow": render_sankey_flow,
+        "thin_ring_donut": render_thin_ring_donut,
+        "regional_corridor_map": render_regional_corridor_map,
     }
     kind = chart_spec.get("type", "event_study")
     if kind not in dispatch:

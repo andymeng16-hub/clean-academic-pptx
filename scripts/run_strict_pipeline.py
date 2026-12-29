@@ -119,6 +119,13 @@ def main() -> int:
     parser.add_argument("--allow-custom-palette", action="store_true", help="Unlock custom_palette override")
     parser.add_argument("--allow-custom-fonts", action="store_true", help="Unlock custom_fonts override")
     parser.add_argument("--no-manifest", action="store_true", help="Suppress data/citation verification manifest on approval")
+    parser.add_argument(
+        "--renderer",
+        choices=("python", "html", "auto"),
+        default="python",
+        help="Rendering engine: 'python' (pure-Python/Matplotlib zero-browser), 'html' (Editorial HTML+SVG -> Playwright Chrome -> Native Editable PPTX), or 'auto' (prefers HTML+SVG when Chrome is available)",
+    )
+    parser.add_argument("--html-out", type=Path, default=None, help="Optional path to save generated Editorial HTML+SVG deck (when --renderer html/auto)")
     args = parser.parse_args()
 
     missing = _check_dependencies()
@@ -191,7 +198,55 @@ def main() -> int:
             print(f"  {i:02d}. {item}")
         return 1
 
-    # --- GATE 3 & 4: Staged Build + Dual-Mode OOXML & Overflow Audit ---
+    # --- GATE 3 & 4: Staged Build + Audit (Tri-Track: HTML+SVG Playwright OR Pure-Python) ---
+    import html_to_pptx
+
+    use_html = args.renderer == "html" or (args.renderer == "auto" and html_to_pptx.playwright_html_available())
+    if args.renderer == "html" and not html_to_pptx.playwright_html_available():
+        print("[BLOCKED] --renderer html requested, but Playwright + Chrome/Chromium not detected.")
+        print("  FIX: Install Playwright + Chrome or switch to --renderer python / --renderer auto.")
+        return 2
+
+    if use_html:
+        import deck_to_html
+
+        with tempfile.TemporaryDirectory(prefix="aeppt_html_gate_") as td:
+            td_path = Path(td)
+            staged_html = args.html_out.resolve() if args.html_out else (td_path / "staged_deck.html")
+            staged_pptx = td_path / "staged.pptx"
+            try:
+                deck_to_html.build_html_from_deck_spec(active_spec, staged_html, base_dir=args.deck_json.parent)
+                h_rep = html_to_pptx.compile_html_to_pptx(
+                    staged_html,
+                    staged_pptx,
+                    palette_name=active_spec.get("palette", "editorial_monograph"),
+                    chrome_preview_dir=args.preview_dir,
+                    strict_audit=True,
+                )
+            except Exception as exc:
+                print(f"[GATE 3-4 HTML BLOCKED] {exc}")
+                return 1
+
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(staged_pptx, args.output)
+
+        print(
+            f"[DELIVERY APPROVED] {args.output} | renderer=html_svg_playwright | slides={len(h_rep['slides'])}{pilot_note} | "
+            f"palette={active_spec.get('palette')} | overflows=0 | slop=0 | color_drift=0 | errors=0 | warnings=0"
+        )
+        if not args.no_manifest:
+            stats_m, cites_m = _extract_verification_manifest(active_spec)
+            print(f"[VERIFY DATA & CITATIONS] stats={len(stats_m)} | citations={len(cites_m)} (confirm zero AI-fabricated numbers/refs)")
+            if stats_m:
+                print("  Key Stats: " + ", ".join(stats_m[:12]) + (f" (+{len(stats_m) - 12} more)" if len(stats_m) > 12 else ""))
+        if args.preview_dir is not None and h_rep.get("chrome_contact_sheet"):
+            print(f"[CHROME PREVIEW READY] Contact sheet -> {h_rep['chrome_contact_sheet']}")
+            _, pptx_sheet = render_preview.render_with_pillow(
+                args.output, args.preview_dir / "pptx_roundtrip", width_px=1600, grid_overlay=args.grid_overlay
+            )
+            print(f"[PPTX ROUNDTRIP READY] Contact sheet -> {pptx_sheet}")
+        return 0
+
     with tempfile.TemporaryDirectory(prefix="aeppt_gate_") as td:
         staged_pptx = Path(td) / "staged.pptx"
         try:

@@ -1,5 +1,5 @@
 {
-  "$schema_version": "4.0.0",
+  "$schema_version": "5.0.0",
   "visual_blueprint_assets": [
     "assets/grid_blueprints/blueprint_slide_grid_spec.png",
     "assets/grid_blueprints/blueprint_page_geometry.png",
@@ -59,7 +59,7 @@
     "tier_4_hairline_outlined": "Pure white interior step node (0.9-1.1pt solid primary border for core steps, dashed muted border for feedback/auxiliary steps)",
     "tier_5_open_typography": "Argument-first lead bullets, synthesis notes, and hairline-anchored conclusion takeaways (zero enclosing boxes)"
   },
-  "description": "Canonical machine-readable 12x8 Grid Blueprint Registry specifying exact slide coordinates, typography, spacing, 5-tier semantic box grammar, entity-locked semantic colors, and standard chart drafting methods for ALL 28 layout archetypes and ALL 28 chart/diagram types in clean-academic-pptx.",
+  "description": "Canonical machine-readable 12x8 Grid Blueprint Registry specifying exact slide coordinates, typography, spacing, 5-tier semantic box grammar, entity-locked semantic colors, and standard chart/SVG drafting methods for ALL 28 layout archetypes and ALL 32 chart/SVG diagram types in clean-academic-pptx (Tri-Track v5.0.0).",
   "canvas_and_grid": {
     "aspect_ratio": "16:9",
     "slide_width_in": 13.3333,
@@ -603,6 +603,34 @@
       "target_grid_box": "C7..C9 x R3..R8 (2.85 x 4.69 in)",
       "drafting_method": "Vertically stacked horizontal mini bar panels on calm mist plot strips where ONLY winning entity indices (`winners`) illuminate in locked entity colors while all non-winning peer bars stay neutral #DCDFE5 gray.",
       "required_keys": ["panels"]
+    },
+    "editorial_cover_plate": {
+      "family": "parametric_editorial_svg",
+      "host_layout": "cover_editorial (right plate C8..C12)",
+      "target_grid_box": "Right plate 432x540px in HTML+SVG (or C8..C12 in Python)",
+      "drafting_method": "Minimalist architectural/technical line-art SVG illustration (flat stone planes, crisp primary linework, concentric geometric calibration rings, single accent signal callout, drafting scale metadata) strictly locked to the deck's single palette (zero gradients, zero shadows).",
+      "required_keys": ["badge_value"]
+    },
+    "sankey_flow": {
+      "family": "parametric_editorial_svg",
+      "host_layout": "empirical_figure_dominant (full-width C1..C12 with optional bottom_metrics)",
+      "target_grid_box": "1152x432px in HTML+SVG (or C1..C12 x R2.5..R7)",
+      "drafting_method": "3-stage mathematical flow-conservation cubic Bézier Sankey diagram with calm graduated neutral ribbons, ONE focal accent leak/bottleneck path, zero-collision stage headers, and inline legend.",
+      "required_keys": ["source_node", "mid_nodes", "end_nodes", "links"]
+    },
+    "thin_ring_donut": {
+      "family": "parametric_editorial_svg",
+      "host_layout": "multi_panel_charts (2x2 quadrant) or empirical_figure_dominant",
+      "target_grid_box": "498x192px in 2x2 grid or C1..C6",
+      "drafting_method": "Institutional thin-ring SVG donut with crisp white slice gaps, centered tabular-nums total readout, and direct right-aligned callout rows (zero floating legend box).",
+      "required_keys": ["slices"]
+    },
+    "regional_corridor_map": {
+      "family": "parametric_editorial_svg",
+      "host_layout": "multi_panel_charts (2x2 quadrant) or empirical_figure_dominant",
+      "target_grid_box": "608x192px in 2x2 grid or C7..C12",
+      "drafting_method": "Minimalist geometric regional corridor SVG silhouette on subtle coordinate grid with proportional primary pins, ONE focal accent pin halo, and crisp leader callouts.",
+      "required_keys": ["pins"]
     }
   }
 }

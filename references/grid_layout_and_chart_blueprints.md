@@ -1,8 +1,8 @@
 # Master 12×8 Grid Blueprint & Standard Chart Drafting Bible (`grid_layout_and_chart_blueprints.md`)
 
-> **Single Source of Truth (`v4.0.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ 16:9 Slide Grid & Geometric Layout Guides: [assets/grid_blueprints/](../assets/grid_blueprints/) (`scripts/render_grid_blueprints.py`)
+> **Single Source of Truth (`v5.0.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ 16:9 Slide Grid & Geometric Layout Guides: [assets/grid_blueprints/](../assets/grid_blueprints/) (`scripts/render_grid_blueprints.py`)
 >
-> 本规范用**严格 12×8 二维栅格坐标法**永久固化了本 Skill 全部 **28 种页面版式** 与 **28 种图表/流程图** 的**标准定位坐标、五级方框语义语法、实体锁定语义配色、字号层级、间距留白与标准制图方法**。任何模型（Antigravity / WorkBuddy / Codex / Claude）或人工排版均必须按此蓝图执行，严禁自由估算坐标或魔改图内结构。
+> 本规范用**严格 12×8 二维栅格坐标法**永久固化了本 Skill 全部 **28 种页面版式** 与 **32 种图表/参数化编辑风 SVG** 的**标准定位坐标、五级方框语义语法、实体锁定语义配色、字号层级、间距留白与标准制图方法**。支持三轨渲染引擎（HTML+SVG 自由高定 / WorkBuddy `deck.json`→HTML+SVG / 纯 Python 兜底）。
 
 ---
 
@@ -117,9 +117,9 @@
 
 ---
 
-## 3. Standard Grid Drafting Methods for ALL 28 Charts & Diagrams (28 种图表与研报流程图标准制图法与落位表)
+## 3. Standard Grid Drafting Methods for ALL 32 Charts, Flowcharts & Parametric Editorial SVGs (32 种图表与编辑风 SVG 标准制图法与落位表)
 
-All 28 charts are generated at **300 DPI** on flat `#FFFFFF` (or matched `paper`) canvas by [scripts/chart_factory.py](../scripts/chart_factory.py) with **zero top/right spines**, **zero drop shadows**, **zero boxed legends** (direct end/bar/inline labels only), **locked palette / `chart_ramp` / `entity_colors`**, and **strict leading-zero decimals (`0.04`, `-0.04`, `0.96`)**.
+All 32 charts render either as **single-palette-locked inline `<svg>` (3× Retina ~288–300 DPI via [scripts/svg_factory.py](../scripts/svg_factory.py) + Playwright Chrome)** or at **300 DPI via [scripts/chart_factory.py](../scripts/chart_factory.py)** with zero top/right spines, zero drop shadows, zero boxed legends, locked palette tokens, and strict leading-zero decimals (`0.04`, `-0.04`).
 
 ### A. ABS 4* / UTD24 Econometric & Core Quantitative Charts (1–6)
 
@@ -174,8 +174,17 @@ All 28 charts are generated at **300 DPI** on flat `#FFFFFF` (or matched `paper`
 | 27 | `node_link_metrics` | `regression_visual_split` (`C7..C12 × R3..R6`, `5.90 × 3.08 in`) | Aspect-equal paired circular metric nodes connected by flat tapered mist bands (`Polygon`) with centered directional arrow and dynamically offset Accent micro-dot beside each focal digit (zero oval squash, zero gradients). Keys: `pairs`. |
 | 28 | `stacked_winner_minibars` | `curve_minibar_dashboard` (`C7..C9 × R3..R8`, `2.85 × 4.69 in`) or `multi_panel_charts` | Vertically stacked horizontal mini bar panels on calm mist plot strips where ONLY winning indices (`winners`) light up in locked entity colors while all non-winning peer bars stay neutral `#DCDFE5` gray. Keys: `panels`. |
 
+### F. Parametric Editorial SVG Illustrations & Executive Visuals (29–32, `v5.0.0`, [scripts/svg_factory.py](../scripts/svg_factory.py))
+
+| # | `chart_spec.type` | Recommended Host Layout & Target Grid Box | Standard Single-Palette SVG Drafting Method & Required Keys |
+|---|---|---|---|
+| 29 | `editorial_cover_plate` | `cover_editorial` (Right architectural plate `C8..C12`) | Minimalist architectural/technical engraving SVG plate (flat tonal planes, crisp `1.2–1.45 px` primary ink linework, concentric geometric calibration rings, single accent signal badge, drafting scale metadata) locked 100% to `palette`. Keys: `badge_value`. |
+| 30 | `sankey_flow` | `empirical_figure_dominant` (Full-width `C1..C12` + optional `bottom_metrics`) | 3-stage mathematical flow-conservation smooth cubic Bézier Sankey diagram with calm graduated ribbons, ONE focal accent leak/bottleneck path, zero-collision stage headers, and inline legend. Keys: `source_node`, `mid_nodes`, `end_nodes`, `links`. |
+| 31 | `thin_ring_donut` | `multi_panel_charts` (`2×2` quadrant) or `empirical_figure_dominant` | Crisp institutional thin-ring SVG donut with white slice gaps, centered `tabular-nums` total readout, and direct right-aligned callout rows (zero legend box). Keys: `slices`. |
+| 32 | `regional_corridor_map` | `multi_panel_charts` (`2×2` quadrant) or `empirical_figure_dominant` | Minimalist geometric regional corridor SVG silhouette on subtle coordinate grid with proportional primary pins, ONE focal accent pin halo, and crisp leader callouts. Keys: `pins`. |
+
 ---
 
 ## 4. Machine-Checkable Synchronization Guarantee
 
-Every layout ID and chart ID in [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) is **automatically asserted for 1-to-1 parity** against `validate_deck_spec.VALID_LAYOUTS` (28) and `VALID_CHART_TYPES` (28) inside [tests/test_skill_suite.py](../tests/test_skill_suite.py). Adding or modifying any layout or chart requires updating both the Python renderer and this canonical grid blueprint registry so specs, code, and audits never drift.
+Every layout ID and chart ID in [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) is **automatically asserted for 1-to-1 parity** against `validate_deck_spec.VALID_LAYOUTS` (28) and `VALID_CHART_TYPES` (32) inside [tests/test_skill_suite.py](../tests/test_skill_suite.py). Adding or modifying any layout or chart requires updating both the Python/SVG renderer and this canonical grid blueprint registry so specs, code, and audits never drift.

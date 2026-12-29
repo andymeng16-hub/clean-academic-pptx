@@ -1,9 +1,9 @@
 # `clean-academic-pptx`（去 AI 味学术与研报 PPTX 生成与重排工具）
 
-**12×8 二维栅格排版 · 28 版式 + 28 出版级数据叙事图表与研报流程图 · 实体锁定语义色 · 插画描边去 AI 味 · 五道硬约束闸门（中英双语）**
+**三轨引擎（HTML+内联 SVG→Playwright→原生可编辑 PPTX / WorkBuddy 零风险 JSON→HTML+SVG / 纯 Python 兜底）· 28 版式 + 32 图表与编辑风 SVG · 单一色板全盘核检（中英双语）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-4.0.0-B83A2D.svg)](./SKILL_ZH.md)
+[![Version](https://img.shields.io/badge/Version-5.0.0-B83A2D.svg)](./SKILL_ZH.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/grid_layout_and_chart_blueprints.md)
 
 > **English README**: [README.md](./README.md) ｜ **中文执行手册**: [SKILL_ZH.md](./SKILL_ZH.md) ｜ **English Entry**: [SKILL.md](./SKILL.md) ｜ **AI 贡献与问题解决记录**: [AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **完整双语法律免责声明**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -57,7 +57,7 @@
   - [Sheet 2 / 4 — 学术对比、台账、指标、象限、时间轴与收尾（07–12）](./assets/grid_blueprints/blueprint_sheet_02_academic_analytical.png)
   - [Sheet 3 / 4 — 项目管理原生矢量（13–17）＋ 12×8 网格常量速查卡](./assets/grid_blueprints/blueprint_sheet_03_pm_vectors.png)
   - [Sheet 4 / 4 — 多图联动、研报答辩与数据叙事复合版式（18–28）](./assets/grid_blueprints/blueprint_sheet_04_multipanel_consulting.png)
-- **全部 28 版式 + 28 图表坐标与制图法总规范**：[references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) ｜ **机器可读 JSON 注册表**：[templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json)
+- **全部 28 版式 + 32 图表与参数化编辑风 SVG 坐标与制图法总规范**：[references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) ｜ **三轨 HTML+SVG 美工指南**：[references/html_svg_art_direction.md](./references/html_svg_art_direction.md) ｜ **机器可读 JSON 注册表**：[templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json)
 
 ---
 
@@ -69,7 +69,7 @@
 | **02｜零 AI Slop、零标题横线、零指标堆砌** | 禁用渐变、发光、玻璃拟态、装饰几何、胶囊标签、Emoji、线性图标泛滥、**标题下方横线（`R02-TITLE-UNDERLINE`）**、**3 个以上大字 KPI 堆砌（`R02-AI-KPI-STACK`）**及非图表页 `> 6` 条细线牢笼（`R02-LINE-CLUTTER`）。 | `validate_deck_spec.py` + `audit_pptx_design.py` |
 | **03｜横纵二维栅格、高清防拉糊与孤词防溢出** | 严格锁定 `C1..C12` × `R1..R8` 二维坐标；`R1` 垂直居中单行大标题（`28.0–32.0 pt`）、`R2.5` 起排、`C8`–`C9` 间留出 `2g = 0.40"` 呼吸通道，侧栏支持 `18.0 pt` 主标题＋`12.5 pt` 强调色副标题＋`15.0 pt` 正文；遵循投影舒适字号（`R03-MIN-FONT`）、左右包络齐平（`R03-ENVELOPE-DRIFT`）、**图片防放大失真核检（`R03-IMAGE-UPSCALE >= 110 DPI`）**、**尾行单孤词并合检出（`R03-ORPHAN-LINE`）**与数学文本溢出检测（`R03-TEXT-OVERFLOW`）。 | `grid_engine.py` + `audit_pptx_design.py` |
 | **04｜克制 WCAG 色板、实体锁定语义色与无障碍** | 严格遵循单一主色 + 单一强调色 + 中性色（多视图图表支持 4 组低饱和实体锁定语义色 `entity_colors`）且字体家族 `<= 2` 种（**19 套 WCAG 色板（新增极简炭黑珊瑚红 `editorial_monograph`）+ 7 套 SIL OFL 1.1 免费中英字配（新增全无衬线 `cjk_modern_sans`）**）；全图自动写入 OOXML 读屏 **Alt Text（`R04-ALT-TEXT`）**，并支持可选 **`progressive_reveal`** + **`dim_after_reveal`**。 | `design_tokens.py` + `build_academic_deck.py` |
-| **05｜28 种版式、28 种数据叙事图表与内容紧贴框体** | 禁止正文副标题（`R05-CONTENT-SUBTITLE`）与连续两页版式重复（`R05-CONSECUTIVE-DUP`）。覆盖 12 种学术版式、5 种项目管理矢量版式、6 种多图与咨询矩阵、2 种研报答辩版式、**3 种多视图数据叙事复合版式（`regression_visual_split`、`table_chart_diagnosis`（含赢家单元格高亮三线表）、`curve_minibar_dashboard`）**、**28 种出版级图表与信息图（新增 `hanging_baseline_bar`、`node_link_metrics`、`stacked_winner_minibars`、多实体 `area_line_combo` 与图内弯箭头 `annotations`）**，支持**内容紧贴式 90° 直角纯色实心/细描线框体**（彻底消除框内底部空洞，零渐变/阴影/圆角），以及 **`figure_style: "line_art"` 插画描边重绘引擎**。 | `build_academic_deck.py` + `chart_factory.py` + `redraw_illustration_lineart.py` |
+| **05｜三轨 HTML+SVG→PPTX 引擎、28 版式与 32 图表/SVG** | 禁止正文副标题（`R05-CONTENT-SUBTITLE`）与连续两页版式重复（`R05-CONSECUTIVE-DUP`）。**`v5.0.0` 三轨架构**：**轨道 A** 支持强模型直写 16:9 HTML + 定制内联 SVG 插画，经 `html_to_pptx.py --strict` 完成单一色板全盘核检（`R04-HTML-COLOR-DRIFT`）、真实 DOM 溢出核检与原生可编辑 `.pptx` 转译；**轨道 B（WorkBuddy 安全首选）** 让轻量模型只写白名单 `deck.json`，由 `deck_to_html.py` + `svg_factory.py` 自动编译为单一色板编辑风 HTML + 参数化 SVG（建筑线稿封面、三阶段贝塞尔桑基、细环占比、区域走廊地图、平滑双编码波、悬垂基线柱、圆环连线）再转原生 `.pptx`；**轨道 C** 完整保留纯 Python 无浏览器兜底引擎。 | `html_to_pptx.py` + `deck_to_html.py` + `svg_factory.py` + `build_academic_deck.py` |
 | **06｜深层叙述引导、去 AI 化语体与洁净标点** | 新增 **Phase 0 评委视角叙述与视觉思考协议**（[narrative_logic_and_visual_thinking.md](./references/narrative_logic_and_visual_thinking.md)）及每页可选 `narrative_brief` 思考槽位，在写 JSON 前引导大模型先理清评委追问主线、双端瓶颈、真实信息拓扑与唯一视觉焦点；代码级硬拦截标题/导语/结论同义复读（`R06-ECHO-CHAMBER`）与空洞套话流程图节点（`R06-GENERIC-NODE`），叠加中英六层学术去 AI 化、去隐喻（`R06-METAPHOR`）、二元文本范式、小数前导 `0` 与 `ST-06` 零符号标点。 | `audit_slide_text.py` + `validate_deck_spec.py` + `run_strict_pipeline.py` |
 
 ---
@@ -98,13 +98,17 @@ git clone https://github.com/andymeng16-hub/clean-academic-pptx.git \
 参照 [`templates/deck_spec_schema.json`](./templates/deck_spec_schema.json) 与 [`templates/grid_blueprint_registry.json`](./templates/grid_blueprint_registry.json) 编写您的 `deck.json`，随后执行闸门管线：
 
 ```bash
-# 模式 A（从零新建）：长稿（>= 8 页）推荐先生成 3 页小样确认字号与风格
+# 轨道 B（WorkBuddy / 轻量模型首选，自动调用本机 Chrome）：安全 deck.json → 单一色板 HTML+SVG → 原生可编辑 PPTX
 python3 scripts/run_strict_pipeline.py path/to/deck.json \
-  -o /tmp/pilot3.pptx --pilot 3 --auto-fix --preview-dir /tmp/previews --grid-overlay
+  -o /tmp/final_deck.pptx --renderer auto --html-out /tmp/final_deck.html --auto-fix --preview-dir /tmp/previews
 
-# 模式 A（全稿构建、五道审核、生成带栅格线预览图及数据/文献核对清单）
+# 轨道 A（强视觉模型专用）：手写 16:9 HTML+SVG 直出原生可编辑 PPTX（含单色板/溢出/去 AI 腔硬检）
+python3 scripts/html_to_pptx.py path/to/art_directed_deck.html \
+  -o /tmp/final_deck.pptx --palette editorial_monograph --strict --audit-text --preview-dir /tmp/previews
+
+# 轨道 C（纯 Python 无浏览器兜底 / 长稿先出 3 页小样）
 python3 scripts/run_strict_pipeline.py path/to/deck.json \
-  -o /tmp/final_deck.pptx --auto-fix --preview-dir /tmp/previews --grid-overlay
+  -o /tmp/pilot3.pptx --renderer python --pilot 3 --auto-fix --preview-dir /tmp/previews --grid-overlay
 
 # 模式 B（存量 .pptx 重排版）：先自动剥离旧页眉页脚、无损提取图文并输出二维对齐与故事线增删并拆调序报告
 python3 scripts/ingest_pptx_for_redesign.py existing_draft.pptx \
@@ -117,7 +121,7 @@ python3 scripts/redraw_illustration_lineart.py glossy_input.png \
 # 重新渲染全部 9 张 16:9 幻灯片网格与几何排版指南图
 python3 scripts/render_grid_blueprints.py --out-dir assets/grid_blueprints
 
-# 静态完整性校验与 29 项端到端自动化测试
+# 静态完整性校验与 30 项端到端自动化测试
 python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ```
 
@@ -137,13 +141,13 @@ clean-academic-pptx/
 ├── assets/grid_blueprints/                # 9 张预渲染 16:9 幻灯片网格与几何排版指南图
 ├── templates/
 │   ├── deck_spec_schema.json              # deck.json 声明式字段白名单 Schema
-│   └── grid_blueprint_registry.json       # 全部 28 版式 + 28 图表机器可读坐标注册表
-├── references/                            # 10 份按需加载设计规范、Phase 0 思考协议、五级方框语法与重排协议
+│   └── grid_blueprint_registry.json       # 全部 28 版式 + 32 图表与编辑风 SVG 机器可读坐标注册表
+├── references/                            # 11 份按需加载设计规范、HTML+SVG 美工协议、Phase 0 思考协议与重排协议
 ├── examples/
 │   └── humanizer_slide_before_after.md    # 学术幻灯片去 AI 腔前后改写对照参考
-├── scripts/                               # 14 个本地 Python 构建、制图、线稿重绘、审计与预览脚本
+├── scripts/                               # 17 个本地 Python 构建、HTML+SVG 编译、参数化 SVG、制图、审计与预览脚本
 └── tests/
-    └── test_skill_suite.py                # 29 项端到端与对抗性反 AI Slop 自动化测试
+    └── test_skill_suite.py                # 30 项端到端与对抗性反 AI Slop 自动化测试
 ```
 
 ---

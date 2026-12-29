@@ -99,6 +99,10 @@ VALID_CHART_TYPES: Set[str] = {
     "hanging_baseline_bar",
     "node_link_metrics",
     "stacked_winner_minibars",
+    "editorial_cover_plate",
+    "sankey_flow",
+    "thin_ring_donut",
+    "regional_corridor_map",
 }
 
 ALLOWED_TOP_KEYS: Set[str] = {
@@ -166,6 +170,7 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "mid_chart_spec",
     "diagnosis_blocks",
     "takeaway_blocks",
+    "bottom_metrics",
     "progressive_reveal",
     "dim_after_reveal",
     "chart_spec",

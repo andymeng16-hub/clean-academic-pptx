@@ -1030,6 +1030,11 @@ def audit_deck_spec(deck: Dict[str, Any], mode_override: str | None = None) -> T
             check_phrase_field(lm.get("label"), f"{mloc}.label")
             if lm.get("note"):
                 report.findings.extend(scan_humanizer_tells(str(lm["note"]), f"{mloc}.note", mode=mode, is_bullet=False))
+        for bm_idx, bm in enumerate(slide.get("bottom_metrics") or [], start=1):
+            bmloc = f"{sloc}.bottom_metrics[{bm_idx}]"
+            check_phrase_field(bm.get("label"), f"{bmloc}.label")
+            if bm.get("note"):
+                report.findings.extend(scan_humanizer_tells(str(bm["note"]), f"{bmloc}.note", mode=mode, is_bullet=False))
 
         # Horizontal ledger rows
         for r_idx, row in enumerate(slide.get("rows") or [], start=1):

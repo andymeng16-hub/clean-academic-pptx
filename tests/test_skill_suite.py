@@ -1874,6 +1874,137 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                 bx_h_in = bx.height / grid_engine.EMU_PER_INCH
                 self.assertLess(bx_h_in, 3.80, f"Framed contrast box stretched with dead air: {bx_h_in:.2f} in")
 
+    def test_v5_tri_track_html_svg_to_editable_pptx_and_single_palette_lock(self) -> None:
+        import subprocess
+        import deck_to_html
+        import html_to_pptx
+        import svg_factory
+
+        # 1. Verify all 4 new v5 chart types render cleanly in BOTH svg_factory (Track B) AND chart_factory (Track C fallback)
+        vs = design_tokens.get_visual_system("editorial_monograph", "cjk_modern_sans")
+        new_specs = [
+            {"type": "editorial_cover_plate", "badge_value": "清洁专利 +14.6% (p < 0.01)"},
+            {
+                "type": "sankey_flow",
+                "source_node": {"label": "补贴总额", "sub": "12,000 万", "value": 12000},
+                "mid_nodes": [{"id": "a", "label": "基础研发", "value": 8000}, {"id": "b", "label": "重复申报", "value": 4000, "focal": True}],
+                "end_nodes": [{"id": "p", "label": "专利产出", "value": 8000}, {"id": "l", "label": "低效损耗", "value": 4000, "focal": True}],
+                "links": [{"from": "a", "to": "p", "value": 8000}, {"from": "b", "to": "l", "value": 4000, "focal": True}],
+            },
+            {"type": "thin_ring_donut", "center_value": "48,600", "slices": [{"label": "试点组", "value": 38.2}, {"label": "对照组", "value": 61.8}]},
+            {"type": "regional_corridor_map", "pins": [{"label": "长三角", "value": "+18.4%", "focal": True}, {"label": "珠三角", "value": "+14.2%"}]},
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            for idx_n, cs in enumerate(new_specs):
+                svg_str = svg_factory.render_chart_html_snippet(cs, vs, 500, 260)
+                self.assertIn("<svg", svg_str)
+                png_out = td_path / f"fallback_{idx_n}.png"
+                chart_factory.render_chart_from_spec(cs, vs, 6.0, 3.5, png_out)
+                self.assertTrue(png_out.exists() and png_out.stat().st_size > 1000)
+
+            # 2. If Playwright + Chrome are installed locally, verify FULL Track B (deck.json -> HTML+SVG -> Native Editable PPTX)
+            #    AND adversarial Single-Palette Color Drift + CSS Slop quarantine!
+            if html_to_pptx.playwright_html_available():
+                spec = {
+                    "mode": "paper_seminar",
+                    "palette": "editorial_monograph",
+                    "font_pairing": "cjk_modern_sans",
+                    "slides": [
+                        {
+                            "layout": "cover_editorial",
+                            "kicker": "EMPIRICAL MONOGRAPH 2026",
+                            "title": "城市碳定价与企业绿色创新：政策与技术转向",
+                            "subtitle": "基于交错双重差分的专利结构实证研究",
+                            "meta_phrases": ["示例研究团队", "示范大学商学院", "新加坡"],
+                            "meta_phrase": "2026 年度研讨会",
+                            "chart_spec": new_specs[0],
+                        },
+                        {
+                            "layout": "empirical_figure_dominant",
+                            "title": "机制诊断：财政研发补贴流向与低效损耗拆解",
+                            "chart_spec": new_specs[1],
+                            "bottom_metrics": [
+                                {"value": "64.0%", "label": "有效转化占比", "note": "基础研发贡献核心增量。"},
+                                {"value": "11.0%", "label": "重复立项损耗", "note": "跨部门申报未形成产出。", "focal": True},
+                                {"value": "+0.146", "label": "试点专利弹性", "note": "碳价倒逼研发向高价值集中。"},
+                            ],
+                        },
+                        {
+                            "layout": "table_chart_diagnosis",
+                            "title": "质量信号：赢家高亮表与双编码转化波形诊断",
+                            "table": {
+                                "headers": ["内容组", "曝光量", "点击率", "完播率"],
+                                "entity_rows": [0, 1],
+                                "rows": [["V1", "26,702", "16%", "5%"], ["V2", "9,092", "14%", "10%"]],
+                                "winner_cells": [{"row": 0, "col": 1, "entity": 0}, {"row": 1, "col": 3, "entity": 1}],
+                            },
+                            "chart_spec": {
+                                "type": "area_line_combo",
+                                "x_labels": ["0h", "24h", "48h", "72h"],
+                                "entities": [
+                                    {"label": "V1", "entity": 0, "area_values": [1, 12, 2, 0.5], "line_values": [0, 7, 1, 0.2]},
+                                    {"label": "V2", "entity": 1, "area_values": [0.2, 4, 6, 1], "line_values": [0, 2, 5, 0.8]},
+                                ],
+                            },
+                            "diagnosis_blocks": [
+                                {"entity": 0, "code": "V1", "tag": "高曝光组", "text": "算法推流强势但衰减偏快。"},
+                                {"entity": 1, "code": "V2", "tag": "强完播组", "text": "内容驱动 10% 最高完播。"},
+                            ],
+                        },
+                    ],
+                }
+                sp = td_path / "v5_spec.json"
+                sp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+                out_pptx = td_path / "v5_html_ok.pptx"
+                out_html = td_path / "v5_html_ok.html"
+                res = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPTS_DIR / "run_strict_pipeline.py"),
+                        str(sp),
+                        "-o",
+                        str(out_pptx),
+                        "--renderer",
+                        "html",
+                        "--html-out",
+                        str(out_html),
+                    ],
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+                self.assertIn("[DELIVERY APPROVED]", res.stdout)
+                self.assertIn("color_drift=0", res.stdout)
+                self.assertTrue(out_html.exists() and out_pptx.exists())
+
+                # Verify native editability inside compiled .pptx (native textboxes + native table + crisp SVG pics)
+                prs = Presentation(str(out_pptx))
+                self.assertEqual(len(prs.slides), 3)
+                self.assertTrue(any(sh.has_table for sh in prs.slides[2].shapes), "Expected native editable table on Slide 3")
+                self.assertGreaterEqual(sum(1 for sh in prs.slides[0].shapes if sh.has_text_frame), 6)
+
+                # Adversarial 1: Rogue foreign color inside CSS/SVG MUST trigger R04-HTML-COLOR-DRIFT quarantine!
+                bad_col_html = td_path / "bad_color.html"
+                bad_col_html.write_text(
+                    '<!DOCTYPE html><html><body data-palette="editorial_monograph"><section class="slide" style="width:1280px;height:720px;background:#FFFFFF;"><div style="color:#00FF00;font-size:28px;">Neon Drift</div></section></body></html>',
+                    encoding="utf-8",
+                )
+                with self.assertRaises(RuntimeError) as cm_col:
+                    html_to_pptx.compile_html_to_pptx(bad_col_html, td_path / "no1.pptx", palette_name="editorial_monograph", strict_audit=True)
+                self.assertIn("R04-HTML-COLOR-DRIFT", str(cm_col.exception))
+
+                # Adversarial 2: CSS box-shadow + gradient slop MUST be quarantined!
+                bad_slop_html = td_path / "bad_slop.html"
+                bad_slop_html.write_text(
+                    '<!DOCTYPE html><html><body data-palette="editorial_monograph"><section class="slide" style="width:1280px;height:720px;background:#FFFFFF;"><div style="width:300px;height:120px;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,0.2);background:linear-gradient(#22252A,#C43A32);">Slop</div></section></body></html>',
+                    encoding="utf-8",
+                )
+                with self.assertRaises(RuntimeError) as cm_slop:
+                    html_to_pptx.compile_html_to_pptx(bad_slop_html, td_path / "no2.pptx", palette_name="editorial_monograph", strict_audit=True)
+                self.assertIn("R01-CSS-SHADOW", str(cm_slop.exception))
+                self.assertIn("R02-CSS-GRADIENT", str(cm_slop.exception))
+
     @staticmethod
     def grid_ref_r1() -> float:
         return grid_engine.EditorialGrid().row_top(1)

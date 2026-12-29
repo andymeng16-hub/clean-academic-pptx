@@ -1,6 +1,6 @@
 # 去 AI 味学术与研报 PPTX 制作与强约束重排 Skill（`clean-academic-pptx` 中文指南）
 
-> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`4.0.0`（极简高定数据叙事引擎・实体锁定语义色・图内弯箭头标注・赢家高亮三线表・内容紧贴式框体・Phase 0 评委思考协议・28 版式 / 28 图表 / 19 色板 / 7 免费开源字配）
+> 对应英文主入口：[SKILL.md](./SKILL.md) ｜ 版本：`5.0.0`（三轨分层引擎：强模型 HTML+SVG 自由高定 / WorkBuddy `deck.json`→参数化编辑风 SVG+HTML→Playwright→原生可编辑 PPTX / 纯 Python 兜底・单一色板全盘核检・28 版式 / 32 图表与 SVG / 19 色板 / 7 免费开源字配）
 
 ---
 
@@ -24,14 +24,16 @@
    - **标题下方严禁加横线（`R02-TITLE-UNDERLINE`）**：取消所有主标题与栏标题下方的装饰短线或通栏横线。
    - **任何图形严禁带阴影（`R01-SHADOW` + `R01-THEME-SHADOW`）**：不仅清空所有形状/线条/图片阴影，还自动清空 PPT 主题 XML（`ppt/theme/theme1.xml`）里的默认阴影样式，彻底杜绝 PowerPoint 隐形投影。
    - **有意识的负空间与可选虚线图框（`image_placeholder` / `side_figure_path`）**：封面右侧、核心问题页左栏中段与结论页右上侧默认保留呼吸负空间，严禁硬塞装饰图；若作者需要留出插图/实拍图/二维码位置，可配置 `image_placeholder` 生成无填充、零阴影的细虚线定位框（标注网格与英寸尺寸），或直接用 `backdrop_photo` / `side_figure_path` 插入实图。
-2. **唯一合法入口（存量 PPT 重排先做对齐与叙事线诊断，新建长稿先跑 `--pilot 3`）**：
+2. **三轨分层合法入口（强模型高定 HTML+SVG / WorkBuddy 零风险 `deck.json→HTML+SVG` / 纯 Python 兜底）**：
    ```bash
+   # 轨道 B（WorkBuddy / 轻量模型首选，自动检测本机 Chrome）：只写安全白名单 deck.json，Python 确定性生成单一色板编辑风 HTML+SVG 并经 Playwright 转译为 100% 原生可编辑 PPTX
+   python3 scripts/run_strict_pipeline.py <deck.json> -o <output.pptx> --renderer auto --html-out <deck.html> --auto-fix --preview-dir <preview_dir>
+   # 轨道 A（强视觉模型专用）：直接手写 16:9 单一色板 HTML + 定制 SVG 插画，过 DOM 溢出/反 AI Slop/单色板全盘硬检后编译为原生可编辑 PPTX
+   python3 scripts/html_to_pptx.py <deck.html> -o <output.pptx> --palette editorial_monograph --strict --audit-text --preview-dir <preview_dir>
+   # 轨道 C（无浏览器沙盒兜底 / 长稿先出 3 页小样）
+   python3 scripts/run_strict_pipeline.py <deck.json> -o <pilot.pptx> --renderer python --pilot 3 --auto-fix --preview-dir <preview_dir> --grid-overlay
    # 模式 B（接到已有 .pptx 需要重排版时必先执行）：提取图文表 + 诊断二维对齐缺陷 + 输出故事叙述线增/删/并/拆/调序提案表
    python3 scripts/ingest_pptx_for_redesign.py <input.pptx> --out-dir ./redesign_audit --mode paper_seminar
-   # 第一步（>= 8 页时推荐）：先出 3 页小样确认版式与字号
-   python3 scripts/run_strict_pipeline.py <deck.json> -o <pilot.pptx> --pilot 3 --auto-fix --preview-dir <preview_dir> --grid-overlay
-   # 第二步：生成并审核全套 PPT（通过时自动输出数字与文献核对清单，防 AI 幻觉造假）
-   python3 scripts/run_strict_pipeline.py <deck.json> -o <output.pptx> --auto-fix --preview-dir <preview_dir> --grid-overlay
    ```
    - **存量 PPT 重排版双轨原则**（详见 [references/redesign_and_storyline_protocol.md](./references/redesign_and_storyline_protocol.md)）：严禁对原稿逐页机械照搬；必须同时输出**（1）二维栅格对齐与视觉去噪清单**与**（2）故事叙述线增删并拆调序提案**（识别缺失的识别策略/局限页、多余目录/致谢页、重复页、超载页及逻辑倒序页）；建议新增页严禁编造数据，缺项一律标注 `[AUTHOR INPUT NEEDED]` 请作者确认。
    - `--auto-fix` 仅安全修复纯语法问题（词组首字母大写、前导 `0` 补全如 `.04` → `0.04`、页眉斜线 `01 / 标题` → `01  标题`），**绝不篡改任何数字与引用**。
@@ -62,17 +64,18 @@
 
 ---
 
-## 一、28 种二维栅格版式、28 种图表与 19 套配色速查
+## 一、28 种二维栅格版式、32 种图表与参数化 SVG、19 套配色速查
 
 ### 1. 28 种版式枚举（严禁连续两页重复）
 - **学术叙事（12 种）**：`cover_editorial`、`section_monolith`、`thesis_asymmetric_split`、`empirical_figure_dominant`、`booktabs_table_spread`、`equation_derivation`、`two_column_contrast`、`horizontal_ledger`、`kpi_metric_lead`、`matrix_framework`、`timeline_process`、`conclusion_synthesis`
 - **项目管理原生矢量（5 种）**：`gantt_roadmap`、`wbs_hierarchy`、`cpm_network`、`raci_matrix`、`stage_gate`
 - **多图联动、架构、咨询矩阵、研报答辩与数据叙事复合版式（11 种）**：`multi_panel_charts`、`kpi_architecture_split`、`small_multiples_grid`、`executive_matrix_summary`、`strategy_evidence_split`、`swimlane_strategy_matrix`、`research_report_synthesis`、`team_platform_grid`、**`regression_visual_split`（双栏极简实证拆分：KPI＋悬垂基线柱图＋圆环连线图）**、**`table_chart_diagnosis`（赢家高亮三线表＋实体锁色气泡图＋2×2 诊断微卡片）**、**`curve_minibar_dashboard`（留存衰减曲线＋三层赢家迷你柱图＋实体结论卡）**
 
-### 2. 28 种内置出版级图表枚举（[scripts/chart_factory.py](./scripts/chart_factory.py)）
+### 2. 32 种内置出版级图表与编辑风 SVG 枚举（[scripts/svg_factory.py](./scripts/svg_factory.py) + [scripts/chart_factory.py](./scripts/chart_factory.py)）
+- **编辑风参数化 SVG 插画与高定信息图（`v5.0.0` 新增）**：**`editorial_cover_plate`（建筑/科研极简线稿封面插画）**、**`sankey_flow`（三阶段贝塞尔桑基流向图）**、**`thin_ring_donut`（极简细环占比图）**、**`regional_corridor_map`（极简区域走廊打点地图）**
 - **ABS 4* 实证计量**：`event_study`、`marginal_effects_jn`、`inverted_u`、`forest_robustness`、`bar_comparison`、`line_series`（支持实体锁色与图内弯箭头 `annotations`）
 - **think-cell 与战略评估模型**：`waterfall_bridge`、`stacked_bar_cagr`、`clustered_diff_bar`、`marimekko`、`butterfly_tornado`、`combo_bar_line`、`line_target_band`、`donut_small_multiples`、`harvey_ball_matrix`
-- **商科诊断、项目管理、研报流程图与极简信息图**：`area_line_combo`（支持多实体半透明面积波＋折线＋弯箭头标注）、`radar_multi_dim`、`bubble_matrix`（支持实体锁色）、`treemap_drivers`（冷灰基准 vs 彩块调控项）、`evm_burndown`、`risk_matrix`、`venn_three_way`、`causal_loop_diagram`、`research_roadmap_flow`、`mechanism_architecture_flow`、**`hanging_baseline_bar`（悬垂基线柱图）**、**`node_link_metrics`（等比圆环连线指标图）**、**`stacked_winner_minibars`（多层仅高亮赢家的迷你水平柱图）**
+- **商科诊断、项目管理、研报流程图与极简信息图**：`area_line_combo`（平滑贝塞尔多实体面积波＋折线＋弯箭头标注）、`radar_multi_dim`、`bubble_matrix`、`treemap_drivers`、`evm_burndown`、`risk_matrix`、`venn_three_way`、`causal_loop_diagram`、`research_roadmap_flow`、`mechanism_architecture_flow`、`hanging_baseline_bar`、`node_link_metrics`、`stacked_winner_minibars`
 
 ### 3. 19 套 WCAG 校检配色（`palette`）与 7 套字体组合（`font_pairing`）
 - **常规学术、咨询、现代商科与基金答辩（9 套）**：**`editorial_monograph`（极简建筑炭黑 `#22252A` + 珊瑚红 `#C43A32` + 纯白画布 + 4 组低饱和实体语义色）**、`oxford_editorial`、`crimson_consulting`、`mauve_monograph`、`botanical_archive`、`slate_monograph`、`burgundy_canon`、`cobalt_amber`、`grant_cobalt_crimson`
@@ -84,7 +87,8 @@
 
 ## 二、参考手册与示范模板（按需查阅）
 
+- **三轨 HTML+SVG 美工规范与单一色板核检指南（`v5.0.0`）**：[references/html_svg_art_direction.md](./references/html_svg_art_direction.md)
 - **Phase 0 叙述逻辑与视觉思考协议（评委追问主线・写 JSON 前四问・5 大深层 AI 思维病因）**：[references/narrative_logic_and_visual_thinking.md](./references/narrative_logic_and_visual_thinking.md)
-- **全部 28 版式 + 28 图表标准网格定位与 16:9 可视化蓝图（唯一基准源）**：[references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) ｜ 机器可读坐标注册表：[templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json) ｜ 16:9 网格定位图生成脚本：[scripts/render_grid_blueprints.py](./scripts/render_grid_blueprints.py)（预渲染图库位于 `assets/grid_blueprints/`） ｜ 插画描边重绘脚本：[scripts/redraw_illustration_lineart.py](./scripts/redraw_illustration_lineart.py)
+- **全部 28 版式 + 32 图表/SVG 标准网格定位与 16:9 可视化蓝图（唯一基准源）**：[references/grid_layout_and_chart_blueprints.md](./references/grid_layout_and_chart_blueprints.md) ｜ 机器可读坐标注册表：[templates/grid_blueprint_registry.json](./templates/grid_blueprint_registry.json) ｜ 16:9 网格定位图生成脚本：[scripts/render_grid_blueprints.py](./scripts/render_grid_blueprints.py)（预渲染图库位于 `assets/grid_blueprints/`） ｜ 插画描边重绘脚本：[scripts/redraw_illustration_lineart.py](./scripts/redraw_illustration_lineart.py)
 - **标准 JSON Schema 与去 AI 化改写对照**：[templates/deck_spec_schema.json](./templates/deck_spec_schema.json)、[examples/humanizer_slide_before_after.md](./examples/humanizer_slide_before_after.md) ｜ **开源免责与学术合规声明**：[DISCLAIMER.md](./DISCLAIMER.md)
 - **详细规范文档**：[references/redesign_and_storyline_protocol.md](./references/redesign_and_storyline_protocol.md)（存量 PPT 重排版与叙事线增删协议）、[references/editorial_grid_system.md](./references/editorial_grid_system.md)、[references/layout_archetypes.md](./references/layout_archetypes.md)、[references/color_cards_and_backdrops.md](./references/color_cards_and_backdrops.md)、[references/academic_humanizer_slides.md](./references/academic_humanizer_slides.md)、[references/beamer_and_data_typography.md](./references/beamer_and_data_typography.md)、[references/pm_and_thinkcell_diagrams.md](./references/pm_and_thinkcell_diagrams.md)
