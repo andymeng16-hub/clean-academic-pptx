@@ -41,7 +41,14 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from design_tokens import PALETTES, Palette, hex_to_rgb, is_valid_palette_or_family, resolve_palette_name  # noqa: E402
+from design_tokens import (  # noqa: E402
+    PALETTES,
+    Palette,
+    finalize_pptx_mac_fonts,
+    hex_to_rgb,
+    is_valid_palette_or_family,
+    resolve_palette_name,
+)
 
 SLIDE_W_PX = 1280.0
 SLIDE_H_PX = 720.0
@@ -938,6 +945,28 @@ def compile_html_to_pptx(
         )
 
     _strip_theme_shadows(prs)
+    # Infer deck display & body font from rendered slides so theme fontScheme + every run's <a:ea>/<a:cs>/lang sync cleanly on macOS
+    obs_disp, obs_body = "PT Serif", "PT Sans"
+    max_sz_seen = 0.0
+    body_counts: Dict[str, int] = {}
+    for sl in prs.slides:
+        for sh in sl.shapes:
+            if sh.has_text_frame:
+                for par in sh.text_frame.paragraphs:
+                    for rn in par.runs:
+                        fn = rn.font.name
+                        sz = rn.font.size.pt if rn.font.size is not None else 0.0
+                        if fn:
+                            if sz > max_sz_seen:
+                                max_sz_seen = sz
+                                obs_disp = fn
+                            if 9.0 <= sz <= 18.0:
+                                body_counts[fn] = body_counts.get(fn, 0) + 1
+    if body_counts:
+        obs_body = max(body_counts.items(), key=lambda kv: kv[1])[0]
+    elif max_sz_seen > 0:
+        obs_body = obs_disp
+    finalize_pptx_mac_fonts(prs, obs_disp, obs_body)
     output_pptx.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(output_pptx))
     report["output_pptx"] = str(output_pptx)

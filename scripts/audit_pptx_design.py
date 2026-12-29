@@ -306,6 +306,8 @@ def audit_pptx(
     detected_palette = palette_name or (spec.get("palette") if spec else None)
     detected_mode = (spec.get("mode") if spec else None) or mode
     all_fonts: Set[str] = set()
+    latin_fonts: Set[str] = set()
+    ea_fonts: Set[str] = set()
     all_colors: Set[str] = set()
     slide_layouts: List[str] = []
     neg_spaces: List[float] = []
@@ -384,9 +386,15 @@ def audit_pptx(
                     )
                 )
 
-        for tf_el in root.xpath(".//a:latin/@typeface | .//a:ea/@typeface", namespaces={"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}):
+        for tf_el in root.xpath(".//a:latin/@typeface", namespaces={"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}):
             fname = str(tf_el).strip()
             if fname and not fname.startswith("+"):
+                latin_fonts.add(fname)
+                all_fonts.add(fname)
+        for tf_el in root.xpath(".//a:ea/@typeface", namespaces={"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}):
+            fname = str(tf_el).strip()
+            if fname and not fname.startswith("+"):
+                ea_fonts.add(fname)
                 all_fonts.add(fname)
 
         # --- Shape-Level Geometry & Semantic Inspection ---
@@ -839,14 +847,14 @@ def audit_pptx(
                 )
 
     # --- Deck-Wide Checks (R04 & R05 & R06) ---
-    # R04: Font family cap (<= 2)
-    if len(all_fonts) > 2:
+    # R04: Font family cap (<= 2 per script: <= 2 Latin families AND <= 2 East-Asian families)
+    if len(latin_fonts) > 2 or len(ea_fonts) > 2:
         report.issues.append(
             AuditIssue(
                 "ERROR",
                 "R04-FONT-LIMIT",
                 0,
-                f"Deck uses {len(all_fonts)} font families ({sorted(all_fonts)}); Rule 04 caps font families at <= 2.",
+                f"Deck uses too many font families (latin={sorted(latin_fonts)}, ea={sorted(ea_fonts)}); Rule 04 caps font families at <= 2 per script.",
             )
         )
 

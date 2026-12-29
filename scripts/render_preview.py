@@ -299,14 +299,14 @@ def _render_text_frame(
 
         tokens: List[Tuple[str, ImageFont.ImageFont, Tuple[int, int, int]]] = []
         max_pt = 12.0
-        first_fam = "Source Sans 3"
+        first_fam = "PT Sans"
         for r in p.runs:
             if not r.text:
                 continue
             pt = r.font.size.pt if r.font.size is not None else 13.0
             max_pt = max(max_pt, pt)
             px = max(8, int(round(pt * dpi / 72.0)))
-            fam = r.font.name or "Source Sans 3"
+            fam = r.font.name or "PT Sans"
             first_fam = fam
             fnt = _load_font(fam, bool(r.font.bold), px)
             col = _extract_run_color(r)

@@ -70,13 +70,17 @@ Choose **one** pairing from [scripts/design_tokens.py](../scripts/design_tokens.
 
 | Pairing ID | Display / Titles / Numerals (SIL OFL 1.1) | Body / Bullets / Tables / Metadata (SIL OFL 1.1) | Ideal Context |
 |---|---|---|---|
-| `editorial_serif_sans` *(Default)* | `Source Serif 4` (Regular / Bold) | `Source Sans 3` (Regular / Bold) | English & quantitative/management academic talks (100% Free Commercial Use) |
-| `clean_sans` | `Inter` (Regular / Bold) | `Inter` (Regular / Bold) | Single-family pure modernist sans-serif (CS / STEM) |
+| `editorial_serif_sans` *(Default)* | `PT Serif` (Regular / Bold) | `PT Sans` (Regular / Bold) | English & quantitative/management talks — 100% Free SIL OFL 1.1 AND pre-installed on macOS with all 4 true weights (zero macOS faux-bold!) |
+| `clean_sans` | `PT Sans` (Regular / Bold) | `PT Sans` (Regular / Bold) | Single-family modernist sans-serif — 100% Free SIL OFL 1.1 AND pre-installed on macOS with true 4 weights |
+| `source_editorial` | `Source Serif 4` (Regular / Bold) | `Source Sans 3` (Regular / Bold) | Adobe Source open-source pairing (install free OFL fonts locally for native bold) |
+| `inter_sans` | `Inter` (Regular / Bold) | `Inter` (Regular / Bold) | Modern UI/data sans-serif (install free Inter static TTF/OTF cuts for native bold) |
 | `classic_baskerville` | `Libre Baskerville` (Regular / Bold) | `PT Sans` (Regular / Bold) | Humanities, architecture, high-end monograph talks |
 | `cjk_editorial` | `Noto Serif CJK SC` (Bold) | `Noto Sans CJK SC` (Regular / Bold) | Chinese & bilingual academic presentations (思源宋体 + 思源黑体，免费可商用) |
 | `cjk_modern_sans` | `Noto Sans CJK SC` (Bold) | `Noto Sans CJK SC` (Regular / Bold) | Modern minimalist Chinese data-visualization & business analytics decks (全无衬线极简风) |
 | `cjk_source_han` | `Source Han Serif SC` (Bold) | `Source Han Sans SC` (Regular / Bold) | Chinese decks where Adobe Source Han family names are installed |
 | `cjk_crossplatform` | `PT Serif` (Bold) | `Noto Sans CJK SC` (Regular / Bold) | Bilingual cross-platform Windows/macOS/Linux compatibility |
+
+> **macOS True-Bold OOXML Lock (`v5.4.1`)**: Both `build_academic_deck.py` and `html_to_pptx.py` run `finalize_pptx_mac_fonts()` before saving, rewriting `ppt/theme/theme*.xml` `<a:fontScheme>` (purging default `Calibri` and `Hans="宋体"`/`STSong` Regular-only fallback) and stamping explicit `lang` (`en-US`/`zh-CN`), `altLang`, `dirty="0"`, `b`, `i`, `<a:latin>`, `<a:ea>`, `<a:cs>`, and `<a:endParaRPr>` on every run/paragraph so generated bold matches manually typed bold 100% identically on macOS PowerPoint & WPS.
 
 #### Typographic Scale (High-Tension Editorial Hierarchy)
 

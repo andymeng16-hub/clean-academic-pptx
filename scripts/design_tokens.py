@@ -572,15 +572,27 @@ def format_palette_families_menu() -> str:
     return "\n".join(lines)
 
 # 100% Free, Open-Source, Commercially Permitted Font Pairings (SIL Open Font License 1.1).
+# Default Latin pairings use PT Serif / PT Sans (SIL OFL 1.1 AND pre-installed on macOS with all 4 native
+# Regular/Bold/Italic/Bold-Italic cuts) so macOS PowerPoint never triggers synthetic faux-bold fallback.
 # Zero proprietary OS/commercial fonts are referenced by default; this repo bundles zero font binaries.
 FONT_PAIRINGS: Dict[str, FontPairing] = {
     "editorial_serif_sans": FontPairing(
         name="editorial_serif_sans",
-        display="Source Serif 4",
-        body="Source Sans 3",
+        display="PT Serif",
+        body="PT Sans",
     ),
     "clean_sans": FontPairing(
         name="clean_sans",
+        display="PT Sans",
+        body="PT Sans",
+    ),
+    "source_editorial": FontPairing(
+        name="source_editorial",
+        display="Source Serif 4",
+        body="Source Sans 3",
+    ),
+    "inter_sans": FontPairing(
+        name="inter_sans",
         display="Inter",
         body="Inter",
     ),
@@ -678,8 +690,193 @@ def spec_has_cjk(obj: Any) -> bool:
 _UNIFIED_CJK_AUTO_MAP: Dict[str, str] = {
     "editorial_serif_sans": "cjk_editorial",
     "clean_sans": "cjk_modern_sans",
+    "source_editorial": "cjk_editorial",
+    "inter_sans": "cjk_modern_sans",
     "classic_baskerville": "cjk_crossplatform",
 }
+
+
+_CJK_TO_MAC_SAFE_LATIN: Dict[str, str] = {
+    "Noto Serif CJK SC": "PT Serif",
+    "Source Han Serif SC": "PT Serif",
+    "Noto Sans CJK SC": "PT Sans",
+    "Source Han Sans SC": "PT Sans",
+}
+
+
+def _split_script_typefaces(typeface: str) -> Tuple[str, str]:
+    """
+    Return `(latin_typeface, ea_typeface)`.
+    For CJK SIL OFL 1.1 families (`Noto Serif/Sans CJK SC`, `Source Han Serif/Sans SC`),
+    pair `<a:latin>`/`<a:cs>` with macOS-preinstalled 4-weight SIL OFL 1.1 `PT Serif`/`PT Sans`
+    so English phrases inside bilingual decks ALWAYS render in native true Bold on macOS!
+    """
+    tf = (typeface or "").strip()
+    latin_tf = _CJK_TO_MAC_SAFE_LATIN.get(tf, tf)
+    return latin_tf, tf
+
+
+def _set_ooxml_font_scripts(
+    rpr_el: Any,
+    latin_tf: str,
+    ea_tf: str | None = None,
+    *,
+    qn_fn: Any,
+    etree_mod: Any,
+) -> None:
+    """
+    Synchronize <a:latin>, <a:ea>, and <a:cs> inside <a:rPr> or <a:endParaRPr> in strict
+    ECMA-376 child-element order (latin -> ea -> cs) so macOS PowerPoint / WPS never split
+    bold runs across mismatched Latin vs East-Asian fallback fonts (STSong faux-bold).
+    """
+    if not latin_tf:
+        return
+    ea_face = ea_tf or latin_tf
+    for tag in ("a:latin", "a:ea", "a:cs"):
+        for old in list(rpr_el.findall(qn_fn(tag))):
+            rpr_el.remove(old)
+
+    # ECMA-376 CT_TextCharacterProperties order: latin/ea/cs MUST precede sym/hlinkClick/hlinkMouseOver/rtl/extLst
+    after_tags = {qn_fn(t) for t in ("a:sym", "a:hlinkClick", "a:hlinkMouseOver", "a:rtl", "a:extLst")}
+    insert_idx = len(rpr_el)
+    for idx_c, child in enumerate(list(rpr_el)):
+        if child.tag in after_tags:
+            insert_idx = idx_c
+            break
+
+    for offset, (tag, face) in enumerate((("a:latin", latin_tf), ("a:ea", ea_face), ("a:cs", latin_tf))):
+        el = etree_mod.Element(qn_fn(tag))
+        el.set("typeface", face)
+        rpr_el.insert(insert_idx + offset, el)
+
+
+def sync_theme_font_scheme(prs: Any, display_font: str, body_font: str) -> None:
+    """
+    Rewrite ppt/theme/theme*.xml <a:fontScheme> away from python-pptx's default
+    Calibri + Hans='宋体' (which resolves to Regular-only STSong faux-bold on macOS!)
+    so theme fallbacks and newly typed text match the deck's locked visual system.
+    """
+    from lxml import etree
+
+    ns = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
+    a_ns = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+    for part in prs.part.package.iter_parts():
+        pname = str(part.partname).lower()
+        if "theme" not in pname or not pname.endswith(".xml"):
+            continue
+        raw_blob = getattr(part, "blob", None)
+        if not raw_blob:
+            continue
+        try:
+            root = etree.fromstring(raw_blob)
+        except Exception:
+            continue
+        changed = False
+        for block_tag, target_font in (("majorFont", display_font), ("minorFont", body_font)):
+            if not target_font:
+                continue
+            lat_f, ea_f = _split_script_typefaces(target_font)
+            for block in root.xpath(f".//a:fontScheme/a:{block_tag}", namespaces=ns):
+                for script_tag, face in (("latin", lat_f), ("ea", ea_f), ("cs", lat_f)):
+                    el = block.find(f"{a_ns}{script_tag}")
+                    if el is not None and el.get("typeface") != face:
+                        el.set("typeface", face)
+                        changed = True
+                for f_el in block.xpath("./a:font[@script='Hans']", namespaces=ns):
+                    if f_el.get("typeface") != ea_f:
+                        f_el.set("typeface", ea_f)
+                        changed = True
+        if changed:
+            new_xml = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+            if hasattr(part, "_element") and part._element is not None:
+                part._element = root
+            else:
+                part._blob = new_xml
+
+
+def finalize_pptx_mac_fonts(prs: Any, display_font: str, body_font: str) -> None:
+    """
+    Mac-Native True-Bold OOXML Finalizer (shared by build_academic_deck.py & html_to_pptx.py):
+    Fixes the macOS-only PowerPoint / WPS mismatch between generated bold and manually typed bold:
+      1. Rewrites ppt/theme/theme*.xml <a:fontScheme> (purging Calibri & Hans='宋体' STSong faux-bold).
+      2. Stamps explicit `lang` (`en-US` for Latin / `zh-CN` for CJK), `altLang`, `dirty="0"`,
+         explicit `b="0"/"1"`, `i="0"/"1"`, and synchronized `<a:latin>` + `<a:ea>` + `<a:cs>`
+         on EVERY `<a:rPr>` across all textboxes and table cells (pairing CJK runs' `<a:latin>`
+         with macOS-preinstalled 4-weight SIL OFL 1.1 `PT Serif` / `PT Sans`).
+      3. Stamps matching `<a:endParaRPr>` on every `<a:p>` so text typed manually inside PowerPoint
+         on macOS inherits the exact same script routing and true Bold weight as generated runs.
+    """
+    from lxml import etree
+    from pptx.oxml.ns import qn
+
+    sync_theme_font_scheme(prs, display_font, body_font)
+
+    def _has_cjk(s: str) -> bool:
+        return any("\u4e00" <= ch <= "\u9fff" for ch in s)
+
+    def _patch_text_root(el: Any) -> None:
+        for p_el in el.xpath(".//a:p"):
+            last_lat, last_ea = _split_script_typefaces(body_font)
+            last_lang = "en-US"
+            last_alt = "zh-CN"
+            last_sz = None
+            last_b = "0"
+            last_i = "0"
+            for r_el in p_el.findall(qn("a:r")):
+                t_el = r_el.find(qn("a:t"))
+                txt = (t_el.text or "") if t_el is not None else ""
+                rpr = r_el.find(qn("a:rPr"))
+                if rpr is None:
+                    rpr = etree.Element(qn("a:rPr"))
+                    r_el.insert(0, rpr)
+                lat = rpr.find(qn("a:latin"))
+                ea = rpr.find(qn("a:ea"))
+                tf_name = (
+                    (ea.get("typeface") if ea is not None and ea.get("typeface") else None)
+                    or (lat.get("typeface") if lat is not None and lat.get("typeface") else None)
+                    or body_font
+                )
+                lat_tf, ea_tf = _split_script_typefaces(tf_name)
+                is_cjk = _has_cjk(txt)
+                lang_v = "zh-CN" if is_cjk else "en-US"
+                alt_v = "en-US" if is_cjk else "zh-CN"
+                rpr.set("lang", lang_v)
+                rpr.set("altLang", alt_v)
+                rpr.set("dirty", "0")
+                if rpr.get("b") is None:
+                    rpr.set("b", "0")
+                if rpr.get("i") is None:
+                    rpr.set("i", "0")
+                _set_ooxml_font_scripts(rpr, lat_tf, ea_tf, qn_fn=qn, etree_mod=etree)
+                last_lat, last_ea = lat_tf, ea_tf
+                last_lang = lang_v
+                last_alt = alt_v
+                last_sz = rpr.get("sz") or last_sz
+                last_b = rpr.get("b") or "0"
+                last_i = rpr.get("i") or "0"
+
+            # Sync <a:endParaRPr> as last child of <a:p> so typing on macOS matches generated runs
+            if p_el.findall(qn("a:r")):
+                end_pr = p_el.find(qn("a:endParaRPr"))
+                if end_pr is None:
+                    end_pr = etree.SubElement(p_el, qn("a:endParaRPr"))
+                else:
+                    # Ensure strict ECMA-376 position (last child of <a:p>)
+                    p_el.remove(end_pr)
+                    p_el.append(end_pr)
+                end_pr.set("lang", last_lang)
+                end_pr.set("altLang", last_alt)
+                end_pr.set("dirty", "0")
+                if last_sz:
+                    end_pr.set("sz", last_sz)
+                end_pr.set("b", last_b)
+                end_pr.set("i", last_i)
+                _set_ooxml_font_scripts(end_pr, last_lat, last_ea, qn_fn=qn, etree_mod=etree)
+
+    for slide in prs.slides:
+        for shape in slide.shapes:
+            if shape.has_text_frame or shape.has_table:
+                _patch_text_root(shape._element)
 
 
 def resolve_visual_system_for_spec(

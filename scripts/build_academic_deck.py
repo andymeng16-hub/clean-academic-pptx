@@ -33,7 +33,15 @@ from pptx.util import Inches, Pt
 
 from backdrop_factory import generate_archival_paper_backdrop, prepare_asymmetric_photo_panel
 from chart_factory import render_chart_from_spec, render_equation_png
-from design_tokens import TYPE_SCALE, VisualSystem, get_visual_system, hex_to_rgb, resolve_visual_system_for_spec
+from design_tokens import (
+    TYPE_SCALE,
+    VisualSystem,
+    blend_hex,
+    finalize_pptx_mac_fonts,
+    get_visual_system,
+    hex_to_rgb,
+    resolve_visual_system_for_spec,
+)
 from grid_engine import EditorialGrid, Rect, inches_to_emu
 from redraw_illustration_lineart import redraw_illustration_as_lineart
 
@@ -4907,7 +4915,7 @@ class EditorialDeckBuilder:
                 )
 
     def _render_composed_grid(self, slide, sdata: Dict[str, Any]) -> None:
-        """Pure-Python 12x8 grid fallback for the 4-axis `composed_grid` paradigm."""
+        """Pure-Python 12x8 grid fallback for the 4-axis `composed_grid` paradigm with strict sibling baseline lock."""
         self._place_content_title(slide, sdata["title"])
         comp = str(sdata.get("composition") or "split_65_35").lower()
         zones = [z for z in (sdata.get("zones") or []) if isinstance(z, dict)][:4]
@@ -4916,18 +4924,71 @@ class EditorialDeckBuilder:
 
         if comp in ("split_35_65", "split_30_70") and len(zones) >= 2:
             rects = [self.grid.cell(1, 4, 3, row_span), self.grid.cell(5, 8, 3, row_span)]
+            row_groups = [[0, 1]]
         elif comp == "split_50_50" and len(zones) >= 2:
             rects = [self.grid.cell(1, 6, 3, row_span), self.grid.cell(7, 6, 3, row_span)]
+            row_groups = [[0, 1]]
         elif comp == "columns_3" and len(zones) >= 3:
             rects = [self.grid.cell(1, 4, 3, row_span), self.grid.cell(5, 4, 3, row_span), self.grid.cell(9, 4, 3, row_span)]
+            row_groups = [[0, 1, 2]]
+        elif comp == "grid_2x2" and len(zones) >= 2:
+            rects = [
+                self.grid.cell(1, 6, 3, 2), self.grid.cell(7, 6, 3, 2),
+                self.grid.cell(1, 6, 6, 3), self.grid.cell(7, 6, 6, 3),
+            ][: len(zones)]
+            row_groups = [[0, 1], [2, 3]]
         elif comp == "stack_top_bottom" and len(zones) >= 3:
             rects = [self.grid.cell(1, 12, 3, 2), self.grid.cell(1, 6, 5, 3), self.grid.cell(7, 6, 5, 3)]
+            row_groups = [[0], [1, 2]]
         elif len(zones) >= 2:
             rects = [self.grid.cell(1, 8, 3, row_span), self.grid.cell(9, 4, 3, row_span)]
+            row_groups = [[0, 1]]
         else:
             rects = [self.grid.cell(1, 12, 3, row_span)]
+            row_groups = [[0]]
 
-        for zn, rc in zip(zones, rects):
+        # Lock top text baseline across every row that mixes open & tinted/outlined/dashed/solid zones!
+        boxed_row_indices: set[int] = set()
+        for grp in row_groups:
+            if any(
+                i < len(zones) and str(zones[i].get("surface") or "open").lower() != "open"
+                for i in grp
+            ):
+                boxed_row_indices.update(grp)
+
+        for idx_z, (zn, rc) in enumerate(zip(zones, rects)):
+            surf = str(zn.get("surface") or "open").lower()
+            is_boxed = surf != "open"
+            is_focal = bool(zn.get("focal", False))
+            top_pad = 0.16 if idx_z in boxed_row_indices else 0.0
+            side_pad = 0.16 if is_boxed else 0.0
+
+            if is_boxed:
+                bg_sh = slide.shapes.add_shape(
+                    MSO_SHAPE.RECTANGLE, Inches(rc.left), Inches(rc.top), Inches(rc.width), Inches(rc.height)
+                )
+                bg_sh.name = "STRUCTURAL_SOLID_BAR" if surf == "solid_primary" else "STRUCTURAL_OUTLINE_BOX"
+                _disable_shadow(bg_sh)
+                if surf == "solid_primary":
+                    bg_sh.fill.solid()
+                    bg_sh.fill.fore_color.rgb = _rgb(self.vs.palette.primary)
+                    bg_sh.line.fill.background()
+                elif surf == "tinted":
+                    bg_sh.fill.solid()
+                    fill_hx = self.vs.palette.get_entity_tints()[2] if is_focal else self.vs.palette.table_tint
+                    bg_sh.fill.fore_color.rgb = _rgb(fill_hx)
+                    bg_sh.line.fill.background()
+                else:
+                    bg_sh.fill.solid()
+                    bg_sh.fill.fore_color.rgb = _rgb(self.vs.palette.paper)
+                    bg_sh.line.color.rgb = _rgb(self.vs.palette.accent if (is_focal or surf == "dashed") else self.vs.palette.primary)
+                    bg_sh.line.width = Pt(1.1)
+                    if surf == "dashed":
+                        ln = bg_sh._element.xpath(".//a:ln")
+                        if ln:
+                            prst = etree.SubElement(ln[0], qn("a:prstDash"))
+                            prst.set("val", "dash")
+
             fig_p = self._resolve_figure(zn, rc)
             if fig_p is not None:
                 pic = slide.shapes.add_picture(str(fig_p), Inches(rc.left), Inches(rc.top), width=Inches(rc.width), height=Inches(rc.height))
@@ -4935,10 +4996,117 @@ class EditorialDeckBuilder:
                 pic._element.xpath(".//p:cNvPr")[0].set("descr", str(zn.get("header") or sdata.get("title") or "Figure"))
             elif zn.get("table"):
                 self._add_booktabs_table(slide, rc, zn["table"], compact=True)
-            elif zn.get("bullets"):
-                self._add_beamer_bullets(slide, rc, zn["bullets"], font_size=13.5)
-            elif zn.get("text"):
-                self._add_textbox(slide, rc, str(zn["text"]), font_family=self.vs.fonts.body, font_size=14.0, color_hex=self.vs.palette.ink)
+            else:
+                # Render unified single-frame header + subhead + metrics + bullets/text anchored at rc.top
+                # with identical `margin_top_in = top_pad` across all sibling columns so headers lock flush!
+                ink_col = self.vs.palette.paper if surf == "solid_primary" else self.vs.palette.ink
+                hdr_col = self.vs.palette.paper if surf == "solid_primary" else (self.vs.palette.accent if is_focal else self.vs.palette.primary)
+                sub_col = self.vs.palette.dark_accent or self.vs.palette.paper if surf == "solid_primary" else self.vs.palette.accent
+                tb = slide.shapes.add_textbox(Inches(rc.left), Inches(rc.top), Inches(rc.width), Inches(rc.height))
+                _disable_shadow(tb)
+                tf = tb.text_frame
+                tf.word_wrap = True
+                tf.vertical_anchor = MSO_ANCHOR.TOP
+                tf.margin_left = Inches(side_pad)
+                tf.margin_right = Inches(side_pad)
+                tf.margin_top = Inches(top_pad)
+                tf.margin_bottom = Inches(0.08)
+                first_p = True
+
+                def _next_p():
+                    nonlocal first_p
+                    p_obj = tf.paragraphs[0] if first_p else tf.add_paragraph()
+                    first_p = False
+                    return p_obj
+
+                if zn.get("header"):
+                    p_h = _next_p()
+                    p_h.space_after = Pt(4)
+                    rh = p_h.add_run()
+                    rh.text = str(zn["header"])
+                    rh.font.name = self.vs.fonts.body
+                    rh.font.size = Pt(14.5)
+                    rh.font.bold = True
+                    rh.font.color.rgb = _rgb(hdr_col)
+                if zn.get("subhead"):
+                    p_s = _next_p()
+                    p_s.space_after = Pt(8)
+                    rs = p_s.add_run()
+                    rs.text = str(zn["subhead"])
+                    rs.font.name = self.vs.fonts.body
+                    rs.font.size = Pt(12.0)
+                    rs.font.bold = True
+                    rs.font.color.rgb = _rgb(sub_col)
+                for m in list(zn.get("metrics") or [])[:4]:
+                    p_mv = _next_p()
+                    p_mv.space_before = Pt(4)
+                    p_mv.space_after = Pt(1)
+                    rmv = p_mv.add_run()
+                    rmv.text = str(m.get("value", ""))
+                    rmv.font.name = self.vs.fonts.display
+                    rmv.font.size = Pt(28.0)
+                    rmv.font.bold = True
+                    rmv.font.color.rgb = _rgb(self.vs.palette.paper if surf == "solid_primary" else self.vs.palette.accent)
+                    if m.get("label"):
+                        p_ml = _next_p()
+                        p_ml.space_after = Pt(2)
+                        rml = p_ml.add_run()
+                        rml.text = str(m["label"])
+                        rml.font.name = self.vs.fonts.body
+                        rml.font.size = Pt(13.0)
+                        rml.font.bold = True
+                        rml.font.color.rgb = _rgb(hdr_col)
+                    if m.get("note"):
+                        p_mn = _next_p()
+                        p_mn.space_after = Pt(6)
+                        rmn = p_mn.add_run()
+                        rmn.text = str(m["note"])
+                        rmn.font.name = self.vs.fonts.body
+                        rmn.font.size = Pt(12.0)
+                        rmn.font.color.rgb = _rgb(self.vs.palette.muted if surf != "solid_primary" else self.vs.palette.paper)
+                for b in list(zn.get("bullets") or [])[:4]:
+                    p_b = _next_p()
+                    p_b.space_before = Pt(3)
+                    p_b.space_after = Pt(5)
+                    p_b.line_spacing = 1.25
+                    _set_paragraph_indent(
+                        p_b,
+                        0.20,
+                        -0.20,
+                        bullet_char="•",
+                        bullet_color_hex=self.vs.palette.accent if surf != "solid_primary" else self.vs.palette.paper,
+                        bullet_font=self.vs.fonts.body,
+                    )
+                    if isinstance(b, dict):
+                        if b.get("lead_in"):
+                            rl = p_b.add_run()
+                            sep = "：" if any("\u4e00" <= ch <= "\u9fff" for ch in str(b["lead_in"])) else ": "
+                            rl.text = f"{b['lead_in']}{sep}"
+                            rl.font.name = self.vs.fonts.body
+                            rl.font.size = Pt(13.5)
+                            rl.font.bold = True
+                            rl.font.color.rgb = _rgb(hdr_col)
+                        rt = p_b.add_run()
+                        rt.text = str(b.get("text", ""))
+                        rt.font.name = self.vs.fonts.body
+                        rt.font.size = Pt(13.5)
+                        rt.font.bold = False
+                        rt.font.color.rgb = _rgb(ink_col)
+                    else:
+                        rt = p_b.add_run()
+                        rt.text = str(b)
+                        rt.font.name = self.vs.fonts.body
+                        rt.font.size = Pt(13.5)
+                        rt.font.bold = False
+                        rt.font.color.rgb = _rgb(ink_col)
+                if zn.get("text"):
+                    p_t = _next_p()
+                    p_t.line_spacing = 1.28
+                    rt = p_t.add_run()
+                    rt.text = str(zn["text"])
+                    rt.font.name = self.vs.fonts.body
+                    rt.font.size = Pt(14.0)
+                    rt.font.color.rgb = _rgb(ink_col)
 
         if has_strip:
             b_st = sdata.get("bottom_strip")
@@ -5007,8 +5175,9 @@ class EditorialDeckBuilder:
             if bool(sdata.get("progressive_reveal", deck_reveal)):
                 self._apply_progressive_reveal(slide, dim_after=bool(sdata.get("dim_after_reveal", deck_dim)))
 
-        # Strip shadows across ALL themes (including lazily initialized notes-master theme2.xml) right before save
+        # Strip shadows across ALL themes AND synchronize macOS-native OOXML fonts (<a:latin>/<a:ea>/<a:cs>, lang, endParaRPr, theme fontScheme)
         self._strip_theme_shadows()
+        finalize_pptx_mac_fonts(self.prs, self.vs.fonts.display, self.vs.fonts.body)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         self.prs.save(str(output_path))
         return output_path

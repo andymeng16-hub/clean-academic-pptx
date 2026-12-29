@@ -2055,7 +2055,7 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
 
         en_only_spec = {"palette": "editorial_monograph", "font_pairing": "clean_sans", "slides": [{"title": "Pure English Title"}]}
         vs_en = design_tokens.resolve_visual_system_for_spec(en_only_spec)
-        self.assertEqual(vs_en.fonts.display, "Inter")
+        self.assertEqual(vs_en.fonts.display, "PT Sans")
 
         with tempfile.TemporaryDirectory() as td:
             td_path = Path(td)
@@ -2377,6 +2377,134 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             self.assertEqual(res_run.returncode, 0, res_run.stdout + res_run.stderr)
             self.assertIn("[DELIVERY APPROVED]", res_run.stdout)
             self.assertIn("palette=oxford_editorial", res_run.stdout)
+
+    def test_v541_composed_grid_baseline_alignment_and_macos_ooxml_fonts(self) -> None:
+        """v5.4.1: Mixed open+tinted composed_grid headers lock on exact Y baseline, and OOXML runs/themes eliminate macOS faux-bold."""
+        import html_to_pptx
+        import subprocess
+        import zipfile
+        from lxml import etree
+        from pptx import Presentation
+
+        spec = {
+            "mode": "paper_seminar",
+            "palette": "editorial_monograph",
+            "font_pairing": "editorial_serif_sans",
+            "slides": [
+                {
+                    "layout": "composed_grid",
+                    "composition": "columns_3",
+                    "divider": "hairline",
+                    "title": "政策启示：分阶段优化碳定价与绿色研发激励组合",
+                    "zones": [
+                        {
+                            "surface": "open",
+                            "header": "01 短期合规窗口",
+                            "subhead": "政策实施第 1 年",
+                            "bullets": [{"lead_in": "稳定配额预期", "text": "提前公布免费配额递减路线。"}],
+                        },
+                        {
+                            "surface": "tinted",
+                            "focal": True,
+                            "header": "02 中期工艺转向",
+                            "subhead": "政策实施第 2 至 4 年",
+                            "bullets": [{"lead_in": "研发定向激励", "text": "财政资金向基础材料研发与工艺中试倾斜。"}],
+                        },
+                        {
+                            "surface": "open",
+                            "header": "03 长期研究局限",
+                            "subhead": "后续检验方向",
+                            "bullets": [{"lead_in": "全国市场外推", "text": "试点城市结果扩围仍需结合行业配额检验。"}],
+                        },
+                    ],
+                    "source": "注：政策建议依据交错双重差分动态处理效应归纳。",
+                },
+                {
+                    "layout": "thesis_asymmetric_split",
+                    "title": "Related Literature: AI-Assisted Material Discovery",
+                    "bullets": [
+                        {"lead_in": "Core Finding", "text": "Three streams of prior literature examine screening efficiency across 142 laboratories."}
+                    ],
+                    "source": "Source: Author Synthesis Of Empirical Literature.",
+                },
+            ],
+        }
+        ns_a = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            sp = td_path / "mac_align_spec.json"
+            sp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+
+            # Verify BOTH Pure-Python AND HTML+SVG Playwright outputs!
+            targets = [("python", td_path / "out_py.pptx")]
+            if html_to_pptx.playwright_html_available():
+                # HTML-only 1-slide composed_grid deck + EN deck
+                sp_html = td_path / "html_only.json"
+                html_spec = {**spec, "slides": [spec["slides"][0]]}
+                sp_html.write_text(json.dumps(html_spec, ensure_ascii=False), encoding="utf-8")
+                targets.append(("html", td_path / "out_html.pptx"))
+
+            for renderer, out_p in targets:
+                in_p = sp if renderer == "python" else (td_path / "html_only.json")
+                res = subprocess.run(
+                    [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(in_p), "-o", str(out_p), "--renderer", renderer],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(res.returncode, 0, f"[{renderer}] {res.stdout}\n{res.stderr}")
+                self.assertIn("[DELIVERY APPROVED]", res.stdout)
+
+                # 1. Verify 01, 02, 03 header Y coordinates are CO-LINEAR within 0.02 in!
+                prs = Presentation(str(out_p))
+                s1 = prs.slides[0]
+                hdr_ys = {}
+                for sh in s1.shapes:
+                    if not sh.has_text_frame:
+                        continue
+                    txt = sh.text_frame.text.strip()
+                    top_eff = (sh.top / 914400.0) + ((sh.text_frame.margin_top or 0) / 914400.0)
+                    for key in ("01 短期合规窗口", "02 中期工艺转向", "03 长期研究局限"):
+                        if txt.startswith(key):
+                            hdr_ys[key] = top_eff
+                self.assertEqual(len(hdr_ys), 3, f"[{renderer}] Missing column headers: {hdr_ys}")
+                self.assertLessEqual(
+                    max(hdr_ys.values()) - min(hdr_ys.values()),
+                    0.02,
+                    f"[{renderer}] Column 01/02/03 headers misaligned vertically: {hdr_ys}",
+                )
+
+                # 2. Verify macOS OOXML font integrity across EVERY <a:rPr>, <a:endParaRPr>, and theme1.xml!
+                with zipfile.ZipFile(out_p, "r") as zf:
+                    th_xml = zf.read("ppt/theme/theme1.xml").decode("utf-8")
+                    self.assertNotIn('typeface="Calibri"', th_xml, f"[{renderer}] Stale Calibri left in theme1.xml")
+                    self.assertNotIn('typeface="宋体"', th_xml, f"[{renderer}] Stale 宋体 (STSong faux-bold trap) left in theme1.xml")
+
+                    for sname in sorted(n for n in zf.namelist() if n.startswith("ppt/slides/slide") and n.endswith(".xml")):
+                        root = etree.fromstring(zf.read(sname))
+                        for r_el in root.xpath(".//a:r", namespaces=ns_a):
+                            rpr = r_el.find("{http://schemas.openxmlformats.org/drawingml/2006/main}rPr")
+                            self.assertIsNotNone(rpr, f"[{renderer}] Missing rPr in {sname}")
+                            self.assertIn(rpr.get("lang"), ("en-US", "zh-CN"), f"[{renderer}] Missing lang on rPr")
+                            self.assertEqual(rpr.get("dirty"), "0")
+                            self.assertIn(rpr.get("b"), ("0", "1"))
+                            lat = rpr.find("{http://schemas.openxmlformats.org/drawingml/2006/main}latin")
+                            ea = rpr.find("{http://schemas.openxmlformats.org/drawingml/2006/main}ea")
+                            cs = rpr.find("{http://schemas.openxmlformats.org/drawingml/2006/main}cs")
+                            self.assertIsNotNone(lat, f"[{renderer}] Missing a:latin")
+                            self.assertIsNotNone(ea, f"[{renderer}] Missing a:ea (macOS faux-bold cause)")
+                            self.assertIsNotNone(cs, f"[{renderer}] Missing a:cs")
+                            self.assertEqual(lat.get("typeface"), cs.get("typeface"))
+                            # Bilingual CJK decks must map <a:latin> to macOS-preinstalled 4-weight SIL OFL PT Serif / PT Sans!
+                            self.assertIn(lat.get("typeface"), ("PT Serif", "PT Sans"), f"[{renderer}] Latin font must be macOS true-bold PT Serif/PT Sans, got {lat.get('typeface')}")
+                        for p_el in root.xpath(".//a:p[a:r]", namespaces=ns_a):
+                            end_pr = p_el.find("{http://schemas.openxmlformats.org/drawingml/2006/main}endParaRPr")
+                            self.assertIsNotNone(end_pr, f"[{renderer}] Missing endParaRPr on paragraph")
+                            self.assertIsNotNone(end_pr.find("{http://schemas.openxmlformats.org/drawingml/2006/main}ea"))
+
+        # 3. Verify EN default pairings resolve to macOS-preinstalled SIL OFL 1.1 PT Serif / PT Sans
+        self.assertEqual(design_tokens.FONT_PAIRINGS["editorial_serif_sans"].display, "PT Serif")
+        self.assertEqual(design_tokens.FONT_PAIRINGS["editorial_serif_sans"].body, "PT Sans")
+        self.assertEqual(design_tokens.FONT_PAIRINGS["clean_sans"].display, "PT Sans")
 
     @staticmethod
     def grid_ref_r1() -> float:

@@ -476,18 +476,23 @@ def _build_css(vs: VisualSystem) -> str:
   .cg-split-35-65 {{ display: grid; grid-template-columns: 386px 726px; gap: 40px; height: 100%; align-items: start; }}
   .cg-split-50-50 {{ display: grid; grid-template-columns: 556px 556px; gap: 40px; height: 100%; align-items: start; }}
   .cg-columns-3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; height: 100%; align-items: start; }}
+  .cg-columns-3.open-hair {{ grid-template-columns: 360px 396px 396px; gap: 0; }}
   .cg-grid-2x2 {{ display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 22px 34px; height: 100%; }}
   .cg-stack {{ display: flex; flex-direction: column; gap: 22px; height: 100%; }}
   .cg-stack-bot {{ flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: start; }}
   .cg-div-right {{ border-right: 1px solid var(--hairline); padding-right: 26px; }}
   .cg-div-left {{ border-left: 1px solid var(--hairline); padding-left: 26px; }}
+  .cg-col3-mid {{ border-left: 1px solid var(--hairline); padding-left: 24px; padding-right: 12px; }}
+  .cg-col3-last {{ border-left: 1px solid var(--hairline); padding-left: 24px; }}
+  .cg-col3-first {{ padding-right: 12px; }}
   .cg-zone {{ display: flex; flex-direction: column; gap: 12px; }}
+  .cg-zone.cg-align-pad {{ padding-top: 18px; padding-bottom: 18px; }}
   .cg-zone.s-tinted {{ background: var(--mist); padding: 18px 20px; }}
-  .cg-zone.s-tinted.focal {{ background: {_blend(p.accent, p.paper, 0.10)}; }}
+  .cg-zone.s-tinted.focal {{ background: {_blend(p.accent, p.paper, 0.11)}; }}
   .cg-zone.s-outlined {{ background: var(--paper); border: 1.1px solid var(--primary); padding: 18px 20px; }}
   .cg-zone.s-outlined.focal {{ border-color: var(--accent); }}
   .cg-zone.s-dashed {{ background: var(--paper); border: 1.3px dashed var(--accent); padding: 18px 20px; }}
-  .cg-zone.s-solid {{ background: var(--primary); color: var(--paper); padding: 20px 22px; }}
+  .cg-zone.s-solid {{ background: var(--primary); color: var(--paper); padding: 18px 20px; }}
   .cg-zhdr {{ font-size: 14px; font-weight: 700; letter-spacing: 0.7px; color: var(--primary); }}
   .cg-zhdr.focal {{ color: var(--accent); }}
   .cg-zone.s-solid .cg-zhdr {{ color: {_blend(p.paper, p.primary, 0.78)}; }}
@@ -976,27 +981,67 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
         body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
         stage_h = 468 if has_strip else 528
         stage_cls = f'cg-stage {"with-strip" if has_strip else ""} {"div-hairline" if div == "hairline" else ""}'.strip()
+
+        def _is_boxed(zn: Dict[str, Any]) -> bool:
+            return str(zn.get("surface") or "open").lower() != "open"
+
+        def _row_pad(zn: Dict[str, Any], row_zones: List[Dict[str, Any]]) -> str:
+            # Lock sibling header/content top baseline across mixed open + tinted/outlined/dashed/solid zones!
+            return "cg-align-pad" if (not _is_boxed(zn) and any(_is_boxed(rz) for rz in row_zones)) else ""
+
+        def _cls_join(*parts: str) -> str:
+            return " ".join(p for p in parts if p)
+
         if comp == "split_65_35" and len(zones) >= 2:
-            c0 = "cg-div-right" if div == "hairline" else ""
-            inner_s = f'<div class="cg-split-65-35">{render_zone(zones[0], 710, stage_h, c0)}{render_zone(zones[1], 380, stage_h)}</div>'
+            rz = zones[:2]
+            c0 = _cls_join("cg-div-right" if (div == "hairline" and not _is_boxed(rz[0])) else "", _row_pad(rz[0], rz))
+            c1 = _row_pad(rz[1], rz)
+            inner_s = f'<div class="cg-split-65-35">{render_zone(rz[0], 710, stage_h, c0)}{render_zone(rz[1], 380, stage_h, c1)}</div>'
         elif comp in ("split_35_65", "split_30_70") and len(zones) >= 2:
-            c0 = "cg-div-right" if div == "hairline" else ""
-            inner_s = f'<div class="cg-split-35-65">{render_zone(zones[0], 380, stage_h, c0)}{render_zone(zones[1], 710, stage_h)}</div>'
+            rz = zones[:2]
+            c0 = _cls_join("cg-div-right" if (div == "hairline" and not _is_boxed(rz[0])) else "", _row_pad(rz[0], rz))
+            c1 = _row_pad(rz[1], rz)
+            inner_s = f'<div class="cg-split-35-65">{render_zone(rz[0], 380, stage_h, c0)}{render_zone(rz[1], 710, stage_h, c1)}</div>'
         elif comp == "split_50_50" and len(zones) >= 2:
-            c0 = "cg-div-right" if div == "hairline" else ""
-            inner_s = f'<div class="cg-split-50-50">{render_zone(zones[0], 536, stage_h, c0)}{render_zone(zones[1], 536, stage_h)}</div>'
+            rz = zones[:2]
+            c0 = _cls_join("cg-div-right" if (div == "hairline" and not _is_boxed(rz[0])) else "", _row_pad(rz[0], rz))
+            c1 = _row_pad(rz[1], rz)
+            inner_s = f'<div class="cg-split-50-50">{render_zone(rz[0], 536, stage_h, c0)}{render_zone(rz[1], 536, stage_h, c1)}</div>'
         elif comp == "columns_3" and len(zones) >= 3:
-            def _col_div(z_i: Dict[str, Any]) -> str:
-                return "cg-div-left" if (div == "hairline" and str(z_i.get("surface") or "open").lower() == "open") else ""
-            inner_s = f'<div class="cg-columns-3">{render_zone(zones[0], 350, stage_h)}{render_zone(zones[1], 350, stage_h, _col_div(zones[1]))}{render_zone(zones[2], 350, stage_h, _col_div(zones[2]))}</div>'
+            rz = zones[:3]
+            any_boxed = any(_is_boxed(z) for z in rz)
+            if div == "hairline" and not any_boxed:
+                # All-open 3-column hairline: symmetrical inner text widths & bisecting gutters
+                inner_s = (
+                    f'<div class="cg-columns-3 open-hair">'
+                    f'{render_zone(rz[0], 348, stage_h, "cg-col3-first")}'
+                    f'{render_zone(rz[1], 348, stage_h, "cg-col3-mid")}'
+                    f'{render_zone(rz[2], 348, stage_h, "cg-col3-last")}'
+                    f"</div>"
+                )
+            else:
+                # Mixed open + tinted/outlined columns: lock ALL 3 top baselines to exact y=18px with equal 36px gutters!
+                inner_s = (
+                    f'<div class="cg-columns-3">'
+                    f'{render_zone(rz[0], 350, stage_h, _row_pad(rz[0], rz))}'
+                    f'{render_zone(rz[1], 350, stage_h, _row_pad(rz[1], rz))}'
+                    f'{render_zone(rz[2], 350, stage_h, _row_pad(rz[2], rz))}'
+                    f"</div>"
+                )
         elif comp == "grid_2x2" and len(zones) >= 2:
-            inner_s = '<div class="cg-grid-2x2">' + "".join(render_zone(z, 540, stage_h // 2 - 14) for z in zones[:4]) + "</div>"
+            r_top = zones[:2]
+            r_bot = zones[2:4]
+            cells_html = [render_zone(z, 540, stage_h // 2 - 14, _row_pad(z, r_top)) for z in r_top]
+            cells_html.extend(render_zone(z, 540, stage_h // 2 - 14, _row_pad(z, r_bot)) for z in r_bot)
+            inner_s = '<div class="cg-grid-2x2">' + "".join(cells_html) + "</div>"
         elif comp == "stack_top_bottom" and len(zones) >= 2:
             top_h = 200 if zones[0].get("table") else 180
             bot_h = max(210, stage_h - top_h - 24)
             if len(zones) >= 3:
-                c_b0 = "cg-div-right" if div == "hairline" else ""
-                bot_html = f'<div class="cg-stack-bot">{render_zone(zones[1], 544, bot_h, c_b0)}{render_zone(zones[2], 544, bot_h)}</div>'
+                rb = zones[1:3]
+                c_b0 = _cls_join("cg-div-right" if (div == "hairline" and not _is_boxed(rb[0])) else "", _row_pad(rb[0], rb))
+                c_b1 = _row_pad(rb[1], rb)
+                bot_html = f'<div class="cg-stack-bot">{render_zone(rb[0], 544, bot_h, c_b0)}{render_zone(rb[1], 544, bot_h, c_b1)}</div>'
             else:
                 bot_html = render_zone(zones[1], 1152, bot_h)
             inner_s = f'<div class="cg-stack">{render_zone(zones[0], 1152, top_h)}{bot_html}</div>'
