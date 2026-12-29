@@ -8,20 +8,26 @@ description: >-
   command (`run_strict_pipeline.py`) accepting .json, .html, or .pptx inputs safely on any LLM.
 license: MIT
 metadata:
-  version: "6.0.0"
-  architecture: "International Editorial Magazine Typography Scale (28.5pt titles / 14–16pt body / 63–72pt pull-stats) + 6-Logic-Family Editorial Graphic System (`editorial_parallel`, `editorial_hub`, `editorial_process`, `editorial_cycle`, `editorial_pyramid`, `magazine_spread`) + 4 Curated Color Families (19 WCAG Palettes) + 4-Axis Compositional Paradigm (`composed_grid`) + Hard Anti-Meta-Leak Gate (`R06-META-LEAK`) + Unified Single-Command Pipeline (`run_strict_pipeline.py`) + Default HTML+SVG Playwright Auto-Router + Auto-CJK Fonts (31 Layouts + 38 Charts/Logic SVGs)"
+  version: "7.0.0"
+  architecture: "5-Stage Modular Architecture (`ARCHITECTURE.md`): Stage 1 Asset-First Intake & Pacing + Appearance Ledger (`asset_intake.py`) -> Stage 2 3-Direction Visual Taste Board (`direction_explorer.py`, `--explore`) -> Stage 3 Outcome-Only Contract & 6-Layer Humanizer Gates -> Stage 4 Shared OOXML Kit (`ooxml_kit.py`: Right-Click Editable Native `<c:chart>` + Unified `<p:timing>` Progressive Reveal across HTML+SVG & Pure-Python Engines) + International Magazine Scale + 6 Editorial Logic Graphics (31 Layouts / 38 Charts) -> Stage 5 Hard Audit + Offline Interactive Rehearsal Deck (`web_rehearsal.py`, `--web-deck`)"
   standards: "International Editorial Magazine Typography, 12x8 Editorial Grid Design, Mayer Multimedia Learning (2009), Kosslyn Clear and to the Point (2007), UCSD Multimedia Best Practices, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
 ---
 
-# Clean Academic PPTX Skill (`clean-academic-pptx` · 中英统一执行规范)
+# Clean Academic PPTX Skill (`clean-academic-pptx` · 五阶段模块化学术架构 v7.0)
 
-> **Unified Bilingual Single Entry (`v5.1.0`)** — Works seamlessly for **English, Chinese, and mixed EN/ZH** decks with **ZERO separate language branches**, **ONE unified pipeline command**, and **auto-CJK free fonts**.
+> **Architecture First (`v7.0.0`)** — Full 5-stage module map: [ARCHITECTURE.md](./ARCHITECTURE.md). Unified EN/ZH bilingual entry with auto-CJK free fonts, 6 dead red lines (Outcome-Only Contract), and ONE command (`run_strict_pipeline.py`) orchestrating intake, 3-direction exploration, strict build, native editable charts/reveal, and offline rehearsal.
 
 ---
 
-## 0. Phase 0: Reviewer Logic First + 5 Ironclad Rules (先想评委逻辑，再执行五条铁律)
+## 0. Minimal 3-Question Intake + Outcome-Only Contract (极简三问 + 窄桥底线分层)
 
-Before writing `deck.json`, read [references/narrative_and_redesign_guide.md](./references/narrative_and_redesign_guide.md) and answer **4 thinking questions per slide** (optionally stored in each slide's non-rendered `narrative_brief` field):
+**Before authoring `deck.json`**:
+- **Minimal 3-Question Clarification** *(SKIP immediately if the user already supplied an outline, paper PDF, or constraints)*: ask at most once for (1) **audience & talk duration** (auto-maps pacing: `10 min ≈ 7–8 slides`, `15 min ≈ 10–11 slides`, `30 min ≈ 18–20 slides`), (2) **visual direction / palette family** (or run `--explore` to show 3 live directions), and (3) **must-keep original figures / hard constraints**.
+- **Outcome-Only Contract (死红线 vs. 活手段)**:
+  - **6 Unbreakable Dead Red Lines (ALL models)**: (1) 100% factual fidelity to source data; (2) zero rounded cards/shadows/gradients/title underlines; (3) ONE locked WCAG palette (`<= 2` free fonts); (4) International Magazine legibility with `0` overflow / `0` collision / `0` meta-note leaks; (5) 100% native editable `.pptx` passing all 5 gates; (6) visual inspection of rendered contact sheets before delivery.
+  - **Dual Execution Track**: **Strong reasoning/vision models** compose freely across `composed_grid`, the 6 Editorial Logic Graphics, and `magazine_spread` (starting with `--explore` when aesthetic direction is open); **lightweight / text-only models** stay strictly on the **Steady Track** (human outline → whitelist `deck.json` → `run_strict_pipeline.py --auto-fix --pilot 3` → repair checklist loop).
+
+Read [references/narrative_and_redesign_guide.md](./references/narrative_and_redesign_guide.md) and answer **4 thinking questions per slide** (stored in non-rendered `narrative_brief`):
 - **A. Skeptic-Reviewer Chain (评委追问与显性瓶颈)**: What critical question does this slide answer, and what concrete bottleneck / counter-evidence motivates it (never flat textbook background)?
 - **B. Non-Repetitive 4-Zone Split (四区不复读，`R06-ECHO-CHAMBER`)**: `R1` Title = neutral signpost; `R2` Lead Bullets = tension/mechanism; `R3..R7` Visual = structured proof; `R8` Takeaway = higher-level implication/transition (**NEVER paraphrase the title in the bottom takeaway**).
 - **C. True Topology & Concrete Nodes (真实拓扑与具象节点，`R06-GENERIC-NODE`)**: Match layout/flowchart to the real causal or analytical structure. **NEVER write empty placeholder boxes** (`"Data Collection"`, `"Model Training"`, `"数据收集"`, `"输出结果"`). Mark missing author data `[AUTHOR INPUT NEEDED]`.
@@ -29,22 +35,31 @@ Before writing `deck.json`, read [references/narrative_and_redesign_guide.md](./
 
 Follow these **5 unbreakable mechanical rules** verbatim (NEVER improvise raw `python-pptx` code):
 
-1. **ONE Unified Command For Everything (唯一统一入口命令 — 自动识别 `.json` / `.html` / `.pptx`)**:
+1. **ONE Unified 5-Stage Command For Everything (唯一统一入口命令 — 自动识别 `.pdf` / `.json` / `.html` / `.pptx`)**:
    ```bash
-   # Build from deck.json (default for ALL models incl. WorkBuddy; auto-routes HTML+SVG Playwright or Pure-Python 12x8 Grid):
+   # Stage 1 — Asset-First Intake from paper .pdf (extracts real figures, checks hero DPI, calculates talk pacing):
+   python3 scripts/run_strict_pipeline.py paper.pdf -o <intake_dir> --duration 15 --mode paper_seminar
+
+   # Stage 2 — 3-Direction Visual Taste Board (renders Cover + 1 Key Slide in 3 fresh academic styles side-by-side):
+   python3 scripts/run_strict_pipeline.py <deck.json> -o <explore_dir> --explore
+
+   # Stage 3-5 — Build Native Editable .pptx (auto-routes HTML+SVG Playwright or Pure-Python 12x8 Grid):
    python3 scripts/run_strict_pipeline.py <deck.json> -o <output.pptx> --auto-fix --preview-dir <preview_dir>
 
-   # Optional flags on the SAME command:
-   #   --list-palettes                 # Print the 4 selectable Color Families (19 palettes) & 3 Canvas Modes
-   #   --palette <family_or_palette>   # Override deck palette cleanly (e.g. minimalist_monochrome, classic_academic, botanical_archival, tonal_azure)
-   #   --pilot 3 --grid-overlay        # 3-slide style sign-off with 12x8 grid proof (recommended for >= 8-slide decks)
-   #   --html-out <deck.html>          # Also export & compile via Editorial HTML+SVG -> Chrome -> Native Editable .pptx
+   # Power flags on the SAME command:
+   #   --list-palettes                 # Print 4 Color Families (19 WCAG palettes) & 3 Canvas Modes
+   #   --palette <family_or_palette>   # Lock direction (minimalist_monochrome, classic_academic, botanical_archival, tonal_azure)
+   #   --native-charts                 # Emit supported bar/line/clustered/stacked charts as right-click editable PowerPoint <c:chart>
+   #   --reveal --dim-after            # Enable restrained click-by-click <p:timing> progressive reveal (works on BOTH engines!)
+   #   --web-deck <rehearsal.html>     # Also emit a 100% offline single-file interactive rehearsal deck (notes + timer + S-key view)
+   #   --duration 15                   # Check per-slide duration_sec pacing sum against target talk length
+   #   --pilot 3 --grid-overlay        # 3-slide style sign-off with 12x8 grid proof
    #   --renderer html | python        # Force HTML+SVG Chrome OR pure-Python zero-browser engine (default: auto)
 
-   # Redesign an existing .pptx (auto-extracts media/text, audits 2D alignment & diagnoses ADD/DELETE/MERGE/SPLIT/REORDER):
+   # Redesign an existing .pptx (extracts media/text, audits 2D alignment & diagnoses ADD/DELETE/MERGE/SPLIT/REORDER):
    python3 scripts/run_strict_pipeline.py <existing.pptx> -o <redesign_audit_dir> --mode paper_seminar
 
-   # Compile custom art-directed 16:9 HTML+SVG directly (strong vision models only; strict single-palette + DOM overflow audit):
+   # Compile custom art-directed 16:9 HTML+SVG directly (strong vision models; strict single-palette + DOM overflow audit):
    python3 scripts/run_strict_pipeline.py <art_directed.html> -o <output.pptx> --palette editorial_monograph --preview-dir <preview_dir>
    ```
    - **Hard Quarantine Loop (不达标即熔断拒交)**: If `run_strict_pipeline.py` exits non-zero, it deletes the staged file, refuses to write `<output.pptx>`, and prints a numbered `REPAIR CHECKLIST`. Fix **every** item and re-run until **`[DELIVERY APPROVED]`** (exit code `0`).

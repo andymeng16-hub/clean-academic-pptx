@@ -146,6 +146,14 @@ def main() -> int:
         help="Rendering engine for .json decks: 'auto' (unified smart router: HTML+SVG when flagship SVGs or --html-out used and Chrome exists, else pure-Python 12x8 grid), 'html', or 'python'",
     )
     parser.add_argument("--html-out", type=Path, default=None, help="Optional path to save generated Editorial HTML+SVG deck")
+    parser.add_argument("--explore", action="store_true", help="Stage 2: Render a 3-direction visual taste board (`direction_board.png`) from Slide 1 + 1 key slide and exit")
+    parser.add_argument("--intake", action="store_true", help="Stage 1: Extract visual assets & pacing plan from a .pdf or .pptx into an Asset-First Manifest")
+    parser.add_argument("--native-charts", action="store_true", help="Stage 4: Emit supported data charts (bar_comparison, line_series, clustered_diff_bar, stacked_bar_cagr) as right-click editable PowerPoint `<c:chart>` objects")
+    parser.add_argument("--reveal", action="store_true", help="Stage 4: Enable restrained OOXML `<p:timing>` click-by-click progressive reveal across BOTH HTML->PPTX and Python engines")
+    parser.add_argument("--dim-after", action="store_true", help="Stage 4: Dim completed bullets smoothly to muted neutral gray when --reveal is enabled")
+    parser.add_argument("--web-deck", type=Path, default=None, help="Stage 5: Also emit a 100%% offline single-file interactive rehearsal deck (.html) with speaker notes & countdown timer")
+    parser.add_argument("--duration", type=float, default=None, help="Target talk duration in minutes (e.g. 15) for Stage 1 pacing plan & Stage 5 timing check")
+    parser.add_argument("--no-ledger", action="store_true", help="Do not read/write the local cross-project Appearance Ledger")
     args = parser.parse_args()
 
     if args.list_palettes:
@@ -168,6 +176,20 @@ def main() -> int:
         return 1
 
     ext = args.deck_json.suffix.lower()
+
+    # --- STAGE 1 ROUTE 0: .pdf (or explicit --intake on .pdf/.pptx) -> Asset-First Manifest & Pacing Plan ---
+    if ext == ".pdf" or (args.intake and ext in (".pdf", ".pptx")):
+        import asset_intake
+
+        out_dir = args.output if args.output.suffix == "" else args.output.with_name(args.output.stem + "_intake")
+        res = asset_intake.extract_visual_assets(args.deck_json, out_dir, duration_min=args.duration, mode=args.mode)
+        print(
+            f"[INTAKE READY] {args.deck_json.name} -> {res['manifest_md']}\n"
+            f"  Extracted Assets: {res['asset_count']} | Fresh Palette Families: {', '.join(res['recommended_fresh_palette_families'])}"
+        )
+        if res.get("pacing_plan"):
+            print(f"  Pacing Plan     : {res['pacing_plan']['guidance']}")
+        return 0
 
     # --- UNIFIED ROUTE 1: Existing .pptx -> Redesign Ingestion & Storyline Diagnosis ---
     if ext == ".pptx":
@@ -241,10 +263,36 @@ def main() -> int:
             if len(auto_fixes) > 12:
                 print(f"  - ... and {len(auto_fixes) - 12} more")
 
-    # Optional --pilot N and --palette override on staged active_spec (never mutates deck.json on disk)
+    # Optional --pilot N, --palette, --native-charts, --reveal, --dim-after, --duration overrides on staged active_spec
     active_spec = copy.deepcopy(spec)
     if args.palette:
         active_spec["palette"] = args.palette
+    if args.native_charts:
+        active_spec["native_charts"] = True
+    if args.reveal:
+        active_spec["progressive_reveal"] = True
+    if args.dim_after:
+        active_spec["dim_after_reveal"] = True
+    if args.duration:
+        active_spec["target_duration_min"] = args.duration
+
+    # --- STAGE 2: 3-Direction Visual Taste Board (`--explore`) ---
+    if args.explore:
+        import direction_explorer
+
+        out_dir = args.output if args.output.suffix == "" else args.output.with_name(args.output.stem + "_explore")
+        exp = direction_explorer.build_direction_board(
+            active_spec,
+            out_dir,
+            base_dir=args.deck_json.parent,
+            use_ledger=not args.no_ledger,
+            renderer=args.renderer,
+        )
+        print(f"[EXPLORE READY] 3-Direction Taste Board -> {exp['direction_board']}")
+        for d in exp["directions"]:
+            print(f"  - Direction {d['choice']}: {d['label_zh']} ({d['cli_flag']})")
+        return 0
+
     pilot_note = ""
     if args.pilot and args.pilot > 0:
         orig_n = len(active_spec.get("slides") or [])
@@ -287,10 +335,8 @@ def main() -> int:
     )
     needs_python_only = (
         str(active_spec.get("backdrop_mode") or "solid").lower() == "paper_grain"
-        or bool(active_spec.get("progressive_reveal"))
         or any(
             str(sl.get("backdrop_mode") or "").lower() == "paper_grain"
-            or bool(sl.get("progressive_reveal"))
             or bool(sl.get("image_placeholder"))
             or bool(sl.get("backdrop_photo"))
             or bool(sl.get("side_figure_path"))
@@ -330,11 +376,42 @@ def main() -> int:
 
             args.output.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(staged_pptx, args.output)
+            if args.web_deck is not None:
+                import web_rehearsal
 
+                web_rehearsal.build_offline_rehearsal_html(
+                    active_spec,
+                    args.web_deck.resolve(),
+                    base_dir=args.deck_json.parent,
+                    compiled_html_path=staged_html,
+                )
+
+        if not args.no_ledger and not args.pilot:
+            try:
+                import asset_intake
+
+                asset_intake.AppearanceLedger().record(
+                    short_title=str(active_spec.get("short_title") or args.output.stem),
+                    palette=str(h_rep.get("palette") or active_spec.get("palette") or "editorial_monograph"),
+                    font_pairing=str(active_spec.get("font_pairing") or "clean_sans"),
+                    backdrop_mode=str(active_spec.get("backdrop_mode") or "solid"),
+                )
+            except Exception:
+                pass
+
+        n_native_ch = sum(s["counts"].get("native_chart", 0) for s in h_rep.get("slides") or [])
+        ch_note = f" | native_charts={n_native_ch}" if n_native_ch else ""
         print(
             f"[DELIVERY APPROVED] {args.output} | renderer=html_svg_playwright | slides={len(h_rep['slides'])}{pilot_note} | "
-            f"palette={h_rep.get('palette') or active_spec.get('palette')} | overflows=0 | slop=0 | color_drift=0 | errors=0 | warnings=0"
+            f"palette={h_rep.get('palette') or active_spec.get('palette')}{ch_note} | overflows=0 | slop=0 | color_drift=0 | errors=0 | warnings=0"
         )
+        if args.web_deck is not None:
+            print(f"[WEB REHEARSAL READY] Offline Presenter Deck -> {args.web_deck.resolve()}")
+        if active_spec.get("target_duration_min"):
+            import asset_intake
+
+            ps = asset_intake.compute_deck_pacing_summary(active_spec)
+            print(f"[PACING CHECK] {ps['slide_count']} slides | est={ps['total_min']} min vs target={active_spec['target_duration_min']} min (delta={ps['delta_sec']:+d}s)")
         if not args.no_manifest:
             stats_m, cites_m = _extract_verification_manifest(active_spec)
             print(f"[VERIFY DATA & CITATIONS] stats={len(stats_m)} | citations={len(cites_m)} (confirm zero AI-fabricated numbers/refs)")
@@ -383,12 +460,36 @@ def main() -> int:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(staged_pptx, args.output)
 
+    if args.web_deck is not None:
+        import web_rehearsal
+
+        web_rehearsal.build_offline_rehearsal_html(active_spec, args.web_deck.resolve(), base_dir=args.deck_json.parent)
+    if not args.no_ledger and not args.pilot:
+        try:
+            import asset_intake
+
+            asset_intake.AppearanceLedger().record(
+                short_title=str(active_spec.get("short_title") or args.output.stem),
+                palette=str(active_spec.get("palette") or "oxford_editorial"),
+                font_pairing=str(active_spec.get("font_pairing") or "editorial_serif_sans"),
+                backdrop_mode=str(active_spec.get("backdrop_mode") or "solid"),
+            )
+        except Exception:
+            pass
+
     m = audit_with_spec.metrics
     print(
         f"[DELIVERY APPROVED] {args.output} | slides={m['slides']}{pilot_note} | distinct_layouts={m['distinct_layouts']} | "
         f"palette={m['palette']} | fonts={m['font_families']} | neg_space={m['avg_negative_space_pct']}% | "
         f"errors=0 | warnings=0"
     )
+    if args.web_deck is not None:
+        print(f"[WEB REHEARSAL READY] Offline Presenter Deck -> {args.web_deck.resolve()}")
+    if active_spec.get("target_duration_min"):
+        import asset_intake
+
+        ps = asset_intake.compute_deck_pacing_summary(active_spec)
+        print(f"[PACING CHECK] {ps['slide_count']} slides | est={ps['total_min']} min vs target={active_spec['target_duration_min']} min (delta={ps['delta_sec']:+d}s)")
     if not args.no_manifest:
         stats_m, cites_m = _extract_verification_manifest(active_spec)
         print(f"[VERIFY DATA & CITATIONS] stats={len(stats_m)} | citations={len(cites_m)} (confirm zero AI-fabricated numbers/refs)")

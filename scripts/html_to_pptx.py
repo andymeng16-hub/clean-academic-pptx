@@ -442,6 +442,25 @@ DOM_EXTRACT_JS = r"""
       }
     }
 
+    if (el.hasAttribute('data-native-chart-b64')) {
+      const innerSvg = el.querySelector('svg');
+      if (innerSvg) {
+        for (const node of innerSvg.querySelectorAll('*')) {
+          const f = node.getAttribute('fill');
+          const s = node.getAttribute('stroke');
+          if (f && f.startsWith('#')) observedColors.add(f);
+          if (s && s.startsWith('#')) observedColors.add(s);
+        }
+      }
+      items.push({
+        kind: 'native_chart',
+        x: relX, y: relY, w: r.width, h: r.height,
+        specB64: el.getAttribute('data-native-chart-b64'),
+        altText: (el.getAttribute('data-alt') || '').trim(),
+      });
+      return;
+    }
+
     if (tag === 'SVG' || tag === 'CANVAS' || tag === 'IMG' || el.getAttribute('data-pptx-raster') === 'true') {
       const rid = `s${slideIndex}_r${rasterCounter++}`;
       el.setAttribute('data-export-rid', rid);
@@ -559,6 +578,10 @@ DOM_EXTRACT_JS = r"""
     audits,
     observedColors: Array.from(observedColors),
     bodyPalette: document.body.getAttribute('data-palette') || '',
+    speakerNotesB64: slide.getAttribute('data-speaker-notes-b64') || '',
+    progressiveReveal: slide.getAttribute('data-progressive-reveal') === '1',
+    dimAfterReveal: slide.getAttribute('data-dim-after-reveal') === '1',
+    revealMode: slide.getAttribute('data-reveal-mode') || 'auto',
   };
 }
 """
@@ -837,10 +860,29 @@ def compile_html_to_pptx(
                                     if f.severity == "ERROR":
                                         report["text_issues"].append(f"[{f.code}] {f.location}: {f.message}")
 
-                counts = {"text": 0, "table": 0, "shape": 0, "line": 0, "svg_img": 0}
+                counts = {"text": 0, "table": 0, "shape": 0, "line": 0, "svg_img": 0, "native_chart": 0}
+                import base64
+                import design_tokens as _dt
+                import ooxml_kit
+
+                _slide_pal_name = resolved_pal.name if resolved_pal is not None else "editorial_monograph"
+                _slide_vs = _dt.get_visual_system(_slide_pal_name, "clean_sans")
+
                 for item in dom["items"]:
                     kind = item["kind"]
-                    if kind in ("rect", "oval"):
+                    if kind == "native_chart":
+                        c_spec = json.loads(base64.b64decode(item["specB64"]).decode("utf-8"))
+                        ooxml_kit.add_native_editable_chart(
+                            slide,
+                            item["x"] * PX_TO_IN,
+                            item["y"] * PX_TO_IN,
+                            item["w"] * PX_TO_IN,
+                            item["h"] * PX_TO_IN,
+                            c_spec,
+                            _slide_vs,
+                        )
+                        counts["native_chart"] += 1
+                    elif kind in ("rect", "oval"):
                         sh = slide.shapes.add_shape(
                             MSO_SHAPE.OVAL if kind == "oval" else MSO_SHAPE.RECTANGLE,
                             Inches(item["x"] * PX_TO_IN), Inches(item["y"] * PX_TO_IN),
@@ -901,6 +943,21 @@ def compile_html_to_pptx(
                     elif kind == "text":
                         _add_native_text(slide, item, bg_rgb)
                         counts["text"] += 1
+
+                # Stage 4 Unified Metadata & Progressive Reveal (matches Python engine 1:1!)
+                if dom.get("speakerNotesB64"):
+                    try:
+                        n_txt = base64.b64decode(dom["speakerNotesB64"]).decode("utf-8")
+                        ooxml_kit.set_slide_speaker_notes(slide, n_txt)
+                    except Exception:
+                        pass
+                if dom.get("progressiveReveal"):
+                    ooxml_kit.apply_progressive_reveal(
+                        slide,
+                        _slide_vs,
+                        dim_after=bool(dom.get("dimAfterReveal")),
+                        reveal_mode=str(dom.get("revealMode") or "auto"),
+                    )
 
                 ov = dom["audits"]["overflows"]
                 slp = dom["audits"]["slop"]

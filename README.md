@@ -3,10 +3,10 @@
 **去 AI 味学术与研报 12×8 栅格 PPTX 生成与重排技能（中英双语幻灯片均适用）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-6.0.0-B83A2D.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-7.0.0-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/layout_and_chart_guide.md)
 
-> **智能体统一主入口**：[SKILL.md](./SKILL.md) ｜ **AI 贡献披露**：[AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **完整法律与学术合规免责声明**：[DISCLAIMER.md](./DISCLAIMER.md)
+> **智能体统一主入口**：[SKILL.md](./SKILL.md) ｜ **五阶段工程架构**：[ARCHITECTURE.md](./ARCHITECTURE.md) ｜ **AI 贡献披露**：[AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **完整法律与学术合规免责声明**：[DISCLAIMER.md](./DISCLAIMER.md)
 
 ---
 
@@ -100,6 +100,20 @@
 
 ---
 
+## 五阶段清晰工程架构与核心生产力能力（`v7.0.0`）
+
+为彻底消除“脚本职责交叉、双引擎能力割裂”的问题，本仓库已重构为 **5 个职责单一的模块化流水线阶段**（完整架构图与模块映射见 [ARCHITECTURE.md](./ARCHITECTURE.md)），全部挂载在唯一命令 `scripts/run_strict_pipeline.py` 下：
+
+1. **Stage 1 · 资产先行与演讲配时（`scripts/asset_intake.py`）**：直接传入论文 `.pdf` 或旧 `.pptx`，自动无损提取原图、评估投影有效 DPI（标明 `KEEP_ORIGINAL` / `REDRAW_LINEART` / `REBUILD_NATIVE_CHART`），按汇报时长（`--duration 15`）换算建议页数与单页配时，并用本地防撞脸账本（`AppearanceLedger`，可用 `--no-ledger` 关闭）推荐新鲜色系。
+2. **Stage 2 · 三方向视觉对比板（`scripts/direction_explorer.py`，`--explore`）**：取封面加 1 页核心实证页，一次并排渲染 3 套差异化学术视觉方向（`direction_board.png`），先拍板再生成全稿。
+3. **Stage 3 · 窄桥底线与双轨规范**：将 6 条不可妥协的结果底线与执行手段解耦，强化字段白名单、去 AI 化与防备注泄露闸门。
+4. **Stage 4 · 共享 OOXML 底座（`scripts/ooxml_kit.py`）+ 双渲染编译层**：
+   - **原生右键可改数据图表（`--native-charts`）**：对柱状图、折线图、分组对比图与堆叠柱图，直接写入原生 PowerPoint `<c:chart>` 与内嵌 Excel 数据表（自动剥离默认杂色并套用锁死单色板），合作者右键即可直接修改数据。
+   - **跨引擎克制学术渐进显现（`--reveal --dim-after`）**：HTML→PPTX 与纯 Python 双引擎共享同一份 `<p:timing>` 生成器，支持点击逐条显现与前项柔和变灰聚焦。
+5. **Stage 5 · 硬熔断交付与离线交互彩排（`scripts/web_rehearsal.py`，`--web-deck`）**：除交付 100% 原生可编辑 `.pptx` 外，可一键伴生单文件 100% 离线交互彩排页（键盘翻页、`S` 键演讲备注提词窗、双窗同步与单页倒计时）。
+
+---
+
 ## 国际杂志字号体系与六大编辑级逻辑图形排版法
 
 为打破传统学术 PPT “字号偏小、通篇套文字框模板”的僵硬感，本技能建立了一套**去圆角、去阴影、去渐变的国际杂志排版与逻辑图形系统**：
@@ -170,29 +184,38 @@ git clone https://github.com/andymeng16-hub/clean-academic-pptx.git \
 ### 3. 唯一统一命令行入口
 
 ```bash
-# 1) 从 deck.json 生成（自动识别中英文与字体，自动路由 HTML+SVG 或纯 Python 引擎）：
+# 0) 资产先行：从论文 PDF 提取原图、核检 DPI 并计算演讲配时：
+python3 scripts/run_strict_pipeline.py paper.pdf -o /tmp/intake --duration 15
+
+# 1) 三方向定调：先渲染 3 套学术风格对比板（direction_board.png）拍板选色：
+python3 scripts/run_strict_pipeline.py path/to/deck.json -o /tmp/explore --explore
+
+# 2) 从 deck.json 正式生成（自动识别中英文与字体，自动路由 HTML+SVG 或纯 Python 引擎）：
 python3 scripts/run_strict_pipeline.py path/to/deck.json \
   -o /tmp/final_deck.pptx --auto-fix --preview-dir /tmp/previews
 
 #    常用可选参数：
 #      --list-palettes                 # 查看全部 4 大色系（19 套色板）与 3 种底面模式
-#      --palette <色系或色板ID>         # 不改原 JSON 一键切换色系（如 classic_academic、tonal_azure）
+#      --palette <色系或色板ID>         # 一键切换色系（minimalist_monochrome / classic_academic / botanical_archival / tonal_azure）
+#      --native-charts                 # 将支持的数据图输出为 PowerPoint 右键可改数据的原生图表
+#      --reveal --dim-after            # 开启克制点击逐条显现（并柔和变灰已讲要点），双引擎均支持
+#      --web-deck /tmp/rehearsal.html  # 同步生成单文件 100% 离线交互彩排页（提词窗 + 单页倒计时）
+#      --duration 15                   # 校验全稿单页时长总和与目标汇报时长的偏差
 #      --pilot 3 --grid-overlay        # 先出前 3 页小样并叠加 12x8 栅格线验货
-#      --html-out /tmp/deck.html       # 同步导出 HTML+SVG 源码
 #      --renderer html | python        # 手动指定浏览器引擎或零浏览器纯 Python 引擎（默认 auto）
 
-# 2) 重排存量 .pptx（提取图文、审计二维对齐并输出增删并拆调序建议）：
+# 3) 重排存量 .pptx（提取图文、审计二维对齐并输出增删并拆调序建议）：
 python3 scripts/run_strict_pipeline.py existing_draft.pptx \
   -o /tmp/redesign_audit --mode paper_seminar
 
-# 3) 将自定义 16:9 HTML+SVG 直接编译为原生可编辑 .pptx（启用单色板与溢出硬核检）：
+# 4) 将自定义 16:9 HTML+SVG 直接编译为原生可编辑 .pptx（启用单色板与溢出硬核检）：
 python3 scripts/run_strict_pipeline.py art_directed.html \
   -o /tmp/final_deck.pptx --palette editorial_monograph --preview-dir /tmp/previews
 
-# 4) 辅助工具：将炫光渐变插画重绘为色板匹配的扁平线稿：
+# 5) 辅助工具：将炫光渐变插画重绘为色板匹配的扁平线稿：
 python3 scripts/redraw_illustration_lineart.py glossy.png -o lineart.png --palette editorial_monograph
 
-# 5) 仓库规范检查与全量自动化测试：
+# 6) 仓库规范检查与全量自动化测试：
 python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ```
 
@@ -204,7 +227,8 @@ python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 
 ```text
 clean-academic-pptx/
-├── SKILL.md                               # 智能体执行主规范
+├── SKILL.md                               # 智能体执行主规范（窄桥结果契约与双轨流程）
+├── ARCHITECTURE.md                        # 五阶段清晰模块化工程架构与脚本职责地图
 ├── README.md                              # 项目说明文档
 ├── AI_CONTRIBUTION.md                     # 问题解决与 AI 工程贡献透明披露
 ├── DISCLAIMER.md                          # 完整法律与学术合规免责声明
@@ -222,9 +246,9 @@ clean-academic-pptx/
 │   └── narrative_and_redesign_guide.md    #   评委视角叙事思考协议与存量 PPTX 重排诊断流程
 ├── examples/
 │   └── humanizer_slide_before_after.md    # 幻灯片去 AI 化改写前后对照示例
-├── scripts/                               # 17 个确定性构建、渲染、重绘、质检与预览脚本
+├── scripts/                               # 21 个职责单一的五阶段构建、盘点、探索、彩排与质检模块
 └── tests/
-    └── test_skill_suite.py                # 36 项端到端与对抗自动化测试套件
+    └── test_skill_suite.py                # 40 项端到端与对抗自动化测试套件
 ```
 
 ---

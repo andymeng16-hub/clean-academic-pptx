@@ -2679,6 +2679,233 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                 body_sz = max((v for k, v in sizes_by_text.items() if "高质量绿色发明专利" in k), default=0.0)
                 self.assertGreaterEqual(body_sz, 13.5)
 
+    def test_v70_stage1_asset_intake_pacing_and_appearance_ledger(self) -> None:
+        """v7.0.0 Stage 1: Asset extraction from PPTX, hero DPI classification, pacing calculator, and AppearanceLedger."""
+        import asset_intake
+        from PIL import Image
+        from pptx import Presentation
+        from pptx.util import Inches
+
+        plan_15 = asset_intake.compute_pacing_plan(15.0, mode="paper_seminar")
+        self.assertGreaterEqual(plan_15["recommended_slides"], 9)
+        self.assertLessEqual(plan_15["recommended_slides"], 12)
+        self.assertEqual(plan_15["target_duration_sec"], 900)
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            # Test local anti-repetition AppearanceLedger
+            ledger = asset_intake.AppearanceLedger(path=td_path / "ledger.json")
+            ledger.record(short_title="Talk 1", palette="editorial_monograph", font_pairing="clean_sans")
+            fresh = ledger.recommend_fresh_families(k=3)
+            self.assertEqual(len(fresh), 3)
+            self.assertNotEqual(fresh[0], "minimalist_monochrome", "Most recently used family should be deprioritized")
+
+            # Build a mini .pptx containing 1 crisp high-DPI figure + 1 low-res thumbnail and run intake
+            hi_img = td_path / "hi.png"
+            lo_img = td_path / "lo.png"
+            Image.new("RGB", (1200, 720), (245, 245, 245)).save(hi_img)
+            Image.new("RGB", (320, 200), (240, 240, 240)).save(lo_img)
+            prs = Presentation()
+            sl = prs.slides.add_slide(prs.slide_layouts[6])
+            sl.shapes.add_picture(str(hi_img), Inches(1), Inches(1), width=Inches(5))
+            sl.shapes.add_picture(str(lo_img), Inches(6.5), Inches(1), width=Inches(2))
+            draft_pptx = td_path / "draft.pptx"
+            prs.save(str(draft_pptx))
+
+            manifest = asset_intake.extract_visual_assets(draft_pptx, td_path / "intake_out", duration_min=15.0)
+            self.assertEqual(manifest["asset_count"], 2)
+            actions = {a["recommended_action"] for a in manifest["assets"]}
+            self.assertIn("KEEP_ORIGINAL", actions)
+            self.assertIn("REBUILD_NATIVE_CHART", actions)
+            self.assertTrue(Path(manifest["manifest_md"]).exists())
+
+    def test_v70_stage2_direction_explorer_renders_3_contrasting_directions(self) -> None:
+        """v7.0.0 Stage 2: `--explore` renders 3 contrasting academic visual directions into direction_board.png."""
+        import subprocess
+
+        spec = {
+            "mode": "paper_seminar",
+            "palette": "minimalist_monochrome",
+            "font_pairing": "clean_sans",
+            "short_title": "方向探索测试",
+            "slides": [
+                {
+                    "layout": "cover_editorial",
+                    "kicker": "实证研讨",
+                    "title": "绿色信贷与制造业技术升级",
+                    "subtitle": "来自上市公司专利数据的经验证据",
+                    "meta_phrases": ["课题组", "经管学院"],
+                    "meta_phrase": "2026 年学术论坛",
+                },
+                {
+                    "layout": "magazine_spread",
+                    "title": "核心发现：绿色发明专利增长 14.6%",
+                    "hero_stat": "+14.6%",
+                    "hero_label": "试点企业绿色发明专利均值增幅",
+                    "hero_caption": "控制多维固定效应后效应在政策实施次年显现。",
+                    "bullets": [{"lead_in": "识别检验", "text": "事前四期并行趋势联合检验 p = 0.64。"}],
+                    "source": "注：作者根据公开数据测算。",
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            sp = td_path / "exp.json"
+            sp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            out_dir = td_path / "explore_out"
+            res = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_dir), "--explore", "--no-ledger"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("[EXPLORE READY]", res.stdout)
+            board = out_dir / "direction_board.png"
+            summ = json.loads((out_dir / "direction_summary.json").read_text(encoding="utf-8"))
+            self.assertTrue(board.exists() and board.stat().st_size > 25000)
+            self.assertEqual(len(summ["directions"]), 3)
+            self.assertEqual(len({d["family"] for d in summ["directions"]}), 3)
+
+    def test_v70_stage4_native_editable_charts_and_unified_progressive_reveal(self) -> None:
+        """v7.0.0 Stage 4: BOTH HTML->PPTX and Python engines emit native `<c:chart>` + Excel workbook + `<p:timing>` reveal + speaker notes."""
+        import subprocess
+        import zipfile
+        import html_to_pptx
+
+        spec = {
+            "mode": "paper_seminar",
+            "palette": "classic_academic",
+            "font_pairing": "editorial_serif_sans",
+            "short_title": "Native Charts And Reveal Test",
+            "slides": [
+                {
+                    "layout": "cover_editorial",
+                    "kicker": "Empirical Seminar",
+                    "title": "Carbon Pricing And Clean Innovation",
+                    "subtitle": "Evidence From Regional Pilot Audits",
+                    "meta_phrases": ["Research Group", "School Of Economics"],
+                    "meta_phrase": "Annual Conference 2026",
+                    "speaker_notes": "Opening cover remarks introducing the research question.",
+                },
+                {
+                    "layout": "empirical_figure_dominant",
+                    "title": "Main Results: Regional Clean Patent Growth",
+                    "chart_spec": {
+                        "type": "bar_comparison",
+                        "orientation": "vertical",
+                        "labels": ["Pilot A", "Pilot B", "Pilot C", "Control"],
+                        "values": [18.4, 14.6, 11.2, 3.1],
+                        "focal_index": 0,
+                        "value_suffix": "%",
+                    },
+                    "bullets": [
+                        {"lead_in": "Lead Effect", "text": "Pilot A achieves an 18.4% increase in clean patent filings (p < 0.01)."},
+                        {"lead_in": "Baseline Gap", "text": "Control cities average 3.1% annual growth over the same four-year window."},
+                    ],
+                    "source": "Source: Author Calculations From Matched Patent Panel.",
+                    "speaker_notes": "Walk through the native bar chart first, then reveal both bullets sequentially.",
+                },
+            ],
+        }
+        renderers = ["python"]
+        if html_to_pptx.playwright_html_available():
+            renderers.append("html")
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            sp = td_path / "native_rev.json"
+            sp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            for rend in renderers:
+                out_p = td_path / f"out_{rend}.pptx"
+                res = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPTS_DIR / "run_strict_pipeline.py"),
+                        str(sp),
+                        "-o",
+                        str(out_p),
+                        "--renderer",
+                        rend,
+                        "--native-charts",
+                        "--reveal",
+                        "--dim-after",
+                        "--no-ledger",
+                    ],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(res.returncode, 0, f"[{rend}] {res.stdout}\n{res.stderr}")
+                self.assertIn("[DELIVERY APPROVED]", res.stdout)
+                with zipfile.ZipFile(out_p, "r") as zf:
+                    names = zf.namelist()
+                    self.assertTrue(any(n.startswith("ppt/charts/chart") for n in names), f"[{rend}] Missing native <c:chart> XML")
+                    self.assertTrue(any(n.startswith("ppt/embeddings/") and n.endswith(".xlsx") for n in names), f"[{rend}] Missing embedded Excel workbook")
+                    self.assertTrue(any(n.startswith("ppt/notesSlides/notesSlide") for n in names), f"[{rend}] Missing speaker notes slide")
+                    s2_xml = zf.read("ppt/slides/slide2.xml")
+                    self.assertIn(b"<p:timing", s2_xml, f"[{rend}] Missing <p:timing> progressive reveal on Slide 2")
+                    self.assertIn(b"<p:animClr", s2_xml, f"[{rend}] Missing dim_after <p:animClr> on Slide 2")
+
+    def test_v70_stage5_offline_web_rehearsal_deck_and_pacing_check(self) -> None:
+        """v7.0.0 Stage 5: `--web-deck` emits 100% offline interactive rehearsal HTML with BroadcastChannel, notes, and pacing check."""
+        import subprocess
+
+        spec = {
+            "mode": "paper_seminar",
+            "palette": "minimalist_monochrome",
+            "font_pairing": "clean_sans",
+            "short_title": "离线彩排模式测试",
+            "slides": [
+                {
+                    "layout": "cover_editorial",
+                    "kicker": "学术组会",
+                    "title": "实证研究的离线彩排验证",
+                    "subtitle": "双窗提词与单页配时计时器检验",
+                    "meta_phrases": ["研究团队", "统计系"],
+                    "meta_phrase": "2026 年春季",
+                    "duration_sec": 30,
+                    "speaker_notes": "开场三十秒快速破题。",
+                },
+                {
+                    "layout": "magazine_spread",
+                    "title": "核心证据：处理组均值提高 12.5%",
+                    "hero_stat": "12.5%",
+                    "hero_label": "处理组样本主效应提升幅度",
+                    "hero_caption": "所有稳健性检验在控制行业固定效应后保持一致。",
+                    "bullets": [{"lead_in": "检验稳健", "text": "样本内与样本外误差均低于 0.04。"}],
+                    "duration_sec": 90,
+                    "speaker_notes": "重点讲解 12.5% 主效应与 0.04 误差边界。",
+                    "source": "资料来源：作者实证测算。",
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            sp = td_path / "reh.json"
+            sp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            out_pptx = td_path / "reh.pptx"
+            out_web = td_path / "rehearsal.html"
+            res = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS_DIR / "run_strict_pipeline.py"),
+                    str(sp),
+                    "-o",
+                    str(out_pptx),
+                    "--web-deck",
+                    str(out_web),
+                    "--duration",
+                    "2",
+                    "--no-ledger",
+                ],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("[WEB REHEARSAL READY]", res.stdout)
+            self.assertIn("[PACING CHECK]", res.stdout)
+            html_txt = out_web.read_text(encoding="utf-8")
+            self.assertIn("BroadcastChannel", html_txt)
+            self.assertIn("开场三十秒快速破题。", html_txt)
+            self.assertIn("重点讲解 12.5% 主效应与 0.04 误差边界。", html_txt)
+            self.assertNotIn("https://cdn.", html_txt, "Offline rehearsal deck must have zero CDN dependencies")
+
     @staticmethod
     def grid_ref_r1() -> float:
         return grid_engine.EditorialGrid().row_top(1)

@@ -517,6 +517,31 @@ def render_with_pillow(
                     draw.rectangle([x, y, x + w, y + h], outline=(180, 180, 180), width=2)
             elif shape.has_table:
                 _draw_booktabs_table_preview(draw, shape, dpi)
+            elif getattr(shape, "has_chart", False):
+                # Render crisp visual schematic of native PowerPoint `<c:chart>` objects in Pillow roundtrip
+                try:
+                    ch = shape.chart
+                    cats = [str(c) for c in ch.plots[0].categories]
+                    vals = [float(v) for v in ch.series[0].values]
+                    n_b = max(1, len(vals))
+                    max_v = max((abs(v) for v in vals), default=1.0)
+                    f_c = _load_font("Noto Sans CJK SC", False, max(10, int(round(10.5 * dpi / 72.0))))
+                    f_cb = _load_font("Noto Sans CJK SC", True, max(11, int(round(11.5 * dpi / 72.0))))
+                    px0, py0 = x + w * 0.08, y + h * 0.14
+                    pw, ph = w * 0.84, h * 0.68
+                    draw.line([(px0, py0 + ph), (px0 + pw, py0 + ph)], fill=(34, 37, 42), width=2)
+                    slot = pw / n_b
+                    bw = min(slot * 0.56, 72.0)
+                    for bi, (cat, val) in enumerate(zip(cats, vals)):
+                        cx = px0 + (bi + 0.5) * slot
+                        bh = max(6.0, (abs(val) / (max_v * 1.15)) * ph)
+                        col = (196, 58, 50) if bi == 0 else (182, 188, 196)
+                        draw.rectangle([cx - bw / 2, py0 + ph - bh, cx + bw / 2, py0 + ph], fill=col)
+                        draw.text((cx - bw * 0.4, py0 + ph - bh - 18), f"{val:.1f}", fill=col, font=f_cb)
+                        draw.text((cx - bw * 0.45, py0 + ph + 6), cat[:8], fill=(34, 37, 42), font=f_c)
+                    draw.text((x + 6, y + 4), "[Native Editable PPTX Chart]", fill=(120, 126, 136), font=f_c)
+                except Exception:
+                    draw.rectangle([x, y, x + w, y + h], outline=(180, 180, 180), width=1)
             else:
                 # Render crisp flat Gantt data bars & tiny milestone diamonds
                 sp_pr = shape._element.find(qn("p:spPr"))

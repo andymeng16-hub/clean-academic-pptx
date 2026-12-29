@@ -127,6 +127,8 @@ ALLOWED_TOP_KEYS: Set[str] = {
     "custom_fonts",
     "progressive_reveal",
     "dim_after_reveal",
+    "native_charts",
+    "target_duration_min",
     "frame_style",
 }
 
@@ -198,6 +200,8 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "bottom_strip",
     "progressive_reveal",
     "dim_after_reveal",
+    "reveal_mode",
+    "duration_sec",
     "chart_spec",
     "table",
     "equation_label",

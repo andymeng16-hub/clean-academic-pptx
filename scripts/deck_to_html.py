@@ -27,6 +27,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from design_tokens import VisualSystem, resolve_visual_system_for_spec, spec_has_cjk  # noqa: E402
+from ooxml_kit import is_native_chart_eligible  # noqa: E402
 from svg_factory import _blend, render_chart_html_snippet  # noqa: E402
 
 HTML_FLAGSHIP_CHARTS = {
@@ -162,9 +163,23 @@ def _render_booktabs_table_html(table_spec: Dict[str, Any], vs: VisualSystem, co
     return "".join(parts)
 
 
-def _figure_or_svg(sdata: Dict[str, Any], vs: VisualSystem, w_px: int, h_px: int, base_dir: Path) -> str:
+def _figure_or_svg(
+    sdata: Dict[str, Any],
+    vs: VisualSystem,
+    w_px: int,
+    h_px: int,
+    base_dir: Path,
+    *,
+    deck_native_charts: bool = False,
+) -> str:
     if sdata.get("chart_spec"):
-        return render_chart_html_snippet(sdata["chart_spec"], vs, w_px, h_px)
+        cs = sdata["chart_spec"]
+        inner_svg = render_chart_html_snippet(cs, vs, w_px, h_px)
+        if is_native_chart_eligible(cs, deck_native_charts=deck_native_charts):
+            b64_spec = base64.b64encode(json.dumps(cs, ensure_ascii=False).encode("utf-8")).decode("ascii")
+            alt = _esc(cs.get("alt_text") or cs.get("title") or cs.get("type") or "chart")
+            return f'<div class="native-chart-slot" style="width:{w_px}px;height:{h_px}px;" data-native-chart-b64="{b64_spec}" data-alt="{alt}">{inner_svg}</div>'
+        return inner_svg
     if sdata.get("figure_path"):
         fp = Path(sdata["figure_path"])
         if not fp.is_absolute():
@@ -576,11 +591,41 @@ def _build_css(vs: VisualSystem) -> str:
 """
 
 
-def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_dir: Path, deck_frame_style: str) -> str:
+def _slide_meta_attrs(sdata: Dict[str, Any], deck_spec: Optional[Dict[str, Any]] = None) -> str:
+    ds = deck_spec or {}
+    attrs: List[str] = []
+    notes = str(sdata.get("speaker_notes") or "").strip()
+    if notes:
+        b64_n = base64.b64encode(notes.encode("utf-8")).decode("ascii")
+        attrs.append(f'data-speaker-notes-b64="{b64_n}"')
+    rev = bool(sdata.get("progressive_reveal", ds.get("progressive_reveal", False)))
+    if rev:
+        attrs.append('data-progressive-reveal="1"')
+        if bool(sdata.get("dim_after_reveal", ds.get("dim_after_reveal", False))):
+            attrs.append('data-dim-after-reveal="1"')
+        rmode = str(sdata.get("reveal_mode") or "auto")
+        attrs.append(f'data-reveal-mode="{_esc(rmode)}"')
+    return (" " + " ".join(attrs)) if attrs else ""
+
+
+def _render_slide_html(
+    sdata: Dict[str, Any],
+    idx: int,
+    vs: VisualSystem,
+    base_dir: Path,
+    deck_frame_style: str,
+    *,
+    deck_spec: Optional[Dict[str, Any]] = None,
+) -> str:
     layout = str(sdata.get("layout", "empirical_figure_dominant"))
+    deck_native_charts = bool((deck_spec or {}).get("native_charts", False))
+    s_attrs = _slide_meta_attrs(sdata, deck_spec)
     e_cols = vs.palette.get_entity_colors()
     e_tints = vs.palette.get_entity_tints()
     body_parts: List[str] = []
+
+    def _fig(obj: Dict[str, Any], w_px: int, h_px: int) -> str:
+        return _figure_or_svg(obj, vs, w_px, h_px, base_dir, deck_native_charts=deck_native_charts)
 
     if layout == "cover_editorial":
         has_plate = bool(sdata.get("chart_spec") or sdata.get("figure_path"))
@@ -622,7 +667,7 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
         side_bullets = list(sdata.get("bullets") or [])
         bottom_metrics = list(sdata.get("bottom_metrics") or [])
         if side_blocks or side_bullets:
-            fig_html = _figure_or_svg(sdata, vs, 742, 520, base_dir)
+            fig_html = _fig(sdata, 742, 520)
             body_parts.append(f'<div class="emp-split-fig">{fig_html}</div>')
             rail_items: List[str] = []
             for sb in side_blocks[:3]:
@@ -635,7 +680,7 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
             body_parts.append(f'<div class="emp-split-rail">{"".join(rail_items)}</div>')
         else:
             has_k = bool(bottom_metrics)
-            fig_html = _figure_or_svg(sdata, vs, 1152, 432 if has_k else 532, base_dir)
+            fig_html = _fig(sdata, 1152, 432 if has_k else 532)
             body_parts.append(f'<div class="emp-full {"with-kpis" if has_k else ""}">{fig_html}</div>')
             if has_k:
                 k_items = []
@@ -781,7 +826,7 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
         has_bot = bool(bm or imp)
         ex_h = 432 if has_bot else 586
         if sdata.get("chart_spec") or sdata.get("figure_path"):
-            ex_inner = _figure_or_svg(sdata, vs, 780, ex_h, base_dir)
+            ex_inner = _fig(sdata, 780, ex_h)
         elif sdata.get("table"):
             ex_inner = _render_booktabs_table_html(sdata["table"], vs, compact=True)
         else:
@@ -804,7 +849,7 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
         body_parts.append(f'<div class="dsb-right"><div class="dsb-exhibit {"full" if not has_bot else ""}">{ex_inner}</div>{bot_html}</div>')
         src = _format_source_html(sdata.get("source") or "")
         return (
-            f'<section class="slide slide-{idx:02d}">\n' + "\n".join(body_parts) + "\n"
+            f'<section class="slide slide-{idx:02d}"{s_attrs}>\n' + "\n".join(body_parts) + "\n"
             f'<div class="dsb-footer"><div class="slide-source" style="max-width:680px;">{src}</div><div class="slide-folio">{idx:02d}</div></div>\n</section>'
         )
 
@@ -991,7 +1036,7 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
         r_bullets = list(sdata.get("bullets") or sdata.get("takeaways") or sdata.get("right_bullets") or [])
         if has_fig:
             fh = 224 if (has_tbl or r_bullets) else 468
-            right_parts.append(_figure_or_svg(sdata, vs, 604, fh, base_dir))
+            right_parts.append(_fig(sdata, 604, fh))
         if has_tbl:
             right_parts.append(_render_booktabs_table_html(sdata["table"], vs, compact=bool(has_fig or r_bullets)))
         if r_bullets:
@@ -1028,7 +1073,7 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
                 parts_z.append(f'<div class="cg-zsub">{_esc(zn["subhead"])}</div>')
             if zn.get("chart_spec") or zn.get("figure_path"):
                 fig_h = in_h - (80 if (zn.get("bullets") or zn.get("text")) else 0)
-                parts_z.append(_figure_or_svg(zn, vs, in_w, max(140, fig_h), base_dir))
+                parts_z.append(_fig(zn, in_w, max(140, fig_h)))
             if zn.get("table"):
                 parts_z.append(_render_booktabs_table_html(zn["table"], vs, compact=True))
             if zn.get("metrics"):
@@ -1084,7 +1129,7 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
             body_parts.append(f'<div class="dsb-right">{"".join(r_parts)}</div>')
             src = _format_source_html(sdata.get("source") or "")
             return (
-                f'<section class="slide slide-{idx:02d}">\n' + "\n".join(body_parts) + "\n"
+                f'<section class="slide slide-{idx:02d}"{s_attrs}>\n' + "\n".join(body_parts) + "\n"
                 f'<div class="dsb-footer"><div class="slide-source" style="max-width:680px;">{src}</div><div class="slide-folio">{idx:02d}</div></div>\n</section>'
             )
 
@@ -1182,7 +1227,7 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
             inner.append(_render_bullets_html(bs, vs))
         body_parts.append(f'<div style="position:absolute;left:64px;top:118px;width:1152px;display:flex;flex-direction:column;gap:20px;">{"".join(inner)}</div>')
 
-    return f'<section class="slide slide-{idx:02d}">\n' + "\n".join(body_parts) + "\n" + _footer_html(sdata, idx) + "\n</section>"
+    return f'<section class="slide slide-{idx:02d}"{s_attrs}>\n' + "\n".join(body_parts) + "\n" + _footer_html(sdata, idx) + "\n</section>"
 
 
 def build_html_from_deck_spec(spec: Dict[str, Any], out_html: Path, base_dir: Optional[Path] = None) -> Path:
@@ -1191,7 +1236,7 @@ def build_html_from_deck_spec(spec: Dict[str, Any], out_html: Path, base_dir: Op
     bdir = base_dir or out_html.parent
     deck_frame_style = str(spec.get("frame_style") or "open")
     slides_html = [
-        _render_slide_html(sl, idx, vs, bdir, deck_frame_style)
+        _render_slide_html(sl, idx, vs, bdir, deck_frame_style, deck_spec=spec)
         for idx, sl in enumerate(spec.get("slides") or [], start=1)
     ]
     doc = f"""<!DOCTYPE html>

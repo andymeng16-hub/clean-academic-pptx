@@ -43,6 +43,11 @@ from design_tokens import (
     resolve_visual_system_for_spec,
 )
 from grid_engine import EditorialGrid, Rect, inches_to_emu
+from ooxml_kit import (
+    add_native_editable_chart,
+    apply_progressive_reveal as _shared_apply_progressive_reveal,
+    is_native_chart_eligible,
+)
 from redraw_illustration_lineart import redraw_illustration_as_lineart
 
 
@@ -1448,6 +1453,28 @@ class EditorialDeckBuilder:
             )
         return None
 
+    def _place_visual_into_rect(self, slide, target_rect: Rect, slide_data: Dict[str, Any], fallback_title: str = "") -> bool:
+        """Stage 4 unified visual placer: native PowerPoint `<c:chart>` when eligible, else 300-DPI figure."""
+        cs = slide_data.get("chart_spec")
+        if is_native_chart_eligible(cs, deck_native_charts=bool(self.spec.get("native_charts", False))):
+            add_native_editable_chart(
+                slide, target_rect.left, target_rect.top, target_rect.width, target_rect.height, cs, self.vs
+            )
+            return True
+        fig_path = self._resolve_figure(slide_data, target_rect)
+        if fig_path is not None:
+            pic = slide.shapes.add_picture(
+                str(fig_path),
+                Inches(target_rect.left),
+                Inches(target_rect.top),
+                width=Inches(target_rect.width),
+                height=Inches(target_rect.height),
+            )
+            _disable_shadow(pic)
+            _set_picture_alt_text(pic, _infer_figure_alt_text(slide_data, fallback_title or str(slide_data.get("title") or "")))
+            return True
+        return False
+
     # =========================================================================
     # THE 12 EDITORIAL ARCHETYPE RENDERERS
     # =========================================================================
@@ -1729,18 +1756,8 @@ class EditorialDeckBuilder:
             side_col = 1
             side_w = self.grid.span_width(4) - self.grid.spec.col_gutter
 
-        fig_path = self._resolve_figure(data, fig_rect)
-        if fig_path is not None:
-            pic = slide.shapes.add_picture(
-                str(fig_path),
-                Inches(fig_rect.left),
-                Inches(fig_rect.top),
-                width=Inches(fig_rect.width),
-                height=Inches(fig_rect.height),
-            )
-            _disable_shadow(pic)
-            _set_picture_alt_text(pic, _infer_figure_alt_text(data))
-        elif data.get("image_placeholder"):
+        placed = self._place_visual_into_rect(slide, fig_rect, data)
+        if not placed and data.get("image_placeholder"):
             fig_tag = "C1 To C12, R2.5 To R8" if not has_side_rail else ("C5 To C12, R2.5 To R8" if mirror else "C1 To C8, R2.5 To R8")
             self._add_image_placeholder(slide, fig_rect, data["image_placeholder"], fig_tag)
 
@@ -4679,147 +4696,9 @@ class EditorialDeckBuilder:
                     margin_right_in=0.13,
                 )
 
-    def _apply_progressive_reveal(self, slide, *, dim_after: bool = False) -> None:
-        """
-        Opt-in ECMA-376 OOXML `<p:timing>` builder grounded in UCSD Multimedia /
-        Mayer (2009) Temporal Contiguity Principle & Kosslyn (2007) Salience:
-        - Reveals native OOXML Beamer bullet paragraphs one-by-one on click using
-          subtle instant Appear (`presetID="1" presetClass="entr"` — zero swooshes).
-        - When `dim_after=True`, dims each previously discussed bullet smoothly to
-          low-contrast neutral gray (`#B8BDC6`) as the next bullet appears.
-        """
-        targets: List[Tuple[int, int]] = []  # (shape_id, para_idx)
-        bld_spids: List[int] = []
-        for sh in slide.shapes:
-            if not sh.has_text_frame:
-                continue
-            bu_indices = [
-                p_i
-                for p_i, p in enumerate(sh.text_frame.paragraphs)
-                if p._p.find(qn("a:pPr")) is not None and p._p.find(qn("a:pPr")).find(qn("a:buChar")) is not None
-            ]
-            if bu_indices:
-                spid = int(sh.shape_id)
-                if spid not in bld_spids:
-                    bld_spids.append(spid)
-                for p_i in bu_indices:
-                    targets.append((spid, p_i))
-
-        if len(targets) < 2:
-            return
-
-        # Remove any existing <p:timing> before inserting cleanly before <p:extLst>
-        sld_el = slide._element
-        existing_timing = sld_el.find(qn("p:timing"))
-        if existing_timing is not None:
-            sld_el.remove(existing_timing)
-
-        nid = 0
-
-        def next_id() -> str:
-            nonlocal nid
-            nid += 1
-            return str(nid)
-
-        timing = etree.Element(qn("p:timing"))
-        tn_lst = etree.SubElement(timing, qn("p:tnLst"))
-        root_par = etree.SubElement(tn_lst, qn("p:par"))
-        root_ctn = etree.SubElement(root_par, qn("p:cTn"), id=next_id(), dur="indefinite", restart="never", nodeType="tmRoot")
-        root_children = etree.SubElement(root_ctn, qn("p:childTnLst"))
-
-        seq = etree.SubElement(root_children, qn("p:seq"), concurrent="1", nextAc="seek")
-        seq_ctn = etree.SubElement(seq, qn("p:cTn"), id=next_id(), dur="indefinite", nodeType="mainSeq")
-        seq_children = etree.SubElement(seq_ctn, qn("p:childTnLst"))
-
-        dim_hex = self.vs.palette.hairline.lstrip("#").upper()
-
-        for step_idx, (spid, p_idx) in enumerate(targets):
-            click_par = etree.SubElement(seq_children, qn("p:par"))
-            click_ctn = etree.SubElement(click_par, qn("p:cTn"), id=next_id(), fill="hold")
-            st_cond = etree.SubElement(click_ctn, qn("p:stCondLst"))
-            etree.SubElement(st_cond, qn("p:cond"), delay="indefinite")
-            click_children = etree.SubElement(click_ctn, qn("p:childTnLst"))
-
-            grp_par = etree.SubElement(click_children, qn("p:par"))
-            grp_ctn = etree.SubElement(grp_par, qn("p:cTn"), id=next_id(), fill="hold")
-            grp_st = etree.SubElement(grp_ctn, qn("p:stCondLst"))
-            etree.SubElement(grp_st, qn("p:cond"), delay="0")
-            grp_children = etree.SubElement(grp_ctn, qn("p:childTnLst"))
-
-            # 1) Appear current bullet paragraph on click
-            eff_par = etree.SubElement(grp_children, qn("p:par"))
-            eff_ctn = etree.SubElement(
-                eff_par,
-                qn("p:cTn"),
-                id=next_id(),
-                presetID="1",
-                presetClass="entr",
-                presetSubtype="0",
-                fill="hold",
-                nodeType="clickEffect",
-            )
-            eff_st = etree.SubElement(eff_ctn, qn("p:stCondLst"))
-            etree.SubElement(eff_st, qn("p:cond"), delay="0")
-            eff_children = etree.SubElement(eff_ctn, qn("p:childTnLst"))
-
-            set_el = etree.SubElement(eff_children, qn("p:set"))
-            cbhvr = etree.SubElement(set_el, qn("p:cBhvr"))
-            etree.SubElement(cbhvr, qn("p:cTn"), id=next_id(), dur="1", fill="hold")
-            tgt = etree.SubElement(cbhvr, qn("p:tgtEl"))
-            sp_tgt = etree.SubElement(tgt, qn("p:spTgt"), spid=str(spid))
-            tx_el = etree.SubElement(sp_tgt, qn("p:txEl"))
-            etree.SubElement(tx_el, qn("p:pRg"), st=str(p_idx), end=str(p_idx))
-            attr_lst = etree.SubElement(cbhvr, qn("p:attrNameLst"))
-            attr_nm = etree.SubElement(attr_lst, qn("p:attrName"))
-            attr_nm.text = "style.visibility"
-            to_el = etree.SubElement(set_el, qn("p:to"))
-            etree.SubElement(to_el, qn("p:strVal"), val="visible")
-
-            # 2) Optional Kosslyn Salience dim on previously discussed bullet paragraph
-            if dim_after and step_idx > 0:
-                prev_spid, prev_p_idx = targets[step_idx - 1]
-                dim_par = etree.SubElement(grp_children, qn("p:par"))
-                dim_ctn = etree.SubElement(
-                    dim_par,
-                    qn("p:cTn"),
-                    id=next_id(),
-                    presetID="19",
-                    presetClass="emph",
-                    presetSubtype="0",
-                    fill="hold",
-                    nodeType="withEffect",
-                )
-                dim_st = etree.SubElement(dim_ctn, qn("p:stCondLst"))
-                etree.SubElement(dim_st, qn("p:cond"), delay="0")
-                dim_children = etree.SubElement(dim_ctn, qn("p:childTnLst"))
-
-                anim_clr = etree.SubElement(dim_children, qn("p:animClr"), clrSpc="rgb")
-                d_cbhvr = etree.SubElement(anim_clr, qn("p:cBhvr"))
-                etree.SubElement(d_cbhvr, qn("p:cTn"), id=next_id(), dur="250", fill="hold")
-                d_tgt = etree.SubElement(d_cbhvr, qn("p:tgtEl"))
-                d_sp = etree.SubElement(d_tgt, qn("p:spTgt"), spid=str(prev_spid))
-                d_tx = etree.SubElement(d_sp, qn("p:txEl"))
-                etree.SubElement(d_tx, qn("p:pRg"), st=str(prev_p_idx), end=str(prev_p_idx))
-                d_attr_lst = etree.SubElement(d_cbhvr, qn("p:attrNameLst"))
-                d_attr_nm = etree.SubElement(d_attr_lst, qn("p:attrName"))
-                d_attr_nm.text = "style.color"
-                d_to = etree.SubElement(anim_clr, qn("p:to"))
-                etree.SubElement(d_to, qn("a:srgbClr"), val=dim_hex)
-
-        prev_cond = etree.SubElement(seq, qn("p:prevCondLst"))
-        etree.SubElement(prev_cond, qn("p:cond"), evt="onPrev", delay="0")
-        next_cond = etree.SubElement(seq, qn("p:nextCondLst"))
-        etree.SubElement(next_cond, qn("p:cond"), evt="onNext", delay="0")
-
-        bld_lst = etree.SubElement(timing, qn("p:bldLst"))
-        for spid in bld_spids:
-            etree.SubElement(bld_lst, qn("p:bldP"), spid=str(spid), grpId="0", build="p", uiExpand="1")
-
-        ext_lst = sld_el.find(qn("p:extLst"))
-        if ext_lst is not None:
-            sld_el.insert(list(sld_el).index(ext_lst), timing)
-        else:
-            sld_el.append(timing)
+    def _apply_progressive_reveal(self, slide, *, dim_after: bool = False, reveal_mode: str = "auto") -> None:
+        """Delegate to Stage 4 shared `ooxml_kit.apply_progressive_reveal` (single source of truth)."""
+        _shared_apply_progressive_reveal(slide, self.vs, dim_after=dim_after, reveal_mode=reveal_mode)
 
     def _render_dark_sidebar_split(self, slide, sdata: Dict[str, Any]) -> None:
         """
@@ -5260,7 +5139,11 @@ class EditorialDeckBuilder:
             slide = self._new_slide(layout_sig, idx, total, sdata)
             dispatch[layout_name](slide, sdata)
             if bool(sdata.get("progressive_reveal", deck_reveal)):
-                self._apply_progressive_reveal(slide, dim_after=bool(sdata.get("dim_after_reveal", deck_dim)))
+                self._apply_progressive_reveal(
+                    slide,
+                    dim_after=bool(sdata.get("dim_after_reveal", deck_dim)),
+                    reveal_mode=str(sdata.get("reveal_mode") or "auto"),
+                )
 
         # Strip shadows across ALL themes AND synchronize macOS-native OOXML fonts (<a:latin>/<a:ea>/<a:cs>, lang, endParaRPr, theme fontScheme)
         self._strip_theme_shadows()
