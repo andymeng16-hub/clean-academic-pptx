@@ -308,8 +308,20 @@ def _render_text_frame(
             px = max(8, int(round(pt * dpi / 72.0)))
             fam = r.font.name or "PT Sans"
             first_fam = fam
+            has_cjk = any("\u4e00" <= ch <= "\u9fff" or ord(ch) >= 0x3000 for ch in r.text)
             has_greek_math = any(ch in "αβγδεζηθλμρστφχψωΔΣΩ²³±≤≥≠≈" for ch in r.text)
-            fnt = _load_font("DejaVu Sans" if has_greek_math else fam, bool(r.font.bold), px)
+            if has_cjk:
+                ea_el = r._r.find(qn("a:rPr") + "/" + qn("a:ea"))
+                ea_fam = ea_el.get("typeface") if (ea_el is not None and ea_el.get("typeface")) else ""
+                if ea_fam and any(k in ea_fam.lower() for k in ("cjk", "han", "song", "hei", "pingfang", "hiragino", "yahei")):
+                    cjk_fam = ea_fam
+                else:
+                    cjk_fam = "Noto Serif CJK SC" if "serif" in fam.lower() else "Noto Sans CJK SC"
+                fnt = _load_font(cjk_fam, bool(r.font.bold), px)
+            elif has_greek_math:
+                fnt = _load_font("DejaVu Sans", bool(r.font.bold), px)
+            else:
+                fnt = _load_font(fam, bool(r.font.bold), px)
             col = _extract_run_color(r)
             tokens.append((r.text, fnt, col))
         if not tokens:

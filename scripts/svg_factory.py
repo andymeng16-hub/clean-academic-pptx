@@ -79,7 +79,7 @@ def _wrap_svg_lines(text: str, max_units: float, max_lines: int = 5) -> List[str
                 cur_u += tu
             i = j
             continue
-        cu = 1.0 if "\u4e00" <= ch <= "\u9fff" else 0.54
+        cu = 1.0 if (ord(ch) >= 0x3000) else (0.62 if not ch.isascii() else 0.54)
         if cur and cur_u + cu > max_units and ch not in no_start:
             lines.append(cur.strip())
             cur, cur_u = ch, cu
@@ -569,7 +569,7 @@ def svg_bar_comparison(spec: Dict[str, Any], vs: VisualSystem, w: int = 498, h: 
             cb_y = pt + 22.0
             c_title = str(callout.get("title") or "")
             c_text = str(callout.get("text") or "")
-            c_lines = _wrap_svg_lines(c_text, max_units=max(11.0, (cb_w - 28.0) / 11.2), max_lines=6)
+            c_lines = _wrap_svg_lines(c_text, max_units=max(10.0, (cb_w - 30.0) / 12.6), max_lines=6)
             natural_h = (48.0 if c_title else 24.0) + len(c_lines) * 19.0 + 14.0
             cb_h = min(pb - cb_y - 16.0, max(78.0, natural_h))
             parts.append(f'  <rect x="{cb_x:.1f}" y="{cb_y:.1f}" width="{cb_w:.1f}" height="{cb_h:.1f}" fill="{_blend(p.accent, p.paper, 0.06)}" stroke="{p.accent}" stroke-width="1.35"/>')
@@ -1160,8 +1160,8 @@ def svg_tonal_chevron_flow(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152
         d_str = str(st.get("detail") or st.get("text") or "")
         if d_str:
             dy = ty + len(t_lines) * 25 + 16.0
-            max_fit_lines = max(5, int((bot_y - dy - 16.0) // 20.0))
-            d_lines = _wrap_svg_lines(d_str, max_units=max(10.0, (sw - 30.0) / 11.4), max_lines=max_fit_lines)
+            max_fit_lines = max(6, int((bot_y - dy - 16.0) // 20.0))
+            d_lines = _wrap_svg_lines(d_str, max_units=max(8.5, (sw - 36.0) / 13.4), max_lines=max_fit_lines)
             for li, ln in enumerate(d_lines):
                 parts.append(f'  <text x="{x0 + 18:.1f}" y="{dy + li * 20:.1f}" font-size="13.0" fill="{body_c}">{_esc(ln)}</text>')
 

@@ -3,7 +3,7 @@
 **去 AI 味学术与研报 12×8 栅格 PPTX 生成与重排技能（中英双语幻灯片均适用）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-5.4.3-B83A2D.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-5.4.4-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/layout_and_chart_guide.md)
 
 > **智能体统一主入口**：[SKILL.md](./SKILL.md) ｜ **AI 贡献披露**：[AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **完整法律与学术合规免责声明**：[DISCLAIMER.md](./DISCLAIMER.md)

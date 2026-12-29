@@ -8,7 +8,7 @@ description: >-
   command (`run_strict_pipeline.py`) accepting .json, .html, or .pptx inputs safely on any LLM.
 license: MIT
 metadata:
-  version: "5.4.3"
+  version: "5.4.4"
   architecture: "4 Curated Color Families (`minimalist_monochrome`, `classic_academic`, `botanical_archival`, `tonal_azure`) + 3 Canvas Modes covering 19 WCAG Palettes (`--list-palettes` / `--palette <family_or_id>`) + 4-Axis Compositional Paradigm (`composed_grid`) + Hard Anti-Meta-Leak Gate (`R06-META-LEAK`) + Unified Single-Command Pipeline (`run_strict_pipeline.py`) + Default HTML+SVG Playwright Auto-Router + Auto-CJK Fonts (30 Layouts + 33 Charts/SVGs)"
   standards: "12x8 Editorial Grid Design, Mayer Multimedia Learning (2009), Kosslyn Clear and to the Point (2007), UCSD Multimedia Best Practices, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
 ---
