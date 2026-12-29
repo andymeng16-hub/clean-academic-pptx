@@ -122,6 +122,7 @@
 | 26 | `regression_visual_split` | `C1..C12 × R1` (`26–28 pt`) | Minimalist architectural 2-column split (`R2.5` top rule + `gutter_x(6)` vertical rule): Left `C1..C6` (2 KPIs `R3..R4` + `hanging_baseline_bar` `R5..R8`); Right `C7..C12` (`node_link_metrics` `R3..R6` + interpretive takeaway `R7..R8`) | Pure gallery white canvas, whisper `0.65 pt` dividers, zero cards. |
 | 27 | `table_chart_diagnosis` | `C1..C12 × R1` (`26–27.5 pt`) | Top `C1..C12 × R2..R4` winner-cell-highlighted Booktabs table -> Bottom-Left `C1..C6 × R5..R8` entity-locked `bubble_matrix` or `area_line_combo` -> Bottom-Right `C7..C12 × R5..R8` 2×2 sharp 90° diagnosis tiles | Strictly locked 1-Primary tonal ladder + 1 Focal Accent (`solid / dashed / bold Accent / dotted`, zero rainbow hues) synchronized across table, chart, and tiles; continuous Booktabs midrule. |
 | 28 | `curve_minibar_dashboard` | `C1..C12 × R1` (`26–27.5 pt`) | `R2.5` 3 flat mist header bars -> Left `C1..C6 × R3..R8` multi-curve `line_series` with curved-arrow `annotations` -> Mid `C7..C9 × R3..R8` `stacked_winner_minibars` -> Right `C10..C12 × R3..R8` 2–3 entity-coded takeaway cards | Only stage winners light up in middle mini-bars while non-winning peers recede to `#DCDFE5`. |
+| 29 | `dark_sidebar_split` | Left 31% full-bleed solid Primary sidebar (`0..4.10 in`) | Left solid Primary column (white stacked title + 2–3 hairline-separated KPI blocks) -> Right 69% pure white exhibit (`C5..C12 × R1..R6`) + bottom 2-column Accent focal ratio (`bottom_metric`) & `implication` strip | Institutional dark-sidebar analytical spread (`v5.2.0`, HTML+SVG native & Python fallback). |
 
 ---
 
@@ -190,6 +191,7 @@ All 32 charts render either as **single-palette-locked inline `<svg>` (3× Retin
 | 30 | `sankey_flow` | `empirical_figure_dominant` (Full-width `C1..C12` + optional `bottom_metrics`) | 3-stage mathematical flow-conservation smooth cubic Bézier Sankey diagram with calm graduated ribbons, ONE focal accent leak/bottleneck path, zero-collision stage headers, and inline legend. Keys: `source_node`, `mid_nodes`, `end_nodes`, `links`. |
 | 31 | `thin_ring_donut` | `multi_panel_charts` (`2×2` quadrant) or `empirical_figure_dominant` | Crisp institutional thin-ring SVG donut with white slice gaps, centered `tabular-nums` total readout, and direct right-aligned callout rows (zero legend box). Keys: `slices`. |
 | 32 | `regional_corridor_map` | `multi_panel_charts` (`2×2` quadrant) or `empirical_figure_dominant` | Minimalist geometric regional corridor SVG silhouette on subtle coordinate grid with proportional primary pins, ONE focal accent pin halo, and crisp leader callouts. Keys: `pins`. |
+| 33 | `tonal_chevron_flow` | `timeline_process` or `empirical_figure_dominant` (`1152×460 px`) | 4–6 sharp chamfered blocks stepping smoothly down Primary monochrome tonal opacity (`100% -> 82% -> 66% -> 50% -> 34%`) culminating in a crisp Accent-outlined peak + full-width bottom Accent directional summary arrow bar. Keys: `steps`, `summary_arrow`. |
 
 ---
 

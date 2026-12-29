@@ -2099,6 +2099,116 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                 self.assertIn("[DELIVERY APPROVED]", res_html.stdout)
                 self.assertTrue(out_html_pptx.exists())
 
+    def test_v52_xhs_editorial_layouts_svgs_and_default_html_auto_router(self) -> None:
+        import subprocess
+        import html_to_pptx
+        import svg_factory
+
+        vs = design_tokens.get_visual_system("editorial_monograph", "cjk_modern_sans")
+        # 1. Verify new XHS parametric SVGs + chart_factory fallback render cleanly
+        chev_spec = {
+            "type": "tonal_chevron_flow",
+            "steps": [
+                {"code": "01", "title": "配额约束", "detail": "免费配额下调 5%。"},
+                {"code": "02", "title": "工艺重构", "detail": "研发转向低碳材料。"},
+                {"code": "03", "title": "专利产出", "detail": "增速抬升 14.6%。", "focal": True},
+            ],
+            "summary_arrow": "三阶单色阶梯推进",
+        }
+        bar_callout_spec = {
+            "type": "bar_comparison",
+            "orientation": "vertical",
+            "labels": ["低组", "中组", "高约束组", "对照组"],
+            "values": [6.2, 10.8, 18.4, 4.1],
+            "focal_index": 2,
+            "highlight_ring": {"index": 2},
+            "callout_box": {"index": 2, "title": "高约束组居首", "text": "专利增幅较对照组高 14.3 个百分点。"},
+        }
+        radar_spec = {
+            "type": "radar_multi_dim",
+            "max_value": 100,
+            "axes": ["研发", "专利", "减排", "碳管", "协同"],
+            "series": [
+                {"label": "传统组", "entity": 0, "values": [42, 38, 62, 54, 48]},
+                {"label": "前沿组", "focal": True, "values": [92, 95, 91, 88, 86]},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            self.assertIn("<polygon", svg_factory.render_chart_html_snippet(chev_spec, vs, 1152, 440))
+            bar_svg = svg_factory.render_chart_html_snippet(bar_callout_spec, vs, 780, 420)
+            self.assertIn("<ellipse", bar_svg)
+            self.assertIn("C ", bar_svg)
+            self.assertIn("<polygon", svg_factory.render_chart_html_snippet(radar_spec, vs, 520, 400))
+            chart_factory.render_chart_from_spec(chev_spec, vs, 8.0, 4.0, td_path / "chev_py.png")
+            self.assertTrue((td_path / "chev_py.png").exists())
+
+            # 2. Verify full 4-slide XHS deck builds cleanly via default `auto` router (HTML+SVG when Chrome exists!)
+            xhs_spec = {
+                "mode": "paper_seminar",
+                "palette": "editorial_monograph",
+                "font_pairing": "clean_sans",
+                "slides": [
+                    {
+                        "layout": "section_monolith",
+                        "section_number": "01",
+                        "title": "研究设计：碳定价与制造企业低碳转向",
+                        "seal_mark": "壹",
+                        "scope_bullets": [{"lead_in": "识别问题", "text": "检验城市碳试点对实质发明专利的净影响。"}],
+                        "marginalia": [{"label": "注 01", "text": "书页留白边注验证。"}],
+                    },
+                    {
+                        "layout": "dark_sidebar_split",
+                        "title": "资本配置：碳约束推动企业加码绿色研发",
+                        "sidebar_metrics": [
+                            {"label": "绿色研发投入", "value": "3.6 亿元", "note": "同比上升 18.4 百分点"},
+                            {"label": "累计发明专利", "value": "8,840 件", "note": "清洁技术占比 64 百分点"},
+                        ],
+                        "chart_spec": bar_callout_spec,
+                        "bottom_metric": {"label": "研发转化倍比", "value": "1.34x", "note": "居四组首位。"},
+                        "implication": "稳定碳价预期比短期补贴更能促成长期技术替代。",
+                    },
+                    {
+                        "layout": "timeline_process",
+                        "title": "机制演进：从碳价触发到专利产出的三阶传导",
+                        "milestones": chev_spec["steps"],
+                        "bottom_takeaway": "超 81% 的净专利增量集中出现在政策实施第 2 至第 4 年。",
+                    },
+                    {
+                        "layout": "strategy_evidence_split",
+                        "title": "集群对比：不同制造企业组别的五维低碳表现",
+                        "left_title": "集群指标汇总",
+                        "right_title": "五维雷达对比",
+                        "left_top_table": {
+                            "headers": ["集群", "占比", "专利增速"],
+                            "entity_rows": [0, 2],
+                            "rows": [["传统组", "60.0%", "+4.2%"], ["前沿组", "40.0%", "+18.4%"]],
+                            "winner_cells": [{"row": 1, "col": 2, "entity": 2}],
+                        },
+                        "chart_spec": radar_spec,
+                    },
+                ],
+            }
+            sp = td_path / "xhs_v52.json"
+            sp.write_text(json.dumps(xhs_spec, ensure_ascii=False), encoding="utf-8")
+            out_pptx = td_path / "xhs_v52.pptx"
+            res = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_pptx), "--auto-fix"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res.stdout)
+            if html_to_pptx.playwright_html_available():
+                self.assertIn("renderer=html_svg_playwright", res.stdout)
+            # Also verify pure-Python fallback builds dark_sidebar_split + tonal_chevron_flow with 0 errors
+            out_py = td_path / "xhs_v52_py.pptx"
+            res_py = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_py), "--renderer", "python"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res_py.returncode, 0, res_py.stdout + res_py.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res_py.stdout)
+
     @staticmethod
     def grid_ref_r1() -> float:
         return grid_engine.EditorialGrid().row_top(1)

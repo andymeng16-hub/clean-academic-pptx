@@ -34,6 +34,27 @@ HTML_FLAGSHIP_CHARTS = {
     "sankey_flow",
     "thin_ring_donut",
     "regional_corridor_map",
+    "tonal_chevron_flow",
+    "radar_multi_dim",
+}
+
+HTML_NATIVE_LAYOUTS = {
+    "cover_editorial",
+    "section_monolith",
+    "dark_sidebar_split",
+    "thesis_asymmetric_split",
+    "empirical_figure_dominant",
+    "booktabs_table_spread",
+    "two_column_contrast",
+    "conclusion_synthesis",
+    "timeline_process",
+    "multi_panel_charts",
+    "kpi_architecture_split",
+    "small_multiples_grid",
+    "strategy_evidence_split",
+    "regression_visual_split",
+    "table_chart_diagnosis",
+    "curve_minibar_dashboard",
 }
 
 
@@ -238,6 +259,7 @@ def _build_css(vs: VisualSystem) -> str:
   table.booktabs-tbl td {{
     border-bottom: 1px solid var(--rule-soft); padding: 7.5px 14px; color: var(--ink);
   }}
+  table.booktabs-tbl tbody tr:first-child td {{ border-top: 1px solid var(--primary); }}
   table.booktabs-tbl tr:last-child td {{ border-bottom: 2px solid var(--primary); }}
 
   /* Cover Editorial */
@@ -358,6 +380,92 @@ def _build_css(vs: VisualSystem) -> str:
   .tcc-open-hdr {{ font-size: 20px; font-weight: 700; color: var(--primary); margin-bottom: 14px; }}
   .tcc-open-hdr.accent {{ color: var(--accent); }}
   .tcc-body {{ padding: 18px 20px 20px 20px; }}
+
+  /* XHS 1 — Flinn / Goldman Sachs Dark Primary Sidebar Split (`dark_sidebar_split`) */
+  .dsb-left {{
+    position: absolute; left: 0; top: 0; width: 396px; height: 720px;
+    background: var(--primary); padding: 52px 38px 46px 46px;
+    display: flex; flex-direction: column; justify-content: flex-start;
+  }}
+  .dsb-title {{ font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.24; color: var(--paper); margin-bottom: 28px; }}
+  .dsb-kpis {{ display: flex; flex-direction: column; }}
+  .dsb-kpi {{ border-top: 1px solid {_blend(p.paper, p.primary, 0.24)}; padding: 18px 0; }}
+  .dsb-kpi-lbl {{ font-size: 13.5px; color: {_blend(p.paper, p.primary, 0.72)}; margin-bottom: 4px; }}
+  .dsb-kpi-val {{ font-family: var(--font-display); font-size: 31px; font-weight: 700; line-height: 1.12; color: var(--paper); margin-bottom: 4px; }}
+  .dsb-kpi-note {{ font-size: 13px; line-height: 1.4; color: {_blend(p.paper, p.primary, 0.68)}; }}
+  .dsb-right {{ position: absolute; left: 436px; top: 44px; width: 780px; height: 616px; display: flex; flex-direction: column; justify-content: space-between; }}
+  .dsb-exhibit {{ width: 780px; height: 432px; }}
+  .dsb-exhibit.full {{ height: 590px; }}
+  .dsb-bot {{
+    border-top: 1px solid var(--hairline); padding-top: 18px;
+    display: grid; grid-template-columns: 290px 1fr; gap: 28px; align-items: start;
+  }}
+  .dsb-bot.single {{ grid-template-columns: 1fr; }}
+  .dsb-bm-lbl {{ font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }}
+  .dsb-bm-val {{ font-size: 38px; font-weight: 700; line-height: 1.05; color: var(--accent); margin-bottom: 6px; }}
+  .dsb-bm-note {{ font-size: 13px; line-height: 1.4; color: var(--muted); }}
+  .dsb-imp {{ border-left: 1px solid var(--hairline); padding-left: 24px; font-size: 15px; line-height: 1.54; color: var(--ink); }}
+  .dsb-imp strong {{ color: var(--primary); font-weight: 700; }}
+  .dsb-footer {{ position: absolute; left: 436px; right: 64px; top: 676px; height: 24px; display: flex; align-items: center; justify-content: space-between; }}
+
+  /* XHS 2 — huashu-design Editorial Monograph Spread (`section_monolith`) */
+  .sec-spread {{ position: absolute; left: 64px; top: 64px; width: 1152px; height: 584px; display: grid; grid-template-columns: 472px 1fr; }}
+  .sec-left {{ border-right: 1px solid var(--hairline); padding: 24px 48px 24px 0; display: flex; flex-direction: column; justify-content: space-between; }}
+  .sec-num {{ font-family: var(--font-cover); font-size: 112px; font-weight: 400; line-height: 1.0; color: var(--accent); margin-bottom: 22px; }}
+  .sec-rule {{ width: 42px; height: 2px; background: var(--primary); margin-bottom: 22px; }}
+  .sec-h1 {{ font-family: var(--font-cover); font-size: 36px; font-weight: 700; line-height: 1.24; color: var(--primary); margin-bottom: 16px; }}
+  .sec-sub {{ font-size: 16px; line-height: 1.58; color: var(--muted); }}
+  .sec-seal {{ width: 32px; height: 32px; background: var(--accent); color: var(--paper); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }}
+  .sec-right {{ padding: 42px 0 24px 56px; display: grid; grid-template-columns: 1fr 196px; gap: 36px; align-content: start; }}
+  .sec-right.no-marg {{ grid-template-columns: 1fr; }}
+  .sec-marg {{ border-left: 1px solid var(--rule-soft); padding-left: 18px; display: flex; flex-direction: column; gap: 22px; }}
+  .sec-marg-k {{ font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--accent); margin-bottom: 4px; }}
+  .sec-marg-v {{ font-size: 12.5px; line-height: 1.52; color: var(--muted); }}
+
+  /* XHS 3 — 铁人张进喜 Small Multiples + Solid Key Takeaway Anchor (`small_multiples_grid`) */
+  .smg-top {{ position: absolute; left: 64px; top: 110px; width: 1152px; min-height: 102px; display: grid; grid-template-columns: 136px 1fr; gap: 24px; align-items: stretch; }}
+  .smg-anchor {{ background: var(--primary); color: var(--paper); padding: 14px 16px; display: flex; flex-direction: column; justify-content: center; font-size: 18px; font-weight: 700; line-height: 1.25; }}
+  .smg-lead {{ border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); padding: 10px 0; display: flex; align-items: center; }}
+  .smg-grid {{ position: absolute; left: 64px; top: 230px; width: 1152px; height: 424px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 18px 26px; }}
+  .smg-grid.tall {{ top: 116px; height: 538px; }}
+  .smg-panel {{ display: flex; flex-direction: column; border: 1px solid var(--rule-soft); }}
+  .smg-phdr {{ height: 32px; background: var(--mist); padding: 0 14px; display: flex; align-items: center; font-size: 13.5px; font-weight: 700; color: var(--primary); }}
+  .smg-phdr.focal {{ background: {_blend(p.accent, p.paper, 0.13)}; color: var(--accent); }}
+  .smg-pbody {{ flex: 1; padding: 8px 10px 4px 10px; display: flex; align-items: center; justify-content: center; }}
+
+  /* XHS 4 — Red.coco KPI -> Arrow -> Dashed Layered Architecture (`kpi_architecture_split`) */
+  .kas-wrap {{ position: absolute; left: 64px; top: 122px; width: 1152px; height: 528px; display: grid; grid-template-columns: 360px 64px 728px; align-items: center; }}
+  .kas-kpis {{ display: flex; flex-direction: column; gap: 20px; }}
+  .kas-kpi-row {{ display: grid; grid-template-columns: 122px 1fr; gap: 14px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--rule-soft); }}
+  .kas-kpi-row:last-child {{ border-bottom: none; }}
+  .kas-num {{ font-family: var(--font-display); font-size: 32px; font-weight: 700; color: var(--accent); line-height: 1.05; }}
+  .kas-desc-h {{ font-size: 15px; font-weight: 700; color: var(--primary); margin-bottom: 3px; }}
+  .kas-desc-p {{ font-size: 13.5px; line-height: 1.38; color: var(--muted); }}
+  .kas-arch {{ border: 1.4px dashed var(--accent); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }}
+  .kas-arch-title {{ font-size: 16px; font-weight: 700; color: var(--primary); text-align: center; }}
+  .kas-layer {{ border: 1px solid var(--primary); padding: 14px 18px; background: var(--paper); }}
+  .kas-layer.solid {{ background: var(--primary); color: var(--paper); border-color: var(--primary); }}
+  .kas-layer.tint {{ background: var(--mist); border-color: var(--hairline); }}
+  .kas-layer-h {{ font-size: 15px; font-weight: 700; margin-bottom: 4px; color: var(--primary); }}
+  .kas-layer.solid .kas-layer-h {{ color: var(--paper); }}
+  .kas-layer-d {{ font-size: 13.5px; line-height: 1.42; color: var(--ink); }}
+  .kas-layer.solid .kas-layer-d {{ color: {_blend(p.paper, p.primary, 0.84)}; }}
+
+  /* XHS 5 — Strategy / Table + Radar Evidence Split (`strategy_evidence_split`) */
+  .ses-wrap {{ position: absolute; left: 64px; top: 122px; width: 1152px; height: 526px; display: grid; grid-template-columns: 580px 524px; gap: 48px; align-items: start; }}
+  .ses-sub {{ font-size: 14px; font-weight: 700; letter-spacing: 0.8px; color: var(--accent); margin-bottom: 12px; }}
+
+  /* Clean Asymmetric Thesis, Booktabs Table Spread & Conclusion Synthesis */
+  .th-wrap {{ position: absolute; left: 64px; top: 126px; width: 1152px; height: 520px; display: grid; grid-template-columns: 380px 716px; gap: 56px; }}
+  .th-left {{ border-right: 1px solid var(--hairline); padding-right: 36px; display: flex; flex-direction: column; justify-content: space-between; }}
+  .th-q {{ font-family: var(--font-display); font-size: 24px; font-weight: 700; line-height: 1.38; color: var(--primary); }}
+  .bts-wrap {{ position: absolute; left: 64px; top: 122px; width: 1152px; display: grid; grid-template-columns: 760px 344px; gap: 48px; align-items: start; }}
+  .bts-wrap.full {{ grid-template-columns: 1fr; }}
+  .con-wrap {{ position: absolute; left: 64px; top: 126px; width: 1152px; height: 520px; display: grid; grid-template-columns: 730px 366px; gap: 56px; }}
+  .con-item {{ display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--rule-soft); }}
+  .con-item:last-child {{ border-bottom: none; }}
+  .con-idx {{ font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--accent); line-height: 1.1; }}
+  .con-side {{ border-left: 1px solid var(--hairline); padding-left: 30px; }}
 """
 
 
@@ -535,8 +643,8 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
         if framed:
             body_parts.append(
                 '<div class="tcc-grid">'
-                f'<div class="tcc-box"><div class="tcc-hdr">{_esc(lh)}</div><div class="tcc-body">{lb}</div></div>'
-                f'<div class="tcc-box accent"><div class="tcc-hdr accent">{_esc(rh)}</div><div class="tcc-body">{rb}</div></div>'
+                f'<div class="tcc-box" data-pptx-name="STRUCTURAL_OUTLINE_BOX"><div class="tcc-hdr" data-pptx-name="STRUCTURAL_SOLID_BAR">{_esc(lh)}</div><div class="tcc-body">{lb}</div></div>'
+                f'<div class="tcc-box accent" data-pptx-name="STRUCTURAL_OUTLINE_BOX"><div class="tcc-hdr accent" data-pptx-name="STRUCTURAL_SOLID_BAR">{_esc(rh)}</div><div class="tcc-body">{rb}</div></div>'
                 "</div>"
             )
         else:
@@ -546,6 +654,196 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
                 f'<div><div class="tcc-open-hdr accent">{_esc(rh)}</div>{rb}</div>'
                 "</div>"
             )
+
+    elif layout == "dark_sidebar_split":
+        s_metrics = list(sdata.get("sidebar_metrics") or sdata.get("metrics") or [])[:3]
+        k_html = []
+        for m in s_metrics:
+            note_h = f'<div class="dsb-kpi-note">{_esc(m["note"])}</div>' if m.get("note") else ""
+            k_html.append(
+                f'<div class="dsb-kpi"><div class="dsb-kpi-lbl">{_esc(m.get("label", ""))}</div>'
+                f'<div class="dsb-kpi-val">{_esc(m.get("value", ""))}</div>{note_h}</div>'
+            )
+        body_parts.append(
+            f'<div class="dsb-left" data-pptx-name="STRUCTURAL_SOLID_BAR">'
+            f'<h1 class="dsb-title">{_esc(sdata.get("title", ""))}</h1>'
+            f'<div class="dsb-kpis">{"".join(k_html)}</div></div>'
+        )
+        bm = sdata.get("bottom_metric") or {}
+        imp = str(sdata.get("implication") or sdata.get("bottom_takeaway") or "").strip()
+        has_bot = bool(bm or imp)
+        ex_h = 432 if has_bot else 586
+        if sdata.get("chart_spec") or sdata.get("figure_path"):
+            ex_inner = _figure_or_svg(sdata, vs, 780, ex_h, base_dir)
+        elif sdata.get("table"):
+            ex_inner = _render_booktabs_table_html(sdata["table"], vs, compact=True)
+        else:
+            ex_inner = _render_bullets_html(sdata.get("bullets") or [], vs)
+        bot_html = ""
+        if has_bot:
+            bm_h = ""
+            if bm:
+                bm_h = (
+                    f'<div><div class="dsb-bm-lbl">{_esc(bm.get("label", ""))}</div>'
+                    f'<div class="dsb-bm-val">{_esc(bm.get("value", ""))}</div>'
+                    f'<div class="dsb-bm-note">{_esc(bm.get("note", ""))}</div></div>'
+                )
+            imp_h = ""
+            if imp:
+                m_imp = re.match(r"^([^：:]{2,14}[：:])\s*(.*)$", imp)
+                imp_inner = f"<strong>{_esc(m_imp.group(1))}</strong>{_esc(m_imp.group(2))}" if m_imp else _esc(imp)
+                imp_h = f'<div class="dsb-imp">{imp_inner}</div>' if bm else f'<div style="font-size:15px;line-height:1.54;color:var(--ink);">{imp_inner}</div>'
+            bot_html = f'<div class="dsb-bot {"single" if not bm else ""}">{bm_h}{imp_h}</div>'
+        body_parts.append(f'<div class="dsb-right"><div class="dsb-exhibit {"full" if not has_bot else ""}">{ex_inner}</div>{bot_html}</div>')
+        src = _format_source_html(sdata.get("source") or "")
+        return (
+            f'<section class="slide slide-{idx:02d}">\n' + "\n".join(body_parts) + "\n"
+            f'<div class="dsb-footer"><div class="slide-source" style="max-width:680px;">{src}</div><div class="slide-folio">{idx:02d}</div></div>\n</section>'
+        )
+
+    elif layout == "section_monolith":
+        sec_num = str(sdata.get("section_number") or f"{idx:02d}")
+        sub_h = f'<p class="sec-sub">{_esc(sdata["subtitle"])}</p>' if sdata.get("subtitle") else ""
+        seal_txt = str(sdata.get("seal_mark") or ("章" if spec_has_cjk(sdata) else sec_num))
+        scope = list(sdata.get("scope_bullets") or sdata.get("bullets") or [])
+        margs = list(sdata.get("marginalia") or [])[:3]
+        marg_html = ""
+        if margs:
+            m_items = []
+            for mi, mg in enumerate(margs, start=1):
+                mk = mg.get("label", f"注 {mi:02d}") if isinstance(mg, dict) else f"注 {mi:02d}"
+                mv = mg.get("text", "") if isinstance(mg, dict) else str(mg)
+                m_items.append(f'<div><div class="sec-marg-k">{_esc(mk)}</div><div class="sec-marg-v">{_esc(mv)}</div></div>')
+            marg_html = f'<div class="sec-marg">{"".join(m_items)}</div>'
+        body_parts.append(
+            '<div class="sec-spread">'
+            f'<div class="sec-left"><div><div class="sec-num">{_esc(sec_num)}</div><div class="sec-rule"></div>'
+            f'<h1 class="sec-h1">{_esc(sdata.get("title", ""))}</h1>{sub_h}</div>'
+            f'<div class="sec-seal">{_esc(seal_txt)}</div></div>'
+            f'<div class="sec-right {"no-marg" if not marg_html else ""}">'
+            f'<div>{_render_bullets_html(scope, vs) if scope else ""}</div>{marg_html}</div>'
+            "</div>"
+        )
+
+    elif layout == "small_multiples_grid":
+        body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
+        kt_bullets = list(sdata.get("key_takeaway_bullets") or sdata.get("lead_bullets") or sdata.get("bullets") or [])
+        has_kt = bool(kt_bullets)
+        if has_kt:
+            kt_title = str(sdata.get("key_takeaway_title") or ("核心洞察" if spec_has_cjk(sdata) else "Key Takeaway"))
+            body_parts.append(
+                f'<div class="smg-top"><div class="smg-anchor" data-pptx-name="STRUCTURAL_SOLID_BAR">{_esc(kt_title)}</div>'
+                f'<div class="smg-lead">{_render_bullets_html(kt_bullets[:3], vs, extra_cls="compact")}</div></div>'
+            )
+        panels = list(sdata.get("panels") or [])[:4]
+        ph = 158 if has_kt else 212
+        p_html = []
+        for pan in panels:
+            is_f = bool(pan.get("focal", False))
+            hdr = _esc(pan.get("title", ""))
+            inner = _figure_or_svg(pan, vs, 536, ph, base_dir) if (pan.get("chart_spec") or pan.get("figure_path")) else _render_bullets_html(pan.get("bullets") or [], vs, extra_cls="compact")
+            p_html.append(f'<div class="smg-panel"><div class="smg-phdr {"focal" if is_f else ""}">{hdr}</div><div class="smg-pbody">{inner}</div></div>')
+        body_parts.append(f'<div class="smg-grid {"tall" if not has_kt else ""}">{"".join(p_html)}</div>')
+
+    elif layout == "kpi_architecture_split":
+        body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
+        kpis = list(sdata.get("metrics") or sdata.get("left_metrics") or [])[:4]
+        k_rows = []
+        for m in kpis:
+            lbl = _esc(m.get("label", ""))
+            note = _esc(m.get("note", ""))
+            note_h = f'<div class="kas-desc-p">{note}</div>' if note else ""
+            k_rows.append(f'<div class="kas-kpi-row"><div class="kas-num">{_esc(m.get("value", ""))}</div><div><div class="kas-desc-h">{lbl}</div>{note_h}</div></div>')
+        arrow_svg = (
+            f'<svg viewBox="0 0 64 48" width="64" height="48" aria-label="架构传导箭头">'
+            f'<line x1="6" y1="24" x2="46" y2="24" stroke="{vs.palette.accent}" stroke-width="2.4"/>'
+            f'<polygon points="58,24 44,16 44,32" fill="{vs.palette.accent}"/></svg>'
+        )
+        layers = list(sdata.get("layers") or [])[:4]
+        l_html = []
+        for li, ly in enumerate(layers):
+            cls_l = "solid" if li == 0 else ("tint" if li == len(layers) - 1 else "")
+            if isinstance(ly, dict):
+                lh = _esc(ly.get("title") or ly.get("name") or "")
+                ld = _esc(ly.get("detail") or ly.get("description") or " · ".join(ly.get("items") or []))
+            else:
+                lh, ld = _esc(str(ly)), ""
+            l_html.append(f'<div class="kas-layer {cls_l}"><div class="kas-layer-h">{lh}</div><div class="kas-layer-d">{ld}</div></div>')
+        arch_title = _esc(sdata.get("right_title") or ("系统架构层级" if spec_has_cjk(sdata) else "System Architecture"))
+        body_parts.append(
+            f'<div class="kas-wrap"><div class="kas-kpis">{"".join(k_rows)}</div><div>{arrow_svg}</div>'
+            f'<div class="kas-arch" data-pptx-name="STRUCTURAL_OUTLINE_BOX"><div class="kas-arch-title">{arch_title}</div>{"".join(l_html)}</div></div>'
+        )
+
+    elif layout == "timeline_process":
+        body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
+        cs = sdata.get("chart_spec") or {
+            "type": "tonal_chevron_flow",
+            "steps": list(sdata.get("milestones") or sdata.get("stages") or []),
+            "summary_arrow": sdata.get("bottom_takeaway") or "",
+        }
+        body_parts.append(f'<div class="emp-full">{render_chart_html_snippet(cs, vs, 1152, 480)}</div>')
+
+    elif layout == "strategy_evidence_split":
+        body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
+        l_hdr = f'<div class="ses-sub">{_esc(sdata["left_title"])}</div>' if sdata.get("left_title") else ""
+        r_hdr = f'<div class="ses-sub">{_esc(sdata["right_title"])}</div>' if sdata.get("right_title") else ""
+        if sdata.get("table"):
+            l_in = _render_booktabs_table_html(sdata["table"], vs, compact=True)
+        elif sdata.get("left_top_table"):
+            l_in = _render_booktabs_table_html(sdata["left_top_table"], vs, compact=True)
+        else:
+            l_in = _render_bullets_html(sdata.get("left_bullets") or sdata.get("bullets") or [], vs)
+        if sdata.get("chart_spec") or sdata.get("figure_path"):
+            r_in = _figure_or_svg(sdata, vs, 524, 460, base_dir)
+        elif sdata.get("right_chart_spec"):
+            r_in = render_chart_html_snippet(sdata["right_chart_spec"], vs, 524, 460)
+        else:
+            r_in = _render_bullets_html(sdata.get("right_bullets") or sdata.get("takeaways") or [], vs)
+        body_parts.append(f'<div class="ses-wrap"><div>{l_hdr}{l_in}</div><div>{r_hdr}{r_in}</div></div>')
+
+    elif layout == "thesis_asymmetric_split":
+        body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
+        q_txt = _esc(sdata.get("left_title") or sdata.get("subtitle") or "")
+        side_m = list(sdata.get("side_metrics") or sdata.get("metrics") or [])[:2]
+        sm_h = "".join(
+            f'<div style="border-top:1px solid var(--hairline);padding-top:14px;"><div style="font-size:34px;font-weight:700;color:var(--accent);">{_esc(m.get("value", ""))}</div>'
+            f'<div style="font-size:14px;color:var(--muted);">{_esc(m.get("label", ""))}</div></div>'
+            for m in side_m
+        )
+        r_h = _render_bullets_html(sdata.get("bullets") or sdata.get("right_bullets") or [], vs)
+        body_parts.append(f'<div class="th-wrap"><div class="th-left"><div class="th-q">{q_txt}</div><div>{sm_h}</div></div><div>{r_h}</div></div>')
+
+    elif layout == "booktabs_table_spread":
+        body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
+        side_b = list(sdata.get("bullets") or sdata.get("takeaways") or [])
+        side_m = list(sdata.get("side_metrics") or sdata.get("metrics") or [])[:2]
+        has_side = bool(side_b or side_m)
+        t_html = _render_booktabs_table_html(sdata.get("table") or {}, vs)
+        r_html = ""
+        if has_side:
+            m_h = "".join(
+                f'<div style="padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--rule-soft);">'
+                f'<div style="font-size:36px;font-weight:700;color:var(--accent);">{_esc(m.get("value", ""))}</div>'
+                f'<div style="font-size:14px;font-weight:700;color:var(--primary);">{_esc(m.get("label", ""))}</div></div>'
+                for m in side_m
+            )
+            r_html = f'<div>{m_h}{_render_bullets_html(side_b, vs, extra_cls="compact") if side_b else ""}</div>'
+        body_parts.append(f'<div class="bts-wrap {"full" if not has_side else ""}"><div>{t_html}</div>{r_html}</div>')
+
+    elif layout == "conclusion_synthesis":
+        body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
+        items = list(sdata.get("bullets") or sdata.get("takeaways") or [])[:4]
+        c_rows = []
+        for ci, b in enumerate(items, start=1):
+            lead = str(b.get("lead_in") or "").strip() if isinstance(b, dict) else ""
+            txt = str(b.get("text") or "").strip() if isinstance(b, dict) else str(b).strip()
+            h_part = f'<div style="font-size:17px;font-weight:700;color:var(--primary);margin-bottom:4px;">{_esc(lead)}</div>' if lead else ""
+            c_rows.append(f'<div class="con-item"><div class="con-idx">{ci:02d}</div><div>{h_part}<div style="font-size:15.5px;line-height:1.5;color:var(--ink);">{_esc(txt)}</div></div></div>')
+        r_b = list(sdata.get("right_bullets") or sdata.get("scope_bullets") or [])
+        r_hdr = _esc(sdata.get("right_title") or ("研究局限与后续工作" if spec_has_cjk(sdata) else "Limitations And Next Steps"))
+        side_h = f'<div class="con-side"><div class="side-blk-h" style="margin-bottom:14px;">{r_hdr}</div>{_render_bullets_html(r_b, vs, extra_cls="compact")}</div>' if r_b else ""
+        body_parts.append(f'<div class="con-wrap"><div>{"".join(c_rows)}</div>{side_h}</div>')
 
     else:
         # Clean generic editorial layout fallback for booktabs_table_spread, thesis_asymmetric_split, conclusion_synthesis, etc.

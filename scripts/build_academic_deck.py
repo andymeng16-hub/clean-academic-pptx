@@ -4813,6 +4813,99 @@ class EditorialDeckBuilder:
         else:
             sld_el.append(timing)
 
+    def _render_dark_sidebar_split(self, slide, sdata: Dict[str, Any]) -> None:
+        """
+        Institutional dark-sidebar analytical spread (29th layout, snapped 100% to 12x8 grid rails):
+        Left C1..C4 full-height solid Primary monolith sidebar (white stacked title + hairline-separated KPIs);
+        Right C5..C12 pure white canvas (top R1..R6 exhibit + bottom R7..R8 focal ratio & implication).
+        """
+        sb_rect = self.grid.cell(1, 4, 1, 8, label="DARK_SIDEBAR")
+        sh_bg = slide.shapes.add_shape(
+            MSO_SHAPE.RECTANGLE,
+            Inches(0.0), Inches(0.0), Inches(sb_rect.right + 0.16), Inches(self.grid.spec.slide_height),
+        )
+        sh_bg.name = "DARK_SIDEBAR_MONOLITH"
+        sh_bg.fill.solid()
+        sh_bg.fill.fore_color.rgb = _rgb(self.vs.palette.primary)
+        sh_bg.line.fill.background()
+        _disable_shadow(sh_bg)
+
+        # Left white stacked title locked strictly to C1 x R1..R3
+        t_box = self.grid.cell(1, 4, 1, 3, label="SIDEBAR_TITLE")
+        self._add_textbox(
+            slide, t_box, str(sdata.get("title", "")),
+            font_family=self.vs.fonts.display, font_size=22.0, bold=True,
+            color_hex=self.vs.palette.paper, line_spacing=1.18, valign=MSO_ANCHOR.TOP,
+        )
+        # Hairline-separated sidebar KPIs cleanly stacked strictly on C1 x R4..R8
+        s_metrics = list(sdata.get("sidebar_metrics") or sdata.get("metrics") or [])[:3]
+        slot_rows = [(4, 1), (6, 1), (7, 1)]
+        for idx_m, m in enumerate(s_metrics):
+            r_start, _ = slot_rows[idx_m]
+            m_rect = self.grid.cell(1, 4, r_start, 2, label=f"SIDEBAR_KPI_{idx_m + 1}")
+            self._add_hairline(slide, m_rect.left, m_rect.top, m_rect.right, m_rect.top, pt_width=0.55, hex_color=self.vs.palette.hairline)
+            tb = slide.shapes.add_textbox(Inches(m_rect.left), Inches(m_rect.top), Inches(m_rect.width), Inches(1.24))
+            _disable_shadow(tb)
+            tf = tb.text_frame
+            tf.word_wrap = True
+            tf.margin_left = tf.margin_right = tf.margin_bottom = Inches(0.0)
+            tf.margin_top = Inches(0.10)
+            p_lbl = tf.paragraphs[0]
+            r_lbl = p_lbl.add_run()
+            r_lbl.text = str(m.get("label", ""))
+            r_lbl.font.name = self.vs.fonts.body
+            r_lbl.font.size = Pt(11.5)
+            r_lbl.font.color.rgb = _rgb(self.vs.palette.hairline)
+            p_val = tf.add_paragraph()
+            p_val.space_before = Pt(2)
+            r_val = p_val.add_run()
+            r_val.text = str(m.get("value", ""))
+            r_val.font.name = self.vs.fonts.display
+            r_val.font.size = Pt(22.0)
+            r_val.font.bold = True
+            r_val.font.color.rgb = _rgb(self.vs.palette.paper)
+            if m.get("note"):
+                p_nt = tf.add_paragraph()
+                p_nt.space_before = Pt(2)
+                r_nt = p_nt.add_run()
+                r_nt.text = str(m["note"])
+                r_nt.font.name = self.vs.fonts.body
+                r_nt.font.size = Pt(11.5)
+                r_nt.font.color.rgb = _rgb(self.vs.palette.hairline)
+
+        # Right pure white analytical exhibit (C5..C12 x R1..R6, or R1..R8 if no bottom strip)
+        bm = sdata.get("bottom_metric") or {}
+        imp = str(sdata.get("implication") or sdata.get("bottom_takeaway") or "").strip()
+        has_bot = bool(bm or imp)
+        ex_rect = self.grid.cell(5, 8, 1, 6 if has_bot else 8, label="SIDEBAR_EXHIBIT")
+        fig_path = self._resolve_figure(sdata, ex_rect)
+        if fig_path is not None:
+            pic = slide.shapes.add_picture(str(fig_path), Inches(ex_rect.left), Inches(ex_rect.top), width=Inches(ex_rect.width), height=Inches(ex_rect.height))
+            _disable_shadow(pic)
+            alt_s = str(sdata.get("alt_text") or sdata.get("title") or "Empirical exhibit").strip()
+            pic._element.xpath(".//p:cNvPr")[0].set("descr", alt_s)
+        elif sdata.get("table"):
+            self._add_booktabs_table(slide, ex_rect, sdata["table"], compact=True)
+
+        if has_bot:
+            bot_top = self.grid.row_top(7)
+            self._add_hairline(slide, ex_rect.left, bot_top, ex_rect.right, bot_top, pt_width=0.75, hex_color=self.vs.palette.hairline)
+            if bm:
+                bm_rect = self.grid.cell(5, 3, 7, 2, label="BOTTOM_RATIO")
+                bm_txt = f"{bm.get('label', '')}\n{bm.get('value', '')}" + (f"\n{bm['note']}" if bm.get("note") else "")
+                self._add_textbox(
+                    slide, bm_rect, bm_txt,
+                    font_family=self.vs.fonts.body, font_size=13.5, bold=True,
+                    color_hex=self.vs.palette.accent, line_spacing=1.22, valign=MSO_ANCHOR.TOP,
+                )
+            if imp:
+                imp_rect = self.grid.cell(8, 5, 7, 2, label="BOTTOM_IMPLICATION") if bm else self.grid.cell(5, 8, 7, 2, label="BOTTOM_IMPLICATION")
+                self._add_textbox(
+                    slide, imp_rect, imp,
+                    font_family=self.vs.fonts.body, font_size=13.5,
+                    color_hex=self.vs.palette.ink, line_spacing=1.25, valign=MSO_ANCHOR.TOP,
+                )
+
     # =========================================================================
     # BUILD ORCHESTRATOR
     # =========================================================================
@@ -4849,6 +4942,7 @@ class EditorialDeckBuilder:
             "regression_visual_split": self._render_regression_visual_split,
             "table_chart_diagnosis": self._render_table_chart_diagnosis,
             "curve_minibar_dashboard": self._render_curve_minibar_dashboard,
+            "dark_sidebar_split": self._render_dark_sidebar_split,
         }
 
         deck_reveal = bool(self.spec.get("progressive_reveal", False))

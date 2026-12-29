@@ -68,6 +68,7 @@ VALID_LAYOUTS: Set[str] = {
     "regression_visual_split",
     "table_chart_diagnosis",
     "curve_minibar_dashboard",
+    "dark_sidebar_split",
 }
 
 VALID_CHART_TYPES: Set[str] = {
@@ -103,6 +104,7 @@ VALID_CHART_TYPES: Set[str] = {
     "sankey_flow",
     "thin_ring_donut",
     "regional_corridor_map",
+    "tonal_chevron_flow",
 }
 
 ALLOWED_TOP_KEYS: Set[str] = {
@@ -171,6 +173,13 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "diagnosis_blocks",
     "takeaway_blocks",
     "bottom_metrics",
+    "sidebar_metrics",
+    "bottom_metric",
+    "implication",
+    "key_takeaway_title",
+    "key_takeaway_bullets",
+    "marginalia",
+    "seal_mark",
     "progressive_reveal",
     "dim_after_reveal",
     "chart_spec",
@@ -250,7 +259,7 @@ LAYOUT_REQUIRED_ANY: Dict[str, List[Tuple[str, ...]]] = {
     "horizontal_ledger": [("title",), ("rows",)],
     "kpi_metric_lead": [("title",), ("metrics",), ("bullets",)],
     "matrix_framework": [("title",), ("quadrants",)],
-    "timeline_process": [("title",), ("milestones",)],
+    "timeline_process": [("title",), ("milestones", "chart_spec")],
     "conclusion_synthesis": [("title",), ("takeaways", "bullets")],
     "gantt_roadmap": [("title",), ("tasks",)],
     "wbs_hierarchy": [("title",), ("work_packages",)],
@@ -266,8 +275,9 @@ LAYOUT_REQUIRED_ANY: Dict[str, List[Tuple[str, ...]]] = {
     "curve_minibar_dashboard": [("title",), ("left_chart_spec", "chart_spec")],
     "small_multiples_grid": [("title",), ("panels",)],
     "executive_matrix_summary": [("title",), ("top_columns",), ("pillars",)],
-    "strategy_evidence_split": [("title",), ("left_top_table", "left_bottom_table", "right_top_table")],
+    "strategy_evidence_split": [("title",), ("table", "left_top_table", "left_bottom_table", "right_top_table")],
     "swimlane_strategy_matrix": [("title",), ("swimlanes",)],
+    "dark_sidebar_split": [("title",), ("chart_spec", "figure_path", "table", "bullets")],
 }
 
 KICKER_SLASH_RE = re.compile(r"^(\d{1,2})\s*/\s*(.+)$")

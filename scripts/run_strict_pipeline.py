@@ -265,9 +265,27 @@ def main() -> int:
     import deck_to_html
     import html_to_pptx
 
+    slides_list = active_spec.get("slides") or []
+    all_html_native = bool(slides_list) and all(
+        str(sl.get("layout") or "") in deck_to_html.HTML_NATIVE_LAYOUTS for sl in slides_list
+    )
+    needs_python_only = (
+        str(active_spec.get("backdrop_mode") or "solid").lower() == "paper_grain"
+        or bool(active_spec.get("progressive_reveal"))
+        or any(
+            str(sl.get("backdrop_mode") or "").lower() == "paper_grain"
+            or bool(sl.get("progressive_reveal"))
+            or bool(sl.get("image_placeholder"))
+            or bool(sl.get("backdrop_photo"))
+            or bool(sl.get("side_figure_path"))
+            or str(sl.get("figure_style") or "").lower() == "line_art"
+            for sl in slides_list
+        )
+    )
     wants_html_auto = args.renderer == "auto" and (
         args.html_out is not None
         or _spec_uses_html_flagship_charts(active_spec, deck_to_html.HTML_FLAGSHIP_CHARTS)
+        or (all_html_native and not needs_python_only)
     )
     use_html = args.renderer == "html" or (wants_html_auto and html_to_pptx.playwright_html_available())
     if args.renderer == "html" and not html_to_pptx.playwright_html_available():

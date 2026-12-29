@@ -53,6 +53,45 @@ NATIVE_SVG_TYPES = {
 }
 
 
+def _wrap_svg_lines(text: str, max_units: float, max_lines: int = 5) -> List[str]:
+    """Wrap EN/ZH SVG callout/step text without orphan punctuation (。，、%) or broken numbers."""
+    s = " ".join(str(text or "").split()).strip()
+    if not s:
+        return []
+    no_start = set("。，、；：！？）》】」』%‰.,;:!?)")
+    lines: List[str] = []
+    cur, cur_u = "", 0.0
+    i = 0
+    while i < len(s):
+        ch = s[i]
+        # Keep ASCII alphanumeric + decimal + % tokens atomic so '14.6%' or '5%' never splits across lines
+        if ch.isascii() and (ch.isalnum() or ch in "+-."):
+            j = i + 1
+            while j < len(s) and s[j].isascii() and (s[j].isalnum() or s[j] in ".,%+-"):
+                j += 1
+            tok = s[i:j]
+            tu = len(tok) * 0.56
+            if cur and cur_u + tu > max_units:
+                lines.append(cur.strip())
+                cur, cur_u = tok, tu
+            else:
+                cur += tok
+                cur_u += tu
+            i = j
+            continue
+        cu = 1.0 if "\u4e00" <= ch <= "\u9fff" else 0.54
+        if cur and cur_u + cu > max_units and ch not in no_start:
+            lines.append(cur.strip())
+            cur, cur_u = ch, cu
+        else:
+            cur += ch
+            cur_u += cu
+        i += 1
+    if cur.strip():
+        lines.append(cur.strip())
+    return lines[:max_lines]
+
+
 def _esc(s: Any) -> str:
     return _html.escape(str(s), quote=True)
 
@@ -472,33 +511,108 @@ def svg_bar_comparison(spec: Dict[str, Any], vs: VisualSystem, w: int = 498, h: 
     dec = int(spec.get("decimals", 1))
     sfx = str(spec.get("suffix", "%"))
     signed = bool(spec.get("signed", True))
+    orient = str(spec.get("orientation") or ("vertical" if spec.get("callout_box") else "horizontal")).lower()
+    callout = spec.get("callout_box") if isinstance(spec.get("callout_box"), dict) else None
+    ring_spec = spec.get("highlight_ring")
+    ring_idx: Optional[int] = None
+    if ring_spec is True:
+        ring_idx = int(focal_idx) if focal_idx is not None else 0
+    elif isinstance(ring_spec, dict) and ring_spec.get("index") is not None:
+        ring_idx = int(ring_spec["index"])
     alt = _esc(spec.get("alt_text") or spec.get("title") or "分项对比柱状图")
 
     vb_w, vb_h = float(w), float(h)
+    grid_c = _blend(p.hairline, p.paper, 0.55)
+    parts = [f'<svg viewBox="0 0 {int(vb_w)} {int(vb_h)}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>']
+    parts.append(f'<g font-family="{sans}">')
+
+    if orient == "vertical":
+        # Vertical editorial bar chart with optional XHS curved chart-to-callout arrow & Red.coco focal Accent ring!
+        pl = 36.0
+        pr = (vb_w * 0.62) if callout else (vb_w - 18.0)
+        pt = 34.0 if spec.get("title") else 24.0
+        pb = vb_h - 38.0
+        pw, ph = max(140.0, pr - pl), max(80.0, pb - pt)
+        if spec.get("title"):
+            parts.append(f'  <text x="{pl:.1f}" y="18" font-size="14" font-weight="700" fill="{p.primary}">{_esc(spec["title"])}</text>')
+        for frac in (0.5, 1.0):
+            gy = pb - ph * frac
+            parts.append(f'  <line x1="{pl:.1f}" y1="{gy:.1f}" x2="{pr:.1f}" y2="{gy:.1f}" stroke="{grid_c}" stroke-width="1"/>')
+        parts.append(f'  <line x1="{pl:.1f}" y1="{pb:.1f}" x2="{pr:.1f}" y2="{pb:.1f}" stroke="{p.primary}" stroke-width="1.2"/>')
+
+        slot_w = pw / n
+        bw = min(56.0, slot_w * 0.58)
+        muted_bar = _blend(p.primary, p.paper, 0.28)
+        bar_tops: List[Tuple[float, float]] = []
+        for i, (lbl, val) in enumerate(zip(labels, values)):
+            is_f = (focal_idx is not None and i == int(focal_idx))
+            xc = pl + (i + 0.5) * slot_w
+            bh = max(8.0, (abs(val) / (max_v * 1.15)) * ph)
+            yt = pb - bh
+            bar_tops.append((xc, yt))
+            col = p.accent if is_f else muted_bar
+            v_txt = format_decimal(val, dec, signed=signed, suffix=sfx)
+            parts.append(f'  <rect x="{xc - bw / 2:.1f}" y="{yt:.1f}" width="{bw:.1f}" height="{bh:.1f}" fill="{col}"/>')
+            parts.append(f'  <text x="{xc:.1f}" y="{yt - 9:.1f}" text-anchor="middle" font-size="13" font-weight="{"700" if is_f else "600"}" fill="{p.accent if is_f else p.primary}">{_esc(v_txt)}</text>')
+            if ring_idx is not None and i == ring_idx:
+                rx = max(24.0, len(v_txt) * 5.2 + 8.0)
+                parts.append(f'  <ellipse cx="{xc:.1f}" cy="{yt - 13.5:.1f}" rx="{rx:.1f}" ry="13.5" fill="none" stroke="{p.accent}" stroke-width="2.1"/>')
+            parts.append(f'  <text x="{xc:.1f}" y="{pb + 20:.1f}" text-anchor="middle" font-size="12" font-weight="{"700" if is_f else "400"}" fill="{p.primary if is_f else p.ink}">{_esc(lbl)}</text>')
+
+        # XHS Curved Chart-to-Callout Connector Arrow (铁人张进喜 Q7 Analysis pattern)
+        if callout and bar_tops:
+            ci = int(callout.get("index", focal_idx if focal_idx is not None else 0)) % len(bar_tops)
+            bx_t, by_t = bar_tops[ci]
+            cb_x = pr + 38.0
+            cb_w = max(140.0, vb_w - cb_x - 8.0)
+            cb_y = pt + 22.0
+            cb_h = min(156.0, pb - cb_y - 16.0)
+            parts.append(f'  <rect x="{cb_x:.1f}" y="{cb_y:.1f}" width="{cb_w:.1f}" height="{cb_h:.1f}" fill="{_blend(p.accent, p.paper, 0.06)}" stroke="{p.accent}" stroke-width="1.35"/>')
+            c_title = str(callout.get("title") or "")
+            c_text = str(callout.get("text") or "")
+            cy_txt = cb_y + 26.0
+            if c_title:
+                parts.append(f'  <text x="{cb_x + 14:.1f}" y="{cy_txt:.1f}" font-size="13.5" font-weight="700" fill="{p.accent}">{_esc(c_title)}</text>')
+                cy_txt += 22.0
+            # Wrap concise callout text cleanly without orphan punctuation or split numbers
+            c_lines = _wrap_svg_lines(c_text, max_units=max(11.0, (cb_w - 28.0) / 12.2), max_lines=4)
+            for li, ln in enumerate(c_lines):
+                parts.append(f'  <text x="{cb_x + 14:.1f}" y="{cy_txt + li * 19:.1f}" font-size="12" fill="{p.ink}">{_esc(ln)}</text>')
+            # Smooth cubic Bézier Accent arc arriving cleanly from outside left of the callout box (zero crossover!)
+            sx, sy = bx_t + bw * 0.28, max(pt + 6.0, by_t - 26.0)
+            ex, ey = cb_x - 6.0, cb_y + 28.0
+            c1x, c1y = sx + (ex - sx) * 0.36, min(sy, ey) - 24.0
+            c2x, c2y = ex - 24.0, ey - 10.0
+            parts.append(f'  <path d="M {sx:.1f} {sy:.1f} C {c1x:.1f} {c1y:.1f}, {c2x:.1f} {c2y:.1f}, {ex:.1f} {ey:.1f}" fill="none" stroke="{p.accent}" stroke-width="2.1"/>')
+            parts.append(f'  <polygon points="{cb_x - 1:.1f},{ey + 1:.1f} {ex - 8:.1f},{ey - 5:.1f} {ex - 7:.1f},{ey + 5:.1f}" fill="{p.accent}"/>')
+        parts.append("</g></svg>")
+        return "\n".join(parts)
+
     axis_x = 118.0
-    bar_max_w = max(120.0, vb_w - axis_x - 84.0)
+    bar_max_w = max(120.0, vb_w - axis_x - 94.0)
     top_pad = 16.0
     row_step = (vb_h - top_pad - 12.0) / n
     bar_h = min(26.0, row_step * 0.58)
-    grid_c = _blend(p.hairline, p.paper, 0.55)
 
-    parts = [f'<svg viewBox="0 0 {int(vb_w)} {int(vb_h)}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>']
-    parts.append(f'<line x1="{axis_x:.1f}" y1="10" x2="{axis_x:.1f}" y2="{vb_h - 10:.1f}" stroke="{p.primary}" stroke-width="1.2"/>')
+    parts.append(f'  <line x1="{axis_x:.1f}" y1="10" x2="{axis_x:.1f}" y2="{vb_h - 10:.1f}" stroke="{p.primary}" stroke-width="1.2"/>')
     for frac in (0.5, 1.0):
         gx = axis_x + bar_max_w * frac
-        parts.append(f'<line x1="{gx:.1f}" y1="10" x2="{gx:.1f}" y2="{vb_h - 10:.1f}" stroke="{grid_c}" stroke-width="1"/>')
+        parts.append(f'  <line x1="{gx:.1f}" y1="10" x2="{gx:.1f}" y2="{vb_h - 10:.1f}" stroke="{grid_c}" stroke-width="1"/>')
 
     shades = (p.primary, _blend(p.primary, p.paper, 0.68), _blend(p.primary, p.paper, 0.44), _blend(p.primary, p.paper, 0.25))
-    parts.append(f'<g font-family="{sans}">')
     for i, (lbl, val) in enumerate(zip(labels, values)):
         is_f = (focal_idx is not None and i == int(focal_idx))
         yc = top_pad + (i + 0.5) * row_step
         bw = max(6.0, (abs(val) / max_v) * bar_max_w)
-        col = shades[i % len(shades)]
+        col = p.accent if (is_f and spec.get("accent_focal_bar")) else shades[i % len(shades)]
         v_txt = format_decimal(val, dec, signed=signed, suffix=sfx)
         parts.append(f'  <text x="{axis_x - 10:.1f}" y="{yc + 5:.1f}" text-anchor="end" font-size="13.8" font-weight="{"700" if is_f else "400"}" fill="{p.primary if is_f else p.ink}">{_esc(lbl)}</text>')
         parts.append(f'  <rect x="{axis_x + 1:.1f}" y="{yc - bar_h / 2:.1f}" width="{bw:.1f}" height="{bar_h:.1f}" fill="{col}"/>')
-        parts.append(f'  <text x="{axis_x + bw + 9:.1f}" y="{yc + 5:.1f}" font-size="13.8" font-weight="{"700" if is_f else "600"}" fill="{p.accent if is_f else p.muted}">{_esc(v_txt)}</text>')
+        vx = axis_x + bw + 9.0
+        parts.append(f'  <text x="{vx:.1f}" y="{yc + 5:.1f}" font-size="13.8" font-weight="{"700" if is_f else "600"}" fill="{p.accent if is_f else p.muted}">{_esc(v_txt)}</text>')
+        if ring_idx is not None and i == ring_idx:
+            rx = max(24.0, len(v_txt) * 5.0 + 7.0)
+            parts.append(f'  <ellipse cx="{vx + rx - 8:.1f}" cy="{yc + 0.5:.1f}" rx="{rx:.1f}" ry="13.5" fill="none" stroke="{p.accent}" stroke-width="2.0"/>')
     parts.append("</g></svg>")
     return "\n".join(parts)
 
@@ -900,6 +1014,17 @@ def svg_line_series(spec: Dict[str, Any], vs: VisualSystem, w: int = 560, h: int
             parts.append(f'<path d="{d_pts}" fill="none" stroke="{col}" stroke-width="{stroke_ws[ei % 4]}"{da}/>')
             for px_i, py_i in pts:
                 parts.append(f'<circle cx="{px_i:.1f}" cy="{py_i:.1f}" r="3.4" fill="{col}" stroke="{p.paper}" stroke-width="1.1"/>')
+            # Optional Red.coco Focal Accent Ring (`highlight_ring`) circling a peak point + direct value!
+            hr = spec.get("highlight_ring")
+            if isinstance(hr, dict) and int(hr.get("series", 0)) == idx:
+                hi_i = int(hr.get("index", len(pts) - 1))
+                if hi_i < 0:
+                    hi_i = len(pts) + hi_i
+                if 0 <= hi_i < len(pts):
+                    hx, hy = pts[hi_i]
+                    hv_txt = str(hr.get("label") or format_decimal(ys[hi_i], dec, suffix=sfx))
+                    parts.append(f'<ellipse cx="{hx:.1f}" cy="{hy - 12:.1f}" rx="34" ry="18" fill="none" stroke="{p.accent}" stroke-width="2.1"/>')
+                    parts.append(f'<text x="{hx:.1f}" y="{hy - 14:.1f}" text-anchor="middle" font-family="{sans}" font-size="12" font-weight="700" fill="{p.accent}">{_esc(hv_txt)}</text>')
 
     for ann in (spec.get("annotations") or []):
         ax_i, ay_v = float(ann["x"]), float(ann["y"])
@@ -978,6 +1103,149 @@ def svg_bubble_matrix(spec: Dict[str, Any], vs: VisualSystem, w: int = 560, h: i
 
 
 # =============================================================================
+# 10. XHS HIGH-CRAFT SVGs: MONOCHROME TONAL CHEVRON RAMP & RADAR SPIDERWEB
+# =============================================================================
+
+def svg_tonal_chevron_flow(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152, h: int = 440) -> str:
+    """
+    Red.coco-inspired Monochrome Primary Tonal Ramp Chamfered Process Flow:
+    - 4-6 sharp chamfered architectural steps ramping smoothly down Primary tones (100% -> 82% -> 66% -> 50% -> 34%)
+    - Final/focal culmination outlined crisply in Focal Accent on pure white canvas (zero gradients, zero shadows!)
+    - Anchored by a full-width bottom Accent directional summary arrow bar.
+    """
+    p = vs.palette
+    sans = _font_sans_css(vs)
+    steps: List[Dict[str, Any]] = list(spec.get("steps") or spec.get("milestones") or [])[:6]
+    n = max(1, len(steps))
+    vb_w, vb_h = float(w), float(h)
+    gap = 18.0
+    sw = (vb_w - gap * (n - 1)) / n
+    top_y = 14.0
+    slope_dy = 42.0
+    bot_y = vb_h - (76.0 if spec.get("summary_arrow") else 18.0)
+    alphas = (1.0, 0.82, 0.66, 0.50, 0.34, 0.22)
+    alt = _esc(spec.get("alt_text") or spec.get("title") or "同色阶梯流程推进图")
+
+    parts = [f'<svg viewBox="0 0 {int(vb_w)} {int(vb_h)}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>']
+    parts.append(f'<g font-family="{sans}">')
+    for i, st in enumerate(steps):
+        x0 = i * (sw + gap)
+        x1 = x0 + sw
+        is_f = bool(st.get("focal", i == n - 1))
+        pts_str = f"{x0:.1f},{top_y:.1f} {x1:.1f},{top_y + slope_dy:.1f} {x1:.1f},{bot_y:.1f} {x0:.1f},{bot_y:.1f}"
+        if is_f:
+            fill, stroke, sw_b = p.paper, p.accent, "2.0"
+            num_c, title_c, body_c = p.accent, p.accent, p.ink
+        else:
+            a = alphas[min(i, len(alphas) - 1)]
+            fill = _blend(p.primary, p.paper, a)
+            stroke, sw_b = "none", "0"
+            dark_bg = a >= 0.48
+            num_c = _blend(p.paper, fill, 0.72) if dark_bg else p.muted
+            title_c = p.paper if dark_bg else p.primary
+            body_c = _blend(p.paper, fill, 0.90) if dark_bg else p.ink
+
+        parts.append(f'  <polygon points="{pts_str}" fill="{fill}" stroke="{stroke}" stroke-width="{sw_b}"/>')
+        idx_lbl = str(st.get("code") or st.get("period") or f"{i + 1:02d}")
+        parts.append(f'  <text x="{x0 + 18:.1f}" y="{top_y + 44:.1f}" font-size="14" font-weight="700" fill="{num_c}" letter-spacing="1.2">{_esc(idx_lbl)}</text>')
+        parts.append(f'  <line x1="{x0 + 18:.1f}" y1="{top_y + 58:.1f}" x2="{x0 + 48:.1f}" y2="{top_y + 58:.1f}" stroke="{p.accent if is_f else num_c}" stroke-width="1.6"/>')
+
+        t_str = str(st.get("title") or st.get("label") or "")
+        t_lines = _wrap_svg_lines(t_str, max_units=max(7.0, (sw - 34.0) / 17.5), max_lines=3)
+        ty = top_y + 92.0
+        for li, ln in enumerate(t_lines):
+            parts.append(f'  <text x="{x0 + 18:.1f}" y="{ty + li * 25:.1f}" font-size="17" font-weight="700" fill="{title_c}">{_esc(ln)}</text>')
+
+        d_str = str(st.get("detail") or st.get("text") or "")
+        if d_str:
+            d_lines = _wrap_svg_lines(d_str, max_units=max(9.0, (sw - 34.0) / 13.5), max_lines=5)
+            dy = ty + len(t_lines) * 25 + 16.0
+            for li, ln in enumerate(d_lines):
+                parts.append(f'  <text x="{x0 + 18:.1f}" y="{dy + li * 21:.1f}" font-size="13.2" fill="{body_c}">{_esc(ln)}</text>')
+
+        if is_f:
+            # Crisp editorial checkmark / accent bar at bottom of culmination step
+            parts.append(f'  <rect x="{x0:.1f}" y="{bot_y - 6:.1f}" width="{sw:.1f}" height="6" fill="{p.accent}"/>')
+
+    if spec.get("summary_arrow"):
+        ay = bot_y + 44.0
+        parts.append(f'  <text x="{vb_w / 2:.1f}" y="{ay - 12:.1f}" text-anchor="middle" font-size="13.5" font-weight="700" fill="{p.primary}" letter-spacing="0.8">{_esc(spec["summary_arrow"])}</text>')
+        parts.append(f'  <line x1="0" y1="{ay + 6:.1f}" x2="{vb_w - 14:.1f}" y2="{ay + 6:.1f}" stroke="{p.accent}" stroke-width="2.4"/>')
+        parts.append(f'  <polygon points="{vb_w:.1f},{ay + 6:.1f} {vb_w - 16:.1f},{ay - 1:.1f} {vb_w - 16:.1f},{ay + 13:.1f}" fill="{p.accent}"/>')
+
+    parts.append("</g></svg>")
+    return "\n".join(parts)
+
+
+def svg_radar_multi_dim(spec: Dict[str, Any], vs: VisualSystem, w: int = 520, h: int = 400) -> str:
+    """
+    Clean Concentric Multi-Dimensional Radar SVG (strict Rule 04: Primary tonal ladder + 1 Focal Accent):
+    - Concentric hairline webs + radial spokes + non-clipped polar axis labels
+    - Flat translucent polygons (focal series in Accent, baseline peers in Primary tonal ladder) + inline legend
+    """
+    p = vs.palette
+    sans = _font_sans_css(vs)
+    e_cols = p.get_entity_colors()
+    axes_lbls = [str(a) for a in (spec.get("dimensions") or spec.get("axes") or spec.get("labels") or [])]
+    series = list(spec.get("series") or [])
+    n_ax = max(3, len(axes_lbls))
+    max_v = float(spec.get("max_value") or max((float(v) for s in series for v in (s.get("values") or [1.0])), default=1.0))
+    vb_w, vb_h = float(w), float(h)
+    cx, cy = vb_w * 0.50, vb_h * 0.52
+    rad = min(vb_w * 0.31, vb_h * 0.34)
+    alt = _esc(spec.get("alt_text") or spec.get("title") or "多维雷达对比图")
+    grid_c = _blend(p.hairline, p.paper, 0.72)
+
+    parts = [f'<svg viewBox="0 0 {int(vb_w)} {int(vb_h)}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>']
+    parts.append(f'<g font-family="{sans}">')
+    if spec.get("title"):
+        parts.append(f'  <text x="0" y="18" font-size="14" font-weight="700" fill="{p.primary}">{_esc(spec["title"])}</text>')
+
+    angles = [(-math.pi / 2.0) + (2.0 * math.pi * i / n_ax) for i in range(n_ax)]
+    # 4 concentric web rings
+    for ring in (0.25, 0.50, 0.75, 1.00):
+        pts = " ".join(f"{cx + rad * ring * math.cos(a):.1f},{cy + rad * ring * math.sin(a):.1f}" for a in angles)
+        parts.append(f'  <polygon points="{pts}" fill="none" stroke="{grid_c}" stroke-width="1"/>')
+    for i, a in enumerate(angles):
+        ex, ey = cx + rad * math.cos(a), cy + rad * math.sin(a)
+        parts.append(f'  <line x1="{cx:.1f}" y1="{cy:.1f}" x2="{ex:.1f}" y2="{ey:.1f}" stroke="{grid_c}" stroke-width="1"/>')
+        lx, ly = cx + (rad + 22.0) * math.cos(a), cy + (rad + 18.0) * math.sin(a)
+        anc = "middle" if abs(math.cos(a)) < 0.2 else ("start" if math.cos(a) > 0 else "end")
+        parts.append(f'  <text x="{lx:.1f}" y="{ly + 4:.1f}" text-anchor="{anc}" font-size="12.5" font-weight="600" fill="{p.ink}">{_esc(axes_lbls[i])}</text>')
+
+    dash_styles = ("", "5 3", "", "2 3")
+    for idx, s in enumerate(series):
+        is_f = bool(s.get("focal", False))
+        ent = s.get("entity")
+        col = p.accent if is_f else (e_cols[int(ent) % len(e_cols)] if ent is not None else e_cols[idx % len(e_cols)])
+        ds = "" if is_f else dash_styles[idx % len(dash_styles)]
+        da = f' stroke-dasharray="{ds}"' if ds else ""
+        vals = [float(v) for v in (s.get("values") or [])][:n_ax]
+        pts = " ".join(
+            f"{cx + rad * (min(max_v, max(0.0, vals[i])) / max_v) * math.cos(angles[i]):.1f},"
+            f"{cy + rad * (min(max_v, max(0.0, vals[i])) / max_v) * math.sin(angles[i]):.1f}"
+            for i in range(len(vals))
+        )
+        parts.append(f'  <polygon points="{pts}" fill="{col}" fill-opacity="{"0.22" if is_f else "0.10"}" stroke="{col}" stroke-width="{"2.4" if is_f else "1.6"}"{da}/>')
+
+    # Clean bottom inline legend strip
+    if series:
+        tot_w = len(series) * 110.0
+        lx0 = max(8.0, (vb_w - tot_w) / 2.0)
+        ly0 = vb_h - 12.0
+        for idx, s in enumerate(series):
+            is_f = bool(s.get("focal", False))
+            ent = s.get("entity")
+            col = p.accent if is_f else (e_cols[int(ent) % len(e_cols)] if ent is not None else e_cols[idx % len(e_cols)])
+            lx = lx0 + idx * 114.0
+            parts.append(f'  <rect x="{lx:.1f}" y="{ly0 - 9:.1f}" width="14" height="8" fill="{col}" fill-opacity="{"0.85" if is_f else "0.55"}"/>')
+            parts.append(f'  <text x="{lx + 20:.1f}" y="{ly0:.1f}" font-size="12" font-weight="{"700" if is_f else "400"}" fill="{col if is_f else p.ink}">{_esc(s.get("label", f"S{idx+1}"))}</text>')
+
+    parts.append("</g></svg>")
+    return "\n".join(parts)
+
+
+# =============================================================================
 # UNIFIED DISPATCHER (Inline SVG OR 300-DPI Matplotlib Base64 Fallback)
 # =============================================================================
 
@@ -998,6 +1266,8 @@ def render_chart_html_snippet(
         "sankey_flow": svg_sankey_flow,
         "thin_ring_donut": svg_thin_ring_donut,
         "regional_corridor_map": svg_regional_corridor_map,
+        "tonal_chevron_flow": svg_tonal_chevron_flow,
+        "radar_multi_dim": svg_radar_multi_dim,
         "bar_comparison": svg_bar_comparison,
         "area_line_combo": svg_area_line_combo,
         "hanging_baseline_bar": svg_hanging_baseline_bar,

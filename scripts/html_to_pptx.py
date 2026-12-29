@@ -480,8 +480,9 @@ DOM_EXTRACT_JS = r"""
       const rad = parseFloat(st.borderTopLeftRadius) || 0;
       const isCircle = Math.abs(r.width - r.height) <= 3 && rad >= Math.min(r.width, r.height) * 0.42;
 
+      const pptxName = el.getAttribute('data-pptx-name') || '';
       if (bgAlpha > 0.02 || allFourSame) {
-        items.push({ kind: isCircle ? 'oval' : 'rect', x: relX, y: relY, w: r.width, h: r.height, bg: bgAlpha > 0.02 ? st.backgroundColor : null, border: allFourSame ? bt : null });
+        items.push({ kind: isCircle ? 'oval' : 'rect', x: relX, y: relY, w: r.width, h: r.height, bg: bgAlpha > 0.02 ? st.backgroundColor : null, border: allFourSame ? bt : null, name: pptxName });
       }
       if (!allFourSame) {
         if (hasTop)    items.push({ kind: 'line', x1: relX, y1: relY, x2: relX + r.width, y2: relY, w: bt.w, c: bt.c, dashed: bt.s === 'dashed' || bt.s === 'dotted' });
@@ -834,6 +835,8 @@ def compile_html_to_pptx(
                             Inches(item["x"] * PX_TO_IN), Inches(item["y"] * PX_TO_IN),
                             Inches(max(0.02, item["w"] * PX_TO_IN)), Inches(max(0.02, item["h"] * PX_TO_IN)),
                         )
+                        if item.get("name"):
+                            sh.name = str(item["name"])
                         if item.get("bg"):
                             sh.fill.solid()
                             sh.fill.fore_color.rgb = RGBColor(*_blend_on_bg(_parse_rgba(item["bg"]), bg_rgb))

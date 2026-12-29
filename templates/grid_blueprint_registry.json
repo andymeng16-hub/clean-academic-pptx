@@ -405,6 +405,15 @@
         "mid_stacked_minibars": {"cols": "C7..C9", "rows": "R3..R8", "note": "stacked_winner_minibars lighting up ONLY stage winners while peers recede to #DCDFE5"},
         "right_takeaway_blocks": {"cols": "C10..C12", "rows": "R3..R8 (2-3 stacked sharp 90-degree flat entity-tinted takeaway blocks)"}
       }
+    },
+    "dark_sidebar_split": {
+      "category": "modern_dataviz_compound",
+      "use_case": "Institutional dark-sidebar analytical spread: left 31% solid Primary column with stacked white conclusion title + hairline-separated KPI stats; right 69% pure white canvas with primary chart/table + bottom 2-column ratio & implication strip",
+      "slots": {
+        "left_dark_sidebar": {"cols": "Full-bleed left 0..4.12 in (C1..C4)", "rows": "R1..R8", "note": "Solid Primary background, white stacked title (26-28pt) + 2-3 white KPI blocks separated by crisp hairlines"},
+        "right_chart_or_table": {"cols": "C5..C12", "rows": "R1..R6", "note": "Clean chart or Booktabs table on pure white canvas"},
+        "right_bottom_strip": {"cols": "C5..C8 | C9..C12", "rows": "R7..R8", "note": "Left Accent focal ratio (`bottom_metric`) + right `implication` takeaway separated by thin hairlines"}
+      }
     }
   },
   "charts": {
@@ -631,6 +640,13 @@
       "target_grid_box": "608x192px in 2x2 grid or C7..C12",
       "drafting_method": "Minimalist geometric regional corridor SVG silhouette on subtle coordinate grid with proportional primary pins, ONE focal accent pin halo, and crisp leader callouts.",
       "required_keys": ["pins"]
+    },
+    "tonal_chevron_flow": {
+      "family": "parametric_editorial_svg",
+      "host_layout": "empirical_figure_dominant or timeline_process",
+      "target_grid_box": "1152x460px in HTML+SVG (or C1..C12 x R2.5..R8)",
+      "drafting_method": "4-6 sharp chamfered architectural chevron blocks stepping down a pure Primary monochrome tonal ramp (100% -> 82% -> 66% -> 50% -> 34%) culminating in an Accent-outlined focal milestone box, anchored by a full-width bottom Accent directional summary arrow bar (zero gradients, zero shadows).",
+      "required_keys": ["steps"]
     }
   }
 }

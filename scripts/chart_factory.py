@@ -93,18 +93,20 @@ def _series_tonal_palette(vs: VisualSystem, n: int, focal_idx: int | None = None
 
 
 def _apply_editorial_rc(vs: VisualSystem) -> None:
-    # Unified EN + CJK font fallback chain (zero EN/ZH branching; covers both Latin/U+2212 minus and CJK glyphs)
+    # Unified EN + CJK font fallback chain (zero EN/ZH branching; full CJK coverage + ASCII minus avoids U+2212 warnings)
     sans_chain: List[str] = []
     for fam in (
         vs.fonts.body,
         "Noto Sans CJK SC",
         "Source Han Sans SC",
+        "Hiragino Sans GB",
+        "PingFang SC",
+        "Microsoft YaHei",
+        "STHeiti",
         "Source Sans 3",
         "Inter",
         "PT Sans",
         "DejaVu Sans",
-        "Hiragino Sans GB",
-        "STHeiti",
     ):
         if fam and fam not in sans_chain:
             sans_chain.append(fam)
@@ -112,6 +114,7 @@ def _apply_editorial_rc(vs: VisualSystem) -> None:
         {
             "font.family": "sans-serif",
             "font.sans-serif": sans_chain,
+            "axes.unicode_minus": False,
             "mathtext.fontset": "stix",
             "axes.edgecolor": vs.palette.muted,
             "axes.linewidth": 0.7,
@@ -1361,7 +1364,7 @@ def render_radar_multi_dim(
     fig = plt.figure(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
     ax = fig.add_subplot(111, polar=True, facecolor=vs.palette.paper)
 
-    dims = spec["dimensions"]
+    dims = list(spec.get("dimensions") or spec.get("axes") or spec.get("labels") or [])
     series = spec["series"]  # [{"label": "...", "values": [...], "focal": bool}]
     n_dims = len(dims)
     angles = np.linspace(0, 2 * np.pi, n_dims, endpoint=False).tolist()
@@ -3251,6 +3254,57 @@ def render_regional_corridor_map(
     return out_path
 
 
+def render_tonal_chevron_flow(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    width_in: float,
+    height_in: float,
+    out_path: Path,
+) -> Path:
+    """Monochrome Primary tonal ramp chamfered chevron sequence + Accent culmination + bottom arrow."""
+    from matplotlib.patches import Polygon
+
+    _apply_editorial_rc(vs)
+    fig = plt.figure(figsize=(width_in, height_in), dpi=300, facecolor=vs.palette.paper)
+    ax = fig.add_axes([0.02, 0.04, 0.96, 0.92])
+    ax.set_xlim(0, 12)
+    ax.set_ylim(0, 6)
+    ax.axis("off")
+
+    steps = list(spec.get("steps") or [])[:6]
+    n = max(1, len(steps))
+    gap = 0.22
+    sw = (11.6 - gap * (n - 1)) / n
+    alphas = [1.0, 0.84, 0.68, 0.54, 0.40, 0.26]
+    for i, st in enumerate(steps):
+        x0 = 0.2 + i * (sw + gap)
+        is_last = bool(st.get("focal", i == n - 1))
+        pts = [(x0, 1.35), (x0 + sw, 1.35), (x0 + sw, 4.95), (x0, 5.55)]
+        if is_last:
+            fc, ec, tc, sc = vs.palette.paper, vs.palette.accent, vs.palette.accent, vs.palette.ink
+            lw = 1.6
+        else:
+            a = alphas[min(i, len(alphas) - 1)]
+            fc = _blend_hex(vs.palette.primary, vs.palette.paper, a)
+            ec, lw = "none", 0.0
+            tc = vs.palette.paper if a >= 0.52 else vs.palette.primary
+            sc = vs.palette.paper if a >= 0.52 else vs.palette.ink
+        ax.add_patch(Polygon(pts, closed=True, facecolor=fc, edgecolor=ec, linewidth=lw, zorder=2))
+        ax.text(x0 + 0.14, 4.68, f"{i + 1:02d}", fontsize=11.5, fontweight="bold", color=tc, alpha=0.85, zorder=3)
+        ax.text(x0 + 0.14, 4.05, _wrap_diagram_text(str(st.get("title", "")), max(6.0, sw * 4.2)), fontsize=11.5, fontweight="bold", color=tc, va="top", linespacing=1.18, zorder=3)
+        if st.get("detail"):
+            ax.text(x0 + 0.14, 2.75, _wrap_diagram_text(str(st["detail"]), max(7.0, sw * 4.6)), fontsize=9.8, color=sc, va="top", linespacing=1.22, zorder=3)
+
+    if spec.get("summary_arrow"):
+        ax.text(6.0, 0.72, str(spec["summary_arrow"]), ha="center", va="bottom", fontsize=11.0, fontweight="bold", color=vs.palette.primary)
+        ax.annotate("", xy=(11.8, 0.42), xytext=(0.2, 0.42), arrowprops={"arrowstyle": "-|>,head_width=0.25,head_length=0.45", "color": vs.palette.accent, "lw": 2.2})
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, facecolor=vs.palette.paper)
+    plt.close(fig)
+    return out_path
+
+
 def render_chart_from_spec(
     chart_spec: Dict[str, Any],
     vs: VisualSystem,
@@ -3291,6 +3345,7 @@ def render_chart_from_spec(
         "sankey_flow": render_sankey_flow,
         "thin_ring_donut": render_thin_ring_donut,
         "regional_corridor_map": render_regional_corridor_map,
+        "tonal_chevron_flow": render_tonal_chevron_flow,
     }
     kind = chart_spec.get("type", "event_study")
     if kind not in dispatch:

@@ -701,6 +701,17 @@ def _build_all_23_specs(g: EditorialGrid) -> List[Dict[str, Any]]:
                 {"rect": g.cell(10, 3, 6, 3), "role": "kpi", "label": "Takeaway 02", "details": ["C10 To C12, R6 To R8"]},
             ],
         },
+        {
+            "id": "dark_sidebar_split",
+            "sheet": 4,
+            "subtitle_cn": "29 深色主色侧栏研报页（左实底指标侧栏加右纯白图与启示）",
+            "zones": [
+                {"rect": g.cell(1, 4, 1, 8), "role": "kpi", "label": "Solid Primary Sidebar", "details": ["C1 To C4, R1 To R8", "White Title + 3 KPIs"]},
+                {"rect": g.cell(5, 8, 1, 6), "role": "figure", "label": "Primary Exhibit / Bar + Callout", "details": ["C5 To C12, R1 To R6"]},
+                {"rect": g.cell(5, 3, 7, 2), "role": "kpi", "label": "Focal Ratio", "details": ["C5 To C7, R7 To R8"]},
+                {"rect": g.cell(8, 5, 7, 2), "role": "text", "label": "Implication Strip", "details": ["C8 To C12, R7 To R8"]},
+            ],
+        },
     ]
 
 

@@ -1046,9 +1046,10 @@ def audit_deck_spec(deck: Dict[str, Any], mode_override: str | None = None) -> T
                 # Single Beamer sentence inside ledger row
                 check_bullets_field([{"text": row["text"]}], f"{rloc}.text")
 
-        # KPI metrics — ban AI dashboard 3+ stacked big-number stat dumps!
+        # KPI metrics — ban AI dashboard 3+ stacked big-number stat dumps (except kpi_architecture_split linked to layers)
         metrics_list = slide.get("metrics") or []
-        if len(metrics_list) >= 3:
+        is_kpi_arch = slide.get("layout") == "kpi_architecture_split" and bool(slide.get("layers"))
+        if len(metrics_list) >= 3 and not is_kpi_arch:
             report.findings.append(
                 TextFinding(
                     severity="ERROR",
@@ -1065,6 +1066,12 @@ def audit_deck_spec(deck: Dict[str, Any], mode_override: str | None = None) -> T
             check_phrase_field(metric.get("label"), f"{mloc}.label")
             if metric.get("note"):
                 check_phrase_field(metric["note"], f"{mloc}.note")
+
+        for sm_idx, sm in enumerate(slide.get("sidebar_metrics") or [], start=1):
+            smloc = f"{sloc}.sidebar_metrics[{sm_idx}]"
+            check_phrase_field(sm.get("label"), f"{smloc}.label")
+            if sm.get("note"):
+                report.findings.extend(scan_humanizer_tells(str(sm["note"]), f"{smloc}.note", mode=mode, is_bullet=False))
 
         # Matrix quadrants
         for q_idx, quad in enumerate(slide.get("quadrants") or [], start=1):

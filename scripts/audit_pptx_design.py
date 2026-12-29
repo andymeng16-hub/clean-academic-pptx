@@ -559,6 +559,8 @@ def audit_pptx(
                         report.issues.append(
                             AuditIssue("ERROR", "R01-ACCENT-CARD", s_idx, f"Left-accent vertical stripe ({width:.2f}x{height:.2f} in) detected; side-accent cards are banned.")
                         )
+                    elif shape.name == "DARK_SIDEBAR_MONOLITH" and left <= 0.05 and height >= 7.0:
+                        pass  # Full-bleed dark-sidebar split canvas (not a floating card)
                     else:
                         filled_non_hairline_rects.append(rect)
 
