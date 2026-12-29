@@ -37,7 +37,7 @@ from pptx.enum.shapes import MSO_SHAPE_TYPE
 from pptx.oxml.ns import qn
 
 from audit_slide_text import OMITTED_LEADING_ZERO_RE, audit_deck_spec, scan_humanizer_tells
-from design_tokens import PALETTES, get_visual_system
+from design_tokens import PALETTES, get_visual_system, resolve_visual_system_for_spec
 from grid_engine import EMU_PER_INCH, EditorialGrid, Rect
 
 
@@ -320,9 +320,10 @@ def audit_pptx(
 
     allowed_hex: Optional[Set[str]] = None
     if detected_palette and detected_palette in PALETTES:
-        vs = get_visual_system(
-            palette_name=detected_palette,
-            custom_palette=(spec.get("custom_palette") if spec else None),
+        vs = (
+            resolve_visual_system_for_spec(spec, default_palette=detected_palette)
+            if spec
+            else get_visual_system(palette_name=detected_palette)
         )
         allowed_hex = vs.palette.allowed_hex_codes()
 

@@ -1,4 +1,12 @@
-# Master 12×8 Grid Blueprint & Standard Chart Drafting Bible (`grid_layout_and_chart_blueprints.md`)
+# Master 12×8 Grid, 28 Layouts & 32 Charts/SVGs Guide (`layout_and_chart_guide.md`)
+
+> **Unified Single Source of Truth (`v5.1.0`)** ｜ Consolidates the 12×8 grid math, all 28 layout archetypes, all 32 charts & parametric SVGs, and PM/think-cell diagrams into one authoritative reference.
+> Machine-readable coordinate mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ Visual 16:9 blueprint sheets: [assets/grid_blueprints/](../assets/grid_blueprints/)
+
+
+---
+
+## Part 1 — Master 12×8 Grid Blueprints, 28 Layouts & 32 Charts/SVGs (全局 12×8 网格定位与标准制图法)
 
 > **Single Source of Truth (`v5.0.0`)** ｜ Machine-readable mirror: [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) ｜ 16:9 Slide Grid & Geometric Layout Guides: [assets/grid_blueprints/](../assets/grid_blueprints/) (`scripts/render_grid_blueprints.py`)
 >
@@ -6,7 +14,7 @@
 
 ---
 
-## 1. Master 16:9 Canvas & 12×8 Grid Coordinate Table (基准画布与全局坐标表)
+### 1. Master 16:9 Canvas & 12×8 Grid Coordinate Table (基准画布与全局坐标表)
 
 - **Canvas**: `13.3333 in × 7.5000 in` (`960 pt × 540 pt`, `16:9`) ｜ **Default Paper**: Pure White **`#FFFFFF`**
 - **Horizontal Margins**: `margin_x = 0.6667 in` (`48 pt`) ｜ **Printable Width**: `12.0000 in`
@@ -19,7 +27,7 @@
   - **Title Underline**: **ZERO** (`R02-TITLE-UNDERLINE`) ｜ **All Shadows**: **ZERO** (`R01-SHADOW`, `R01-THEME-SHADOW`, `theme*.xml` stripped).
   - **Footer (`y = 7.0278 in`)**: Left `C1..C10` **`Source:`** / **`Note.`** (prefix **Bold**, trailing prose Regular `10.0–10.5 pt`) ｜ Right `C11..C12` 2-digit page number (`01`, `02`, `11.0 pt`) ONLY.
 
-### Exact Column & Row Coordinates (`inches`)
+#### Exact Column & Row Coordinates (`inches`)
 
 | Column | Left | Right | Row | Top | 50% Mid (`row_mid`) | Bottom |
 |---|---:|---:|---|---:|---:|---:|
@@ -36,7 +44,7 @@
 | `C11` | `10.8333` | `11.6500` | — | — | — | — |
 | `C12` | `11.8500` | `12.6667` | — | — | — | — |
 
-### 16:9 Slide Grid, Side-Rail Subheading & Geometric Layout Guides (16:9 幻灯片网格与几何排版指南)
+#### 16:9 Slide Grid, Side-Rail Subheading & Geometric Layout Guides (16:9 幻灯片网格与几何排版指南)
 
 1. **Side-Rail Typography Hierarchy (侧栏副标题与正文精确字号规范)**:
    - Main slide title: **`28.0–32.0 pt`** Serif Bold (`R1` vertically centered, 1 line, zero slide-top subtitle via `R05-CONTENT-SUBTITLE`).
@@ -70,9 +78,9 @@
 
 ---
 
-## 2. Standard Grid Blueprints for ALL 28 Slide Layouts (28 种页面版式标准定位表)
+### 2. Standard Grid Blueprints for ALL 28 Slide Layouts (28 种页面版式标准定位表)
 
-### A. Academic Narrative Archetypes (1–12)
+#### A. Academic Narrative Archetypes (1–12)
 
 | # | Layout ID | Title Slot (`Cols × Rows`, Size) | Primary Content Grid (`Cols × Rows`) | Secondary / Rail Grid (`Cols × Rows`) | Mandatory Grid & Typography Constraints |
 |---|---|---|---|---|---|
@@ -89,7 +97,7 @@
 | 11 | `timeline_process` | `C1..C10 × R1` (`26 pt`) | 3–4 Equal Columns across `C1..C12`: Period `R2` (`9.5 pt`), Title `R3` (`13.5 pt`), Bullets `R4..R8` (`14.5–15.5 pt`) | Single `1.25 pt` Horizontal Axis at `gutter_y(3)` with focal accent tick marks | Linear left-to-right reading flow. |
 | 12 | `conclusion_synthesis` | `C1..C7 × R1..R2` (`30 pt`) | Takeaways & Limitations `C1..C7 × R3..R8` (`16.5 pt` Beamer bullets) | Upper Void `C9..C12 × R1..R4`; Contact/Replication `C9..C12 × R5..R8` (`13.5/11.5 pt`); **`C8` void** | Replaces standalone "Thank You" slide so findings stay visible during Q&A. |
 
-### B. Native-Vector Project Management Archetypes (13–17)
+#### B. Native-Vector Project Management Archetypes (13–17)
 
 | # | Layout ID | Title Slot | Primary Grid Composition | Constraints |
 |---|---|---|---|---|
@@ -99,7 +107,7 @@
 | 16 | `raci_matrix` | `C1..C8 × R1` (`24 pt`) | Booktabs Table `C1..C12 × R2..R6` + Legend `C9..C12 × R1` + Takeaways `C1..C10 × R7..R8` (`12 pt`) | `R` Bold Accent, `A` Bold Primary, `C/I` Muted; zero vertical borders or colored pills. |
 | 17 | `stage_gate` | `C1..C10 × R1` (`24 pt`) | 3–4 Equal Stages across `C1..C12`: Gate Tag `R2` (`9.5 pt`), Title `R3` (`13–15 pt`), Criteria `R4..R8` (`11.2–12 pt`) | `1.4 pt` tall vertical accent Gate Hairlines in inter-stage gutters (`R2..R8`). |
 
-### C. Multi-Panel, Architecture, Consulting Strategy, Research-Report & Compound Data-Viz Archetypes (18–28)
+#### C. Multi-Panel, Architecture, Consulting Strategy, Research-Report & Compound Data-Viz Archetypes (18–28)
 
 | # | Layout ID | Title Slot | Primary Grid Composition | Constraints |
 |---|---|---|---|---|
@@ -117,11 +125,11 @@
 
 ---
 
-## 3. Standard Grid Drafting Methods for ALL 32 Charts, Flowcharts & Parametric Editorial SVGs (32 种图表与编辑风 SVG 标准制图法与落位表)
+### 3. Standard Grid Drafting Methods for ALL 32 Charts, Flowcharts & Parametric Editorial SVGs (32 种图表与编辑风 SVG 标准制图法与落位表)
 
 All 32 charts render either as **single-palette-locked inline `<svg>` (3× Retina ~288–300 DPI via [scripts/svg_factory.py](../scripts/svg_factory.py) + Playwright Chrome)** or at **300 DPI via [scripts/chart_factory.py](../scripts/chart_factory.py)** with zero top/right spines, zero drop shadows, zero boxed legends, locked palette tokens, and strict leading-zero decimals (`0.04`, `-0.04`).
 
-### A. ABS 4* / UTD24 Econometric & Core Quantitative Charts (1–6)
+#### A. ABS 4* / UTD24 Econometric & Core Quantitative Charts (1–6)
 
 | # | `chart_spec.type` | Recommended Host Layout & Target Grid Box | Standard Drafting Method & Required Keys |
 |---|---|---|---|
@@ -132,7 +140,7 @@ All 32 charts render either as **single-palette-locked inline `<svg>` (3× Retin
 | 5 | `bar_comparison` | `empirical_figure_dominant` or `multi_panel_charts` | Flat vertical/horizontal solid bars (zero border/shadow), muted peers vs 1 accent focal bar, direct value labels. Keys: `labels`, `values`. |
 | 6 | `line_series` | `empirical_figure_dominant` or `small_multiples_grid` (`5.90 × 2.15 in`) | Clean multi-line series (`2.2 pt` accent focal vs `1.5 pt` muted peers), direct right-endpoint labels (no legend box). Keys: `x`, `series`. |
 
-### B. think-cell & PwC Strategy& Executive Models (7–15)
+#### B. think-cell & PwC Strategy& Executive Models (7–15)
 
 | # | `chart_spec.type` | Recommended Host Layout & Target Grid Box | Standard Drafting Method & Required Keys |
 |---|---|---|---|
@@ -146,7 +154,7 @@ All 32 charts render either as **single-palette-locked inline `<svg>` (3× Retin
 | 14 | `donut_small_multiples` | `empirical_figure_dominant` (`7.73` or `12.00 in`) | 2–3 side-by-side thin-ring donuts (`width=0.34`), bold centered period label, direct radial `%` labels (focal slice bold accent). Keys: `donuts`. |
 | 15 | `harvey_ball_matrix` | `empirical_figure_dominant` **full-width (`C1..C12 × R2.5..R8`, `12.00 × 4.92 in`)** | **PwC Strategy& Evaluation Matrix**: full-bleed `[0,0,1,1]` axes (`10.0 × 6.2` space), uniform top dark column headers (`0 / A / B / C`), rotated 90° vertical left group tabs flush to row groups, dotted horizontal row hairlines (zero vertical walls), aspect-compensated mathematically exact Harvey balls (`0 / 0.25 / 0.5 / 0.75 / 1.0`) dead-centered in every column-row intersection. Keys: `columns`, `groups`. |
 
-### C. Business Diagnostics & Project Management Analytics (16–21)
+#### C. Business Diagnostics & Project Management Analytics (16–21)
 
 | # | `chart_spec.type` | Recommended Host Layout & Target Grid Box | Standard Drafting Method & Required Keys |
 |---|---|---|---|
@@ -157,7 +165,7 @@ All 32 charts render either as **single-palette-locked inline `<svg>` (3× Retin
 | 20 | `evm_burndown` | `empirical_figure_dominant` (`7.73 × 4.92 in`) | Earned Value curves `PV` (dashed muted), `EV` (solid accent), `AC` (solid primary), direct end labels + leading-zero `SPI` / `CPI` readout (`SPI = 0.96`). Keys: `periods`, `pv`, `ev`, `ac`. |
 | 21 | `risk_matrix` | `empirical_figure_dominant` (`7.73 × 4.92 in`) | Quantitative `0.00–1.00` Probability × Impact 4×4 hairline grid, subtle accent wash ONLY in `[0.50..1.00]²` high-risk quadrant, plotted Risk IDs. Keys: `risks`. |
 
-### D. Orthogonal Grid-Locked Systems, Conceptual & Research-Report Flowcharts (22–25)
+#### D. Orthogonal Grid-Locked Systems, Conceptual & Research-Report Flowcharts (22–25)
 
 | # | `chart_spec.type` | Recommended Host Layout & Target Grid Box | Standard Grid-Locked Drafting Method & Required Keys |
 |---|---|---|---|
@@ -166,7 +174,7 @@ All 32 charts render either as **single-palette-locked inline `<svg>` (3× Retin
 | 24 | `research_roadmap_flow` | `research_report_synthesis` (`C1..C12 × R3..R7`, `12.00 × 3.88 in`) | **Brokerage / Grant Coupled Technical Roadmap** using the **5-Tier Semantic Box Grammar** (`12.0 × 6.4` axes): Tier 1 solid primary upstream track headers (`<=15%` area) -> Tier 4 crisp hairline-outlined white step chains -> Tier 2 solid accent central converging hub (`<=5%` area) -> Tier 3 soft-tinted dashed downstream synthesis band -> optional right-hand verification ladder with dashed feedback loop. Zero rounded corners, zero gradients, zero shadows. Keys: `upstream_tracks`, optional `central_hub`, `downstream`, `right_ladder`. |
 | 25 | `mechanism_architecture_flow` | `research_report_synthesis` (`C1..C12 × R3..R7`, `12.00 × 3.88 in`) | **Dual-Zone System / Mechanism Architecture Flowchart** (`12.0 × 6.4` axes): two structured side-by-side zones separated by an optional accent bridge arrow. Each zone mixes Tier 1 solid primary header (+ optional tinted inline subhead), Tier 4 horizontal step chains (`kind: "chain"`), parallel outlined/dashed module rows (`kind: "parallel"`), `<=1` Tier 2 accent highlight banner (`kind: "banner"`), and Tier 5 open typography notes (`kind: "note"`). Zero rounded corners, zero gradients, zero shadows. Keys: `zones`, optional `bridge_label`. |
 
-### E. Modern Architectural Data-Storytelling Infographics (26–28, `v4.0.0`)
+#### E. Modern Architectural Data-Storytelling Infographics (26–28, `v4.0.0`)
 
 | # | `chart_spec.type` | Recommended Host Layout & Target Grid Box | Standard Grid-Locked Drafting Method & Required Keys |
 |---|---|---|---|
@@ -174,7 +182,7 @@ All 32 charts render either as **single-palette-locked inline `<svg>` (3× Retin
 | 27 | `node_link_metrics` | `regression_visual_split` (`C7..C12 × R3..R6`, `5.90 × 3.08 in`) | Aspect-equal paired circular metric nodes connected by flat tapered mist bands (`Polygon`) with centered directional arrow and dynamically offset Accent micro-dot beside each focal digit (zero oval squash, zero gradients). Keys: `pairs`. |
 | 28 | `stacked_winner_minibars` | `curve_minibar_dashboard` (`C7..C9 × R3..R8`, `2.85 × 4.69 in`) or `multi_panel_charts` | Vertically stacked horizontal mini bar panels on calm mist plot strips where ONLY winning indices (`winners`) light up in locked entity colors while all non-winning peer bars stay neutral `#DCDFE5` gray. Keys: `panels`. |
 
-### F. Parametric Editorial SVG Illustrations & Executive Visuals (29–32, `v5.0.0`, [scripts/svg_factory.py](../scripts/svg_factory.py))
+#### F. Parametric Editorial SVG Illustrations & Executive Visuals (29–32, `v5.0.0`, [scripts/svg_factory.py](../scripts/svg_factory.py))
 
 | # | `chart_spec.type` | Recommended Host Layout & Target Grid Box | Standard Single-Palette SVG Drafting Method & Required Keys |
 |---|---|---|---|
@@ -185,6 +193,220 @@ All 32 charts render either as **single-palette-locked inline `<svg>` (3× Retin
 
 ---
 
-## 4. Machine-Checkable Synchronization Guarantee
+### 4. Machine-Checkable Synchronization Guarantee
 
 Every layout ID and chart ID in [templates/grid_blueprint_registry.json](../templates/grid_blueprint_registry.json) is **automatically asserted for 1-to-1 parity** against `validate_deck_spec.VALID_LAYOUTS` (28) and `VALID_CHART_TYPES` (32) inside [tests/test_skill_suite.py](../tests/test_skill_suite.py). Adding or modifying any layout or chart requires updating both the Python/SVG renderer and this canonical grid blueprint registry so specs, code, and audits never drift.
+
+
+---
+
+## Part 2 — Modular Grid Coordinates, Baseline Rhythm & Negative-Space Math (二维栅格数学常量与负空间预算)
+
+Every element on every slide is positioned mathematically on a **12-column × 8-row modular grid** locked to an **8 pt vertical baseline**. Freehand coordinates and arbitrary centering are prohibited.
+
+---
+
+### 1. Canvas & Master Geometry (16:9 Widescreen)
+
+| Parameter | Inches | Points (`pt`) | Notes |
+|---|---|---|---|
+| **Slide Width (`W`)** | `13.3333 in` | `960.0 pt` | Standard 16:9 PowerPoint canvas (`12192000 EMU`) |
+| **Slide Height (`H`)** | `7.5000 in` | `540.0 pt` | Standard 16:9 PowerPoint canvas (`6858000 EMU`) |
+| **Outer Margin Left / Right** | `0.6667 in` | `48.0 pt` | Generous editorial breathing margin (5% each side) |
+| **Folio Rail Top (`y_folio`)** | `0.3333 in` | `24.0 pt` | Top kicker (left) & slide folio (right) |
+| **Header Hairline (`y_rule`)** | `0.6111 in` | `44.0 pt` | `0.5 pt` horizontal structural rule across Cols 1–12 |
+| **Content Area Top (`y_top`)** | `0.8333 in` | `60.0 pt` | Start of Row 1 |
+| **Content Area Bottom (`y_bot`)** | `6.8333 in` | `492.0 pt` | End of Row 8 |
+| **Footer Rail (`y_foot`)** | `7.0278 in` | `506.0 pt` | Source note / short running title (`8.5 pt`) |
+| **Baseline Unit (`b`)** | `0.1111 in` | `8.0 pt` | All vertical offsets and spacing snap to multiples of `8 pt` |
+
+---
+
+### 2. 12-Column Horizontal Raster
+
+- **Printable Grid Width**: `13.3333 - 2 × 0.6667 = 12.0000 in` (`864 pt`)
+- **Columns (`N_c`)**: `12` (1-indexed: `col = 1..12`)
+- **Column Gutter (`g_c`)**: `0.2000 in` (`14.4 pt`) × `11 gutters = 2.2000 in`
+- **Single Column Width (`w_c`)**: `(12.0000 - 2.2000) / 12 = 0.81667 in` (`58.8 pt`)
+
+#### Span Width Formula
+For a block starting at 1-indexed column `c` spanning `s` columns:
+- `left(c) = 0.6667 + (c - 1) × (0.81667 + 0.2000)`
+- `width(s) = s × 0.81667 + (s - 1) × 0.2000`
+
+#### Editorial Column Ratios (Preferred Asymmetric Splits)
+
+| Split Name | Left / Primary Zone | Gutter / Whitespace | Right / Secondary Zone | Best Narrative Use |
+|---|---|---|---|---|
+| **Golden Asymmetric `5 : 7`** | Cols `1–5` (`4.88 in`) | `0.20 in` (or +1 empty col) | Cols `6–12` (`6.92 in`) | Thesis claim left + Beamer evidence right |
+| **Editorial Rail `4 : 8`** | Cols `1–4` (`3.87 in`) | `0.20 in` | Cols `5–12` (`7.93 in`) | Research question / KPI anchor + detailed bullets or table |
+| **Visual Dominant `8 : 4`** | Cols `1–8` (`7.93 in`) | `0.20 in` | Cols `9–12` (`3.87 in`) | High-DPI empirical plot/DAG left + Beamer takeaways right |
+| **Reversed Visual `4 : 8`** | Cols `1–4` (`3.87 in`) | `0.20 in` | Cols `5–12` (`7.93 in`) | Alternate visual gravity from preceding slide |
+| **Index Margin `3 : 9`** | Cols `1–3` (`2.85 in`) | `0.20 in` | Cols `4–12` (`8.95 in`) | Oversized section numeral or vertical metadata rail + wide canvas |
+| **Wide Feature `9 : 3`** | Cols `1–9` (`8.95 in`) | `0.20 in` | Cols `10–12` (`2.85 in`) | Wide regression table / event-study + narrow footnote column |
+| **Ledger `1 : 3 : 8`** | Col `1` (Index) | `0.20 in` | Cols `2–4` (Phrase) + Cols `5–12` (Beamer) | Replaces 3-column card rows with open horizontal ledger |
+| **Deliberate Void `7 + 5 Void`** | Cols `1–7` (`6.92 in`) | — | Cols `8–12` (Open negative space) | Cover title, closing synthesis, high-gravity thesis statement |
+
+> **Anti-Symmetry Warning**: Avoid `4 : 4 : 4` (three equal columns) unless explicitly rendering a 3-column booktabs comparison table with hairline separators. Never place three identical card rectangles in `1–4`, `5–8`, `9–12`.
+
+---
+
+### 3. 8-Row Vertical Raster
+
+- **Printable Grid Height**: `6.8333 - 0.8333 = 6.0000 in` (`432 pt`)
+- **Rows (`N_r`)**: `8` (1-indexed: `row = 1..8`)
+- **Row Gutter (`g_r`)**: `0.1500 in` (`10.8 pt`) × `7 gutters = 1.0500 in`
+- **Single Row Height (`h_r`)**: `(6.0000 - 1.0500) / 8 = 0.61875 in` (`44.55 pt`)
+
+#### Row Span Formula
+- `top(r) = 0.8333 + (r - 1) × (0.61875 + 0.1500)`
+- `height(rs) = rs × 0.61875 + (rs - 1) × 0.1500`
+
+#### Typical Vertical Banding
+- **Rows `1–2`**: Slide Display Title / Section Thesis (or left-rail claim starting at Row `1`)
+- **Rows `3–8`**: Main analytical zone (Beamer bullets, empirical figure, booktabs table, equation + notation, or horizontal ledger)
+- **Horizontal Hairline Placement**: Place hairlines at exact gutter midpoints (`top(r) - g_r / 2`) or snapped to baseline multiples (`8 pt`) below display headlines.
+
+---
+
+### 4. Negative Space & Alignment Budgets
+
+Measured automatically by `grid_engine.py` and `audit_pptx_design.py`:
+
+| Metric | Content Slide Target | Cover / Section Divider Target | Hard Fail Threshold |
+|---|---|---|---|
+| **Negative Space Ratio** (`1 - union_bbox_area / slide_area`) | `32% – 55%` | `48% – 72%` | `< 28%` (content) or `< 40%` (cover/divider) |
+| **2D X+Y Grid-Snap Tolerance** (`left` on `C1..C12` **AND** `top` on `R1..R8`) | `<= 0.03 in` (X & Y) | `<= 0.03 in` (X & Y) | `> 0.10 in` (`R03-GRID-X-OFF` / `R03-GRID-Y-OFF`) |
+| **Element Overlap Area** | `0.00 sq in` | `0.00 sq in` | Any text/visual bounding-box collision |
+| **Title-to-Body Scale Ratio** | `1.65× – 2.20×` | `2.50× – 4.00×` | `< 1.45×` |
+
+> **True 2D Modular Enforcement (`v1.5.0`)**: Every content block, diagram node, WBS package/deliverable, CPM stage (`C1–3 | C4–6 | C7–9 | C10–12` × `R3–4 | R5–6 | R7–8`), and layered architecture block (`C5–6 | C7–8 | C9–10 | C11–12` × `R3–4 | R5–6 | R7–8`) MUST snap strictly to **integer `(col, col_span, row, row_span)` cells** via `grid.cell()`. Floating sub-textboxes offset by fractional inches (`+0.34 in`) or non-integer column splits (`5 cols / 3`) are forbidden and automatically flagged by `audit_pptx_design.py`.
+
+---
+
+### 5. Hairline Divider Rules (Structural Only)
+
+- **Horizontal Folio Rule**: `0.5 pt`, `hairline` neutral color, `col 1..12`, `y = 0.611 in`.
+- **Major Section / Accent Short Rule**: `1.5–2.0 pt`, `accent` color, short span (`0.75–1.25 in`) — acts as a focal typographical anchor (never a full-bleed heavy bar).
+- **Column Separator Hairline**: `0.5–0.75 pt`, `hairline` neutral color, positioned at the exact horizontal center of the column gutter (`col_left(c) - gutter / 2`).
+- **Ledger Row Hairlines**: `0.5–0.6 pt`, `hairline` neutral color, spanning full content width (`col 1..12`) between rows; never close the left/right edges into a box.
+
+
+---
+
+## Part 3 — Narrative Archetype Selection & Deck Rhythm (版式叙事选择与节奏规则)
+
+Every slide layout must derive directly from its **academic narrative purpose**. Never force different types of evidence into one recurring template.
+
+---
+
+### 1. Forbidden Template Anti-Patterns
+
+- **Banned Cliché #1**: `Top Title + Subtitle + 3 Equal Rounded/Shaded Cards + Bottom Summary Banner`.
+- **Banned Cliché #2**: Identical layout archetype on two consecutive content slides.
+- **Banned Cliché #3**: Centered title + centered body + centered 3-icon strip.
+- **Banned Cliché #4**: Filling all 12 columns wall-to-wall with dense bullet text.
+
+---
+
+### 2. The 12 Open Academic Editorial Archetypes
+
+Every archetype is implemented directly in [scripts/build_academic_deck.py](../scripts/build_academic_deck.py) and anchored to the 12×8 grid.
+
+| # | Archetype ID | Grid Composition | Narrative Purpose | Visual Focal Point |
+|---|---|---|---|---|
+| 1 | `cover_editorial` | Title `C1–9 R2–4`; Accent short rule `C1–2`; Subtitle `C1–8 R5`; Meta `C1–6 R7–8`; Right `C10–12` deliberate void (or vertical venue rail `C10–12 R7–8`) | Opening Title Slide (Paper, Defense, Grant Pitch) | Oversized left-aligned Serif title + deliberate upper-right negative space |
+| 2 | `section_monolith` | Giant Serif Numeral `C1–3 R2–5`; Vertical hairline between `C3`/`C4`; Section Phrase `C5–11 R3–4`; Scope Beamer cue `C5–10 R5–6` | Major Section Transition (`01`, `02`, `03`) | Monumental typographic section numeral |
+| 3 | `thesis_asymmetric_split` | Left Rail `C1–4`: Title Case Thesis (`R1–4`), Accent short rule, optional compact Metadata Phrase (`R6–8`); Vertical hairline; Right Canvas `C6–12 R1–8`: LaTeX Beamer bullet hierarchy | Research Question, Theoretical Mechanism, Literature Gap, Core Argument | Strong left-column thesis tension driving eye rightward to structured proof |
+| 4 | `empirical_figure_dominant` | Dominant Figure `C1–8 R2–8` (or mirrored `C5–12` via `mirror: true`); Slide Title `C1–12 R1`; Analytical Sidebar `C9–12 R2–8` (or `C1–4`) with 1 KPI callout + Beamer bullets | Event-Study Plot, Regression Discontinuity, DAG, Learning Curve, Microscopy/Evidence Image | High-DPI empirical visual dominating 2/3 of the canvas |
+| 5 | `booktabs_table_spread` | Title `C1–7 R1–2`; Estimator/Sample Meta Phrase `C9–12 R1–2`; Three-Line Booktabs Table `C1–12 R3–6`; Bottom Beamer Analytical Takeaway `C1–9 R7–8` (open text, NO banner box) | Baseline Regressions, Benchmark Comparisons, Robustness Battery, Balance Table | Crisp typographic numbers with zero vertical borders |
+| 6 | `equation_derivation` | Title `C1–12 R1`; Formal Specification `C1–7 R2–4` bounded top/bottom by thin `0.75 pt` hairlines + Variable Definitions `C1–7 R5–8`; Identifying Assumptions Beamer List `C9–12 R2–8` | Econometric Model, Theoretical Utility/Loss Function, Identification Proof | Clean horizontal-ruled equation block + parallel notation |
+| 7 | `two_column_contrast` | Title `C1–9 R1–2`; Asymmetric `5 : 6` open split (`C1–5` vs. `C7–12`, `R3–8`) separated by single `0.5 pt` vertical hairline at `C6` center; Capitalized Column Headers + Beamer bullets | Prior Literature vs. This Study; Mechanism A vs. Mechanism B; Prediction vs. Finding | Clean typographic polarity without boxed containers |
+| 8 | `horizontal_ledger` | Title `C1–8 R1–2`; 3–4 Horizontal Open Rows (`R3–8`) separated ONLY by `0.5 pt` horizontal hairlines across `C1–12`: `C1` Numeral (`01`), `C2–4` Capitalized Phrase Label, `C5–12` Beamer Long Sentence | Contributions, Hypotheses (`H1–H3`), Aims (`Aim 1–3`), Data Pipeline Stages, Robustness Summary | Horizontal editorial rhythm (the editorial replacement for 3-column cards) |
+| 9 | `kpi_metric_lead` | Left Anchor `C1–5 R1–8`: Slide Title (`R1–2`) + 1–2 Monumental Numeric Metrics (`48–56 pt` Serif/Accent) with Capitalized Metric Labels separated by a hairline (`R3–8`); Right `C7–12 R2–8`: Beamer Empirical Interpretation | Headline Empirical Result, Sample Scale, Effect-Size Summary, Cost/Impact Magnitude | Giant typographic numbers creating immediate focal hierarchy |
+| 10 | `matrix_framework` | Title `C1–8 R1–2`; Hairline Crosshair Matrix `C2–12 R3–8` (single vertical + horizontal `0.75 pt` axes, axis end labels in `C1` / top, 4 open quadrants with Capitalized Phrase + concise Beamer line) | 2×2 Theoretical Typology, Identification Scope Matrix, Treatment Heterogeneity Grid | Intersecting architectural hairlines + generous quadrant whitespace |
+| 11 | `timeline_process` | Title `C1–9 R1–2`; Single `1.25 pt` Horizontal Axis at `R4` (`C1–12`) with crisp tick marks (3–5 milestones); Capitalized Milestone Phrases above axis (`R3`), Beamer analytical bullets below axis (`R5–8`) | Staggered DiD Timeline, Donut Window Design, Experimental Protocol, Grant Workplan | Linear temporal reading flow from left to right |
+| 12 | `conclusion_synthesis` | Left Canvas `C1–7 R1–8`: Display Closing Title (`R1–2`) + 3–4 Concrete Beamer Takeaways (`R3–8`); Right Rail `C9–12`: Upper Void (`R1–4`) + Hairline + Author / Paper / Replication Metadata (`R5–8`) | Concluding Findings, Policy/Theory Implications, Limitations & Contact | Calm, asymmetric closing cadence with generous open space |
+
+---
+
+### 3. Deck Rhythm Choreography (Anti-Monotony Blueprint)
+
+A compelling 9–15 slide academic talk alternates **visual weight**, **horizontal focal gravity (left vs. right)**, and **information density**.
+
+#### Recommended 10-Slide Academic Seminar Arc
+1. **Slide 1** (`cover_editorial`) — Calm, high negative space (`~52%`), strong left anchor.
+2. **Slide 2** (`thesis_asymmetric_split`) — Motivation & Research Gap: Left thesis tension (`C1–4`) + right Beamer proof (`C6–12`).
+3. **Slide 3** (`horizontal_ledger`) — Research Hypotheses / Core Contributions: Horizontal editorial lines (`01`, `02`, `03`).
+4. **Slide 4** (`section_monolith`) — Visual breather (`01 / Identification & Data`, `~60%` negative space).
+5. **Slide 5** (`timeline_process` or `equation_derivation`) — Research Design / Econometric Specification.
+6. **Slide 6** (`empirical_figure_dominant`, `mirror: false`) — Primary Visual Proof (Event Study / Main Chart on **Left** `C1–8`, sidebar on Right).
+7. **Slide 7** (`booktabs_table_spread`) — Main Regression / Benchmark Table (Three-Line Booktabs).
+8. **Slide 8** (`kpi_metric_lead` or `empirical_figure_dominant`, `mirror: true`) — Mechanism / Heterogeneity (Flip visual gravity to **Right** or lead with monumental effect-size anchor).
+9. **Slide 9** (`two_column_contrast` or `matrix_framework`) — Alternative Explanations / Theoretical Typology.
+10. **Slide 10** (`conclusion_synthesis`) — Concrete Takeaways, Limitations, and Replication Link.
+
+#### Hard Rhythm Rules Checked by `audit_pptx_design.py`
+1. **Zero Consecutive Duplicates**: `slide[i].layout != slide[i-1].layout` for all slides.
+2. **Diversity Floor**: A deck with `>= 6` slides must use at least `4` distinct archetypes; a deck with `>= 9` slides must use at least `6` distinct archetypes.
+3. **Gravity Alternation**: Never place three text-only heavy layouts back-to-back without an empirical visual, table, equation, KPI anchor, or section breather.
+
+
+---
+
+## Part 4 — Project Management Vectors & think-cell Quantitative Specs (项目管理原生矢量与 think-cell 规范)
+
+All project management diagrams and consulting-grade quantitative charts follow the exact same **12×8 Editorial Grid**, **1 Primary + 1 Accent + Neutrals** palette, **<= 2 font families**, **zero cards/rounded boxes/shadows**, **Every-Word-Capitalized labels**, and **Leading-Zero decimal formatting (`0.04`, `-0.04`, `0.96`, NEVER `.04`)**.
+
+---
+
+### 1. Native Grid-Positioned Project Management Archetypes (`build_academic_deck.py`)
+
+Fully editable native PowerPoint vector shapes & hairlines snapped directly to the 12-column × 8-row grid:
+
+| Archetype ID | PM / Research Use Case | Grid Composition & Editorial Visual Encoding |
+|---|---|---|
+| `gantt_roadmap` | Grant Workplan, R&D Roadmap, Thesis Schedule, think-cell Gantt | `C1–4` Work Packages; `C5–12` equal period columns with `0.4 pt` vertical hairlines; flat razor-sharp horizontal data bars (`Primary` baseline, `Accent` critical path, `Muted` completed); `◆` Accent milestone markers; optional vertical Review Gate line. |
+| `wbs_hierarchy` | Work Breakdown Structure, Research Program Architecture | Level-0 Root centered on `C4–9` bounded by top/bottom hairlines; orthogonal vertical stem + horizontal bus connecting 3–4 open column Work Packages (`1.1`, `1.2`, ...) with hairline-guided Level-2 deliverables. Zero boxed cards. |
+| `cpm_network` | Critical Path Method (CPM), PERT Dependency Graph | Open hairline-anchored activity nodes mapped to `(stage, lane)` grid channels with `ID | Duration | ES/EF | Float`; orthogonal right-angle dependency connectors (`1.6 pt` Accent for Critical Path, `0.75 pt` Muted for non-critical). |
+| `raci_matrix` | Research Consortium / Cross-Functional Governance | True LaTeX `booktabs` three-line table (`\toprule`, `\midrule`, `\bottomrule`, zero vertical borders) coding `R` in **Bold Accent**, `A` in **Bold Primary**, `C`/`I` in Muted Slate. Zero colored badges. |
+| `stage_gate` | Clinical Trial / Product / Grant Phase-Gate Governance | 3–4 open horizontal stages across `C1–12` separated by tall `1.4 pt` vertical Accent **Gate Hairlines** (`GATE 1`, `GATE 2`, ...), pairing Capitalized Stage Titles with Beamer Go/No-Go criteria. |
+
+---
+
+### 2. think-cell & Project Analytics Chart Library (`chart_factory.py`)
+
+Plug any `chart_spec` directly into `empirical_figure_dominant` (set `mirror: true` to alternate Left/Right focal gravity) or render standalone at 300 DPI:
+
+| `chart_spec.type` | Signature think-cell / PM Features |
+|---|---|
+| `waterfall_bridge` | Start Total (`Primary`) → Positive (`Accent`) / Negative (`Muted`) Deltas → End Total (`Primary`), dashed step connector lines, signed leading-zero values (`+0.14`, `-0.04`), and overhead orthogonal total-bridge arrow (`+0.18`). |
+| `stacked_bar_cagr` | Totals printed directly above every column, interior segment values, direct right-hand series labels (zero legend box), and overhead orthogonal **CAGR / level-difference arrows** (`CAGR +12.4%`). |
+| `clustered_diff_bar` | Paired Baseline (`Primary`) vs. Treated/Focal (`Accent`) bars with overhead **pairwise orthogonal difference brackets** (`+0.14***`). |
+| `marimekko` | Variable-width Mekko columns encoding category share (`%` on top) × 100% stacked composition inside, with direct right-edge segment labels. |
+| `butterfly_tornado` | Centered sensitivity / robustness tornado chart around `0.00` (or baseline) comparing downside (`Primary`) vs. upside (`Accent`) bounds. |
+| `evm_burndown` | Earned Value Management (`PV`, `EV`, `AC`) progress curves with direct end-of-line labels and computed `SPI` / `CPI` indices (`SPI = 0.96`, `CPI = 1.04`). |
+| `risk_matrix` | Quantitative `0.00–1.00` Probability × Impact 4×4 hairline grid with subtle Accent tint strictly in the `[0.50..1.00]²` High Exposure quadrant and plotted Risk IDs. |
+| `area_line_combo` | Dual-variable Area (driver/input intensity in subtle Primary tint) + Line (Accent lagged outcome response) to show directional lead-lag relationships. |
+| `combo_bar_line` | Monochromatic Primary tonal-ramp columns paired with an overlaid Accent line series and direct endpoint/point callouts. |
+| `line_target_band` | Single-series executive line chart with horizontal shaded `Target Band` and thin Accent ring circling the focal/latest observation. |
+| `radar_multi_dim` | Multi-dimensional (>3 axes) spider/radar comparison using restrained Primary/Muted baseline polygons and ONE Accent focal polygon. |
+| `bubble_matrix` | Three-variable diagnostic scatter (`X × Y × Bubble Size`) with dashed median/threshold quadrant hairlines and direct interior labels. |
+| `treemap_drivers` | Pure-Python squarified Treemap separating structural `Anchor` drivers (neutral grey) from actionable `Lever` drivers (Accent/Primary). |
+| `donut_small_multiples` | 2–3 thin-ring composition donuts side-by-side with centered period label (`FY 2026`) and direct radial percentage labels (zero boxed legend). |
+
+---
+
+### 2B. Multi-Panel & Layered Architecture Archetypes (`build_academic_deck.py`)
+
+| Archetype ID | Grid Composition & Use Case |
+|---|---|
+| `multi_panel_charts` | Supports `variant: "columns_2"` (side-by-side charts + bottom Beamer takeaways), `"columns_3"` (3 open hairline columns with micro-thesis + concise Beamer bullets + chart), and `"rail_plus_panels"` (Left 4-col Methodology Beamer rail + Right 8-col chart panels). |
+| `kpi_architecture_split` | Left `C1–4` stacks 3–4 monumental KPI numerals + short labels separated by hairlines; Right `C6–12` renders an open horizontal Layered System/Theory Architecture with internal hairline sub-columns (zero shaded cards). |
+| `small_multiples_grid` | 2×2 equal-scale Small Multiples grid (`C1–6 × C7–12`) separated by intersecting `0.5 pt` crosshair hairlines, with optional top synthesis Beamer bullets. |
+
+---
+
+### 3. Strict Numeric & Alignment Guarantees
+- **Leading-Zero Retention**: Every decimal between `-1` and `1` MUST retain its leading zero (`0.04`, `-0.04`, `(0.024)`, `p < 0.01`, `SPI = 0.96`). Enforced by `design_tokens.format_decimal()` and `audit_slide_text.py` (`R06-LEADING-ZERO`).
+- **Beamer Bullet Alignment**: All bullets use native ECMA-376 OOXML `<a:buChar>` + exact `marL = -indent` hanging indentation so Line 1 and every wrapped continuation line lock to the exact same vertical rail.

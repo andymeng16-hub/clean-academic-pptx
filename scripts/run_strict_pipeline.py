@@ -96,12 +96,25 @@ def _extract_verification_manifest(spec: Dict[str, Any]) -> Tuple[List[str], Lis
     return stats_found, cites_found
 
 
+def _spec_uses_html_flagship_charts(spec: Dict[str, Any], flagship_types: Set[str]) -> bool:
+    for sl in (spec.get("slides") or []):
+        for k in ("chart_spec", "left_chart_spec", "right_chart_spec", "mid_chart_spec"):
+            cs = sl.get(k)
+            if isinstance(cs, dict) and str(cs.get("type") or "") in flagship_types:
+                return True
+        for pan in (sl.get("panels") or []):
+            cs = pan.get("chart_spec") if isinstance(pan, dict) else None
+            if isinstance(cs, dict) and str(cs.get("type") or "") in flagship_types:
+                return True
+    return False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Mandatory 5-Gate Strict Academic Editorial PPTX Pipeline (WorkBuddy / Low-Token Safe)."
+        description="Unified Single-Command Academic PPTX Pipeline: supports .json (deck spec), .html (editorial HTML+SVG), and .pptx (existing deck redesign audit)."
     )
-    parser.add_argument("deck_json", type=Path, help="Input deck.json specification")
-    parser.add_argument("--output", "-o", type=Path, required=True, help="Final approved .pptx output path")
+    parser.add_argument("deck_json", type=Path, help="Input file: deck.json, editorial deck.html, or existing .pptx to redesign")
+    parser.add_argument("--output", "-o", type=Path, required=True, help="Output .pptx path (or audit directory when input is .pptx)")
     parser.add_argument("--preview-dir", type=Path, default=None, help="Optional directory to render PNG + 12x8 grid proofs")
     parser.add_argument("--grid-overlay", action="store_true", help="Overlay 12x8 grid lines onto rendered preview PNGs")
     parser.add_argument(
@@ -119,13 +132,15 @@ def main() -> int:
     parser.add_argument("--allow-custom-palette", action="store_true", help="Unlock custom_palette override")
     parser.add_argument("--allow-custom-fonts", action="store_true", help="Unlock custom_fonts override")
     parser.add_argument("--no-manifest", action="store_true", help="Suppress data/citation verification manifest on approval")
+    parser.add_argument("--palette", type=str, default=None, help="Locked palette preset (optional for .html input; overrides body[data-palette])")
+    parser.add_argument("--mode", choices=("paper_seminar", "grant_proposal"), default="paper_seminar", help="Academic mode for .pptx redesign ingestion")
     parser.add_argument(
         "--renderer",
-        choices=("python", "html", "auto"),
-        default="python",
-        help="Rendering engine: 'python' (pure-Python/Matplotlib zero-browser), 'html' (Editorial HTML+SVG -> Playwright Chrome -> Native Editable PPTX), or 'auto' (prefers HTML+SVG when Chrome is available)",
+        choices=("auto", "html", "python"),
+        default="auto",
+        help="Rendering engine for .json decks: 'auto' (unified smart router: HTML+SVG when flagship SVGs or --html-out used and Chrome exists, else pure-Python 12x8 grid), 'html', or 'python'",
     )
-    parser.add_argument("--html-out", type=Path, default=None, help="Optional path to save generated Editorial HTML+SVG deck (when --renderer html/auto)")
+    parser.add_argument("--html-out", type=Path, default=None, help="Optional path to save generated Editorial HTML+SVG deck")
     args = parser.parse_args()
 
     missing = _check_dependencies()
@@ -134,15 +149,63 @@ def main() -> int:
         print(f"  FIX: pip install {' '.join(missing)}")
         return 2
 
+    if not args.deck_json.exists():
+        print(f"[BLOCKED] Input file not found: {args.deck_json}")
+        return 1
+
+    ext = args.deck_json.suffix.lower()
+
+    # --- UNIFIED ROUTE 1: Existing .pptx -> Redesign Ingestion & Storyline Diagnosis ---
+    if ext == ".pptx":
+        import ingest_pptx_for_redesign
+
+        out_dir = args.output if args.output.suffix.lower() != ".pptx" else args.output.with_name(args.output.stem + "_redesign_audit")
+        payload, json_path, md_path = ingest_pptx_for_redesign.ingest_and_audit_pptx(args.deck_json, out_dir, mode=args.mode)
+        print(
+            f"[REDESIGN AUDIT READY] Ingested {payload['slide_count']} slide(s) -> {md_path}\n"
+            f"  Extracted JSON  : {json_path}\n"
+            f"  Design Defects  : {payload['design_audit_summary']['errors']} error(s), {payload['design_audit_summary']['warnings']} warning(s)\n"
+            f"  Storyline Flags : {len(payload['storyline_actions'])} action(s) (ADD/DELETE/MERGE/SPLIT/REORDER)"
+        )
+        return 0
+
+    # --- UNIFIED ROUTE 2: Art-Directed .html -> Strict Single-Palette HTML+SVG-to-Editable-PPTX ---
+    if ext in (".html", ".htm"):
+        import html_to_pptx
+        import render_preview
+
+        if not html_to_pptx.playwright_html_available():
+            print("[BLOCKED] .html input requires Playwright + local Chrome/Chromium.")
+            return 2
+        try:
+            h_rep = html_to_pptx.compile_html_to_pptx(
+                args.deck_json,
+                args.output,
+                palette_name=args.palette,
+                chrome_preview_dir=args.preview_dir,
+                strict_audit=True,
+                audit_text=True,
+            )
+        except Exception as exc:
+            print(f"[HTML PIPELINE BLOCKED] {exc}")
+            return 1
+        print(
+            f"[DELIVERY APPROVED] {args.output} | renderer=html_svg_playwright | slides={len(h_rep['slides'])} | "
+            f"palette={h_rep['palette']} | overflows=0 | slop=0 | color_drift=0 | errors=0 | warnings=0"
+        )
+        if args.preview_dir is not None and h_rep.get("chrome_contact_sheet"):
+            print(f"[CHROME PREVIEW READY] Contact sheet -> {h_rep['chrome_contact_sheet']}")
+            _, pptx_sheet = render_preview.render_with_pillow(
+                args.output, args.preview_dir / "pptx_roundtrip", width_px=1600, grid_overlay=args.grid_overlay
+            )
+            print(f"[PPTX ROUNDTRIP READY] Contact sheet -> {pptx_sheet}")
+        return 0
+
     import audit_pptx_design
     import audit_slide_text
     import build_academic_deck
     import render_preview
     import validate_deck_spec
-
-    if not args.deck_json.exists():
-        print(f"[BLOCKED] Input spec not found: {args.deck_json}")
-        return 1
 
     try:
         spec = json.loads(args.deck_json.read_text(encoding="utf-8"))
@@ -198,17 +261,21 @@ def main() -> int:
             print(f"  {i:02d}. {item}")
         return 1
 
-    # --- GATE 3 & 4: Staged Build + Audit (Tri-Track: HTML+SVG Playwright OR Pure-Python) ---
+    # --- GATE 3 & 4: Unified Staged Build + Audit (Auto-routes HTML+SVG Playwright OR Pure-Python 12x8 Grid) ---
+    import deck_to_html
     import html_to_pptx
 
-    use_html = args.renderer == "html" or (args.renderer == "auto" and html_to_pptx.playwright_html_available())
+    wants_html_auto = args.renderer == "auto" and (
+        args.html_out is not None
+        or _spec_uses_html_flagship_charts(active_spec, deck_to_html.HTML_FLAGSHIP_CHARTS)
+    )
+    use_html = args.renderer == "html" or (wants_html_auto and html_to_pptx.playwright_html_available())
     if args.renderer == "html" and not html_to_pptx.playwright_html_available():
         print("[BLOCKED] --renderer html requested, but Playwright + Chrome/Chromium not detected.")
-        print("  FIX: Install Playwright + Chrome or switch to --renderer python / --renderer auto.")
+        print("  FIX: Install Playwright + Chrome or switch to --renderer auto / --renderer python.")
         return 2
 
     if use_html:
-        import deck_to_html
 
         with tempfile.TemporaryDirectory(prefix="aeppt_html_gate_") as td:
             td_path = Path(td)

@@ -11,7 +11,7 @@ Enforces Rule 04:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, Set, Tuple
+from typing import Any, Dict, Set, Tuple
 
 
 def normalize_hex(color: str) -> str:
@@ -495,6 +495,46 @@ class VisualSystem:
             raise ValueError(
                 f"Rule 04 violation: at most 2 font families permitted, got {self.fonts.allowed_families()}"
             )
+
+
+def spec_has_cjk(obj: Any) -> bool:
+    """Return True if any string inside a deck specification contains CJK characters."""
+    if isinstance(obj, str):
+        return any("\u4e00" <= ch <= "\u9fff" for ch in obj)
+    if isinstance(obj, list):
+        return any(spec_has_cjk(item) for item in obj)
+    if isinstance(obj, dict):
+        return any(spec_has_cjk(val) for k, val in obj.items() if k != "$comment")
+    return False
+
+
+_UNIFIED_CJK_AUTO_MAP: Dict[str, str] = {
+    "editorial_serif_sans": "cjk_editorial",
+    "clean_sans": "cjk_modern_sans",
+    "classic_baskerville": "cjk_crossplatform",
+}
+
+
+def resolve_visual_system_for_spec(
+    deck_spec: Dict[str, Any],
+    default_palette: str = "oxford_editorial",
+    default_font: str = "editorial_serif_sans",
+) -> VisualSystem:
+    """
+    Unified EN/ZH VisualSystem resolver:
+    Automatically resolves bilingual CJK-capable SIL OFL 1.1 fonts whenever a deck
+    contains Chinese characters, so users never need separate EN vs ZH font branches.
+    """
+    palette_name = str(deck_spec.get("palette") or default_palette)
+    font_name = str(deck_spec.get("font_pairing") or default_font)
+    if not deck_spec.get("custom_fonts") and font_name in _UNIFIED_CJK_AUTO_MAP and spec_has_cjk(deck_spec):
+        font_name = _UNIFIED_CJK_AUTO_MAP[font_name]
+    return get_visual_system(
+        palette_name=palette_name,
+        font_pairing_name=font_name,
+        custom_palette=deck_spec.get("custom_palette"),
+        custom_fonts=deck_spec.get("custom_fonts"),
+    )
 
 
 def get_visual_system(

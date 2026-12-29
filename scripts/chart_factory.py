@@ -93,29 +93,21 @@ def _series_tonal_palette(vs: VisualSystem, n: int, focal_idx: int | None = None
 
 
 def _apply_editorial_rc(vs: VisualSystem) -> None:
-    is_cjk_pairing = "cjk" in vs.fonts.name.lower() or "han" in vs.fonts.body.lower()
-    sans_chain = (
-        [
-            vs.fonts.body,
-            "Noto Sans CJK SC",
-            "Source Han Sans SC",
-            "Hiragino Sans GB",
-            "STHeiti",
-            "PT Sans",
-            "DejaVu Sans",
-        ]
-        if is_cjk_pairing
-        else [
-            vs.fonts.body,
-            "Source Sans 3",
-            "Inter",
-            "PT Sans",
-            "Noto Sans CJK SC",
-            "Source Han Sans SC",
-            "DejaVu Sans",
-            "Hiragino Sans GB",
-        ]
-    )
+    # Unified EN + CJK font fallback chain (zero EN/ZH branching; covers both Latin/U+2212 minus and CJK glyphs)
+    sans_chain: List[str] = []
+    for fam in (
+        vs.fonts.body,
+        "Noto Sans CJK SC",
+        "Source Han Sans SC",
+        "Source Sans 3",
+        "Inter",
+        "PT Sans",
+        "DejaVu Sans",
+        "Hiragino Sans GB",
+        "STHeiti",
+    ):
+        if fam and fam not in sans_chain:
+            sans_chain.append(fam)
     plt.rcParams.update(
         {
             "font.family": "sans-serif",

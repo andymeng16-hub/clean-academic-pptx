@@ -977,7 +977,7 @@ def audit_deck_spec(deck: Dict[str, Any], mode_override: str | None = None) -> T
                         severity="ERROR",
                         code="R06-ECHO-CHAMBER",
                         location=f"{sloc}.bottom_takeaway",
-                        message="Bottom takeaway merely echoes the slide title instead of advancing the argument ('So what?' / next-slide transition). See references/narrative_logic_and_visual_thinking.md.",
+                        message="Bottom takeaway merely echoes the slide title instead of advancing the argument ('So what?' / next-slide transition). See references/narrative_and_redesign_guide.md.",
                         excerpt=bt[:120],
                     )
                 )
@@ -1206,7 +1206,7 @@ def audit_deck_spec(deck: Dict[str, Any], mode_override: str | None = None) -> T
                             severity="ERROR",
                             code="R06-GENERIC-NODE",
                             location=f"{sloc}.chart_spec.{n_sub}",
-                            message=f"Flowchart node '{n_lbl}' is an empty generic placeholder; name a concrete domain variable, algorithm mechanism, physical process, or benchmark metric (see references/narrative_logic_and_visual_thinking.md).",
+                            message=f"Flowchart node '{n_lbl}' is an empty generic placeholder; name a concrete domain variable, algorithm mechanism, physical process, or benchmark metric (see references/narrative_and_redesign_guide.md).",
                             excerpt=n_lbl,
                         )
                     )

@@ -33,7 +33,7 @@ from pptx.util import Inches, Pt
 
 from backdrop_factory import generate_archival_paper_backdrop, prepare_asymmetric_photo_panel
 from chart_factory import render_chart_from_spec, render_equation_png
-from design_tokens import TYPE_SCALE, VisualSystem, get_visual_system, hex_to_rgb
+from design_tokens import TYPE_SCALE, VisualSystem, get_visual_system, hex_to_rgb, resolve_visual_system_for_spec
 from grid_engine import EditorialGrid, Rect, inches_to_emu
 from redraw_illustration_lineart import redraw_illustration_as_lineart
 
@@ -223,11 +223,10 @@ class EditorialDeckBuilder:
         self.base_dir = base_dir
         self.debug_grid = debug_grid
         self.grid = EditorialGrid()
-        self.vs: VisualSystem = get_visual_system(
-            palette_name=deck_spec.get("palette", "oxford_editorial"),
-            font_pairing_name=deck_spec.get("font_pairing", "editorial_serif_sans"),
-            custom_palette=deck_spec.get("custom_palette"),
-            custom_fonts=deck_spec.get("custom_fonts"),
+        self.vs: VisualSystem = resolve_visual_system_for_spec(
+            deck_spec,
+            default_palette="oxford_editorial",
+            default_font="editorial_serif_sans",
         )
         self.prs = Presentation()
         self.prs.slide_width = Inches(self.grid.spec.slide_width)

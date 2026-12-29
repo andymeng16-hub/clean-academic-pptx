@@ -80,7 +80,7 @@ class TestEditorialGrid(unittest.TestCase):
 
     def test_grid_blueprint_registry_covers_all_23_layouts_and_23_charts(self) -> None:
         reg_path = SKILL_ROOT / "templates/grid_blueprint_registry.json"
-        md_path = SKILL_ROOT / "references/grid_layout_and_chart_blueprints.md"
+        md_path = SKILL_ROOT / "references/layout_and_chart_guide.md"
         self.assertTrue(reg_path.exists())
         self.assertTrue(md_path.exists())
         reg = json.loads(reg_path.read_text(encoding="utf-8"))
@@ -2015,6 +2015,89 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                     html_to_pptx.compile_html_to_pptx(bad_slop_html, td_path / "no2.pptx", palette_name="editorial_monograph", strict_audit=True)
                 self.assertIn("R01-CSS-SHADOW", str(cm_slop.exception))
                 self.assertIn("R02-CSS-GRADIENT", str(cm_slop.exception))
+
+    def test_v51_unified_bilingual_auto_cjk_and_single_command_router(self) -> None:
+        import subprocess
+        import html_to_pptx
+
+        # 1. Unified EN/ZH Auto-CJK Font Resolution:
+        #    Chinese / bilingual deck using plain 'editorial_serif_sans' or 'clean_sans' (NO cjk_* branch!)
+        #    automatically resolves to bilingual SIL OFL 1.1 CJK fonts and passes full 5-gate pipeline!
+        zh_auto_spec = {
+            "mode": "paper_seminar",
+            "palette": "editorial_monograph",
+            "font_pairing": "clean_sans",
+            "slides": [
+                {
+                    "layout": "cover_editorial",
+                    "kicker": "BILINGUAL AUTO CJK TEST",
+                    "title": "碳定价与企业创新：中英统一自动字体校验",
+                    "subtitle": "基于 142 座试点城市面板数据的实证检验",
+                    "meta_phrases": ["示例研究团队", "2026 年 12 月"],
+                },
+                {
+                    "layout": "two_column_contrast",
+                    "title": "方法对照：英文术语与中文叙述同页混排测试",
+                    "left_title": "Baseline Identification",
+                    "left_bullets": [
+                        {"lead_in": "识别假设", "text": "政策实施前处理组与对照组绿色专利增速无统计差异（p = 0.72）。"},
+                    ],
+                    "right_title": "Robustness Verification",
+                    "right_bullets": [
+                        {"lead_in": "异质稳健", "text": "采用 Callaway 与 Sant'Anna 估计量后净专利增幅维持在 +0.146。"},
+                    ],
+                },
+            ],
+        }
+        vs_zh = design_tokens.resolve_visual_system_for_spec(zh_auto_spec)
+        self.assertEqual(vs_zh.fonts.display, "Noto Sans CJK SC")
+        self.assertEqual(vs_zh.fonts.body, "Noto Sans CJK SC")
+
+        en_only_spec = {"palette": "editorial_monograph", "font_pairing": "clean_sans", "slides": [{"title": "Pure English Title"}]}
+        vs_en = design_tokens.resolve_visual_system_for_spec(en_only_spec)
+        self.assertEqual(vs_en.fonts.display, "Inter")
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            sp = td_path / "bilingual_auto.json"
+            sp.write_text(json.dumps(zh_auto_spec, ensure_ascii=False), encoding="utf-8")
+            out_pptx = td_path / "bilingual_auto.pptx"
+            # Unified command (NO --renderer needed!) builds .json cleanly
+            res_json = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_pptx), "--auto-fix"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res_json.returncode, 0, res_json.stdout + res_json.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res_json.stdout)
+
+            # Same unified command routes existing .pptx directly to redesign audit!
+            audit_dir = td_path / "redesign_out"
+            res_pptx = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(out_pptx), "-o", str(audit_dir)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res_pptx.returncode, 0, res_pptx.stdout + res_pptx.stderr)
+            self.assertIn("[REDESIGN AUDIT READY]", res_pptx.stdout)
+            self.assertTrue((audit_dir / "storyline_and_alignment_report.md").exists())
+
+            # Same unified command routes custom .html directly to strict HTML+SVG-to-PPTX compiler!
+            if html_to_pptx.playwright_html_available():
+                clean_html = td_path / "direct_art.html"
+                clean_html.write_text(
+                    '<!DOCTYPE html><html lang="zh-CN"><body data-palette="editorial_monograph">'
+                    '<section class="slide" style="position:relative;width:1280px;height:720px;background:#FFFFFF;">'
+                    '<h1 style="position:absolute;left:64px;top:40px;font-size:34px;color:#22252A;margin:0;">Direct Unified Route</h1>'
+                    '</section></body></html>',
+                    encoding="utf-8",
+                )
+                out_html_pptx = td_path / "direct_art.pptx"
+                res_html = subprocess.run(
+                    [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(clean_html), "-o", str(out_html_pptx)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(res_html.returncode, 0, res_html.stdout + res_html.stderr)
+                self.assertIn("[DELIVERY APPROVED]", res_html.stdout)
+                self.assertTrue(out_html_pptx.exists())
 
     @staticmethod
     def grid_ref_r1() -> float:

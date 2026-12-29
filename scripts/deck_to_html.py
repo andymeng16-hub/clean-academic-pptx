@@ -26,8 +26,15 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from design_tokens import VisualSystem, get_visual_system  # noqa: E402
+from design_tokens import VisualSystem, resolve_visual_system_for_spec, spec_has_cjk  # noqa: E402
 from svg_factory import _blend, render_chart_html_snippet  # noqa: E402
+
+HTML_FLAGSHIP_CHARTS = {
+    "editorial_cover_plate",
+    "sankey_flow",
+    "thin_ring_donut",
+    "regional_corridor_map",
+}
 
 
 def _esc(s: Any) -> str:
@@ -378,10 +385,13 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
         m_left_s = _esc(metas[1]) if len(metas) > 1 else ""
         m_right_v = _esc(sdata.get("meta_phrase", ""))
         m_right_s = _esc(metas[2]) if len(metas) > 2 else ""
+        is_zh_cov = spec_has_cjk(sdata)
+        k_left = "研究团队" if is_zh_cov else "RESEARCH TEAM"
+        k_right = "汇报场次" if is_zh_cov else "SEMINAR EDITION"
         meta_html = (
             '<div class="cov-meta">'
-            f'<div class="cov-meta-col"><div class="cov-meta-k">RESEARCH TEAM</div><div class="cov-meta-v">{m_left_v}</div><div class="cov-meta-s">{m_left_s}</div></div>'
-            f'<div class="cov-meta-col" style="text-align:right;"><div class="cov-meta-k">SEMINAR EDITION</div><div class="cov-meta-v">{m_right_v}</div><div class="cov-meta-s">{m_right_s}</div></div>'
+            f'<div class="cov-meta-col"><div class="cov-meta-k">{k_left}</div><div class="cov-meta-v">{m_left_v}</div><div class="cov-meta-s">{m_left_s}</div></div>'
+            f'<div class="cov-meta-col" style="text-align:right;"><div class="cov-meta-k">{k_right}</div><div class="cov-meta-v">{m_right_v}</div><div class="cov-meta-s">{m_right_s}</div></div>'
             "</div>"
         )
         body_parts.append(f'<div class="{left_cls}">{kicker_html}<h1 class="cov-h1">{title_html}</h1><div class="cov-rule"></div>{sub_html}{meta_html}</div>')
@@ -554,7 +564,8 @@ def _render_slide_html(sdata: Dict[str, Any], idx: int, vs: VisualSystem, base_d
 
 
 def build_html_from_deck_spec(spec: Dict[str, Any], out_html: Path, base_dir: Optional[Path] = None) -> Path:
-    vs = get_visual_system(spec.get("palette", "editorial_monograph"), spec.get("font_pairing", "cjk_modern_sans"))
+    vs = resolve_visual_system_for_spec(spec, default_palette="editorial_monograph", default_font="clean_sans")
+    html_lang = "zh-CN" if spec_has_cjk(spec) else "en"
     bdir = base_dir or out_html.parent
     deck_frame_style = str(spec.get("frame_style") or "open")
     slides_html = [
@@ -562,7 +573,7 @@ def build_html_from_deck_spec(spec: Dict[str, Any], out_html: Path, base_dir: Op
         for idx, sl in enumerate(spec.get("slides") or [], start=1)
     ]
     doc = f"""<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="{html_lang}">
 <head>
 <meta charset="UTF-8" />
 <title>{_esc(spec.get("short_title") or "Clean Academic PPTX")}</title>
