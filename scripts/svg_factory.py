@@ -557,16 +557,20 @@ def svg_area_line_combo(spec: Dict[str, Any], vs: VisualSystem, w: int = 696, h:
     grid_c = _blend(p.hairline, p.paper, 0.65)
     parts = [f'<svg viewBox="0 0 {int(vb_w)} {int(vb_h)}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>']
 
-    # Title + Inline Legend
+    # Title + Inline Legend with distinct stroke-style swatches (100% readable in strict 1-Primary + 1-Accent!)
+    dash_styles = ("", "6 3", "", "2 3")
+    stroke_ws = (2.2, 2.0, 2.7, 1.8)
     if spec.get("title"):
         parts.append(f'<text x="0" y="18" font-family="{sans}" font-size="14" font-weight="700" fill="{p.primary}">{_esc(spec["title"])}</text>')
-    lx = vb_w - max(180.0, len(entities) * 58.0)
+    lx = vb_w - max(210.0, len(entities) * 62.0)
     for idx, ent in enumerate(entities):
         ei = int(ent.get("entity", idx)) % len(e_cols)
         col = e_cols[ei]
-        parts.append(f'<circle cx="{lx:.1f}" cy="13" r="4.5" fill="{col}"/>')
-        parts.append(f'<text x="{lx + 9:.1f}" y="17.5" font-family="{sans}" font-size="12" font-weight="700" fill="{col}">{_esc(ent.get("label", f"E{idx+1}"))}</text>')
-        lx += 56.0
+        ds = dash_styles[ei % len(dash_styles)]
+        da = f' stroke-dasharray="{ds}"' if ds else ""
+        parts.append(f'<line x1="{lx:.1f}" y1="13" x2="{lx + 18:.1f}" y2="13" stroke="{col}" stroke-width="{stroke_ws[ei % 4]}"{da}/>')
+        parts.append(f'<text x="{lx + 23:.1f}" y="17.5" font-family="{sans}" font-size="12" font-weight="700" fill="{col}">{_esc(ent.get("label", f"E{idx+1}"))}</text>')
+        lx += 58.0
 
     # Whisper horizontal grid + clean L-axes
     for k in range(1, 5):
@@ -582,28 +586,33 @@ def svg_area_line_combo(spec: Dict[str, Any], vs: VisualSystem, w: int = 696, h:
     for i in range(0, n_x, step_t):
         parts.append(f'<text x="{xs[i]:.1f}" y="{pb + 21:.1f}" text-anchor="middle" font-family="{sans}" font-size="11" fill="{p.muted}">{_esc(x_labels[i])}</text>')
 
-    # Area waves
+    # Area waves (focal Accent entity highlighted slightly stronger; neutral peers calm translucent mist)
     for idx, ent in enumerate(entities):
         ei = int(ent.get("entity", idx)) % len(e_cols)
         col = e_cols[ei]
+        is_acc = (col.upper() == p.accent.upper())
         av = [float(v) for v in (ent.get("area_values") or [])]
         pts = [(xs[i], map_ya(av[i])) for i in range(min(len(xs), len(av)))]
         if len(pts) >= 2:
             line_d = _catmull_rom_svg_path(pts)
             area_d = f"{line_d} L {pts[-1][0]:.1f} {pb:.1f} L {pts[0][0]:.1f} {pb:.1f} Z"
-            parts.append(f'<path d="{area_d}" fill="{col}" fill-opacity="0.16" stroke="{col}" stroke-width="0.9" stroke-opacity="0.50"/>')
+            op = "0.18" if is_acc else ("0.11" if ei == 0 else "0.08")
+            parts.append(f'<path d="{area_d}" fill="{col}" fill-opacity="{op}" stroke="{col}" stroke-width="0.9" stroke-opacity="0.42"/>')
 
-    # Overlaid conversion curves + peak white-ringed dots
+    # Overlaid conversion curves with distinct stroke styles (solid / dashed / bold focal Accent / dotted)
     for idx, ent in enumerate(entities):
         ei = int(ent.get("entity", idx)) % len(e_cols)
         col = e_cols[ei]
+        ds = dash_styles[ei % len(dash_styles)]
+        da = f' stroke-dasharray="{ds}"' if ds else ""
+        sw = stroke_ws[ei % len(stroke_ws)]
         lv = [float(v) for v in (ent.get("line_values") or [])]
         pts = [(xs[i], map_yl(lv[i])) for i in range(min(len(xs), len(lv)))]
         if len(pts) >= 2:
-            parts.append(f'<path d="{_catmull_rom_svg_path(pts)}" fill="none" stroke="{col}" stroke-width="2.3"/>')
+            parts.append(f'<path d="{_catmull_rom_svg_path(pts)}" fill="none" stroke="{col}" stroke-width="{sw}"{da}/>')
             pk_i = max(range(len(lv)), key=lambda j: lv[j])
             if pk_i < len(pts):
-                parts.append(f'<circle cx="{pts[pk_i][0]:.1f}" cy="{pts[pk_i][1]:.1f}" r="4.5" fill="{col}" stroke="{p.paper}" stroke-width="1.5"/>')
+                parts.append(f'<circle cx="{pts[pk_i][0]:.1f}" cy="{pts[pk_i][1]:.1f}" r="{5.0 if col.upper() == p.accent.upper() else 4.2}" fill="{col}" stroke="{p.paper}" stroke-width="1.5"/>')
 
     # Curved-arrow callout annotations
     for ann in (spec.get("annotations") or []):
@@ -784,8 +793,8 @@ def svg_treemap_drivers(spec: Dict[str, Any], vs: VisualSystem, w: int = 742, h:
         if role == "lever":
             if ent is not None:
                 ei = int(ent) % len(e_cols)
-                fill = _blend(e_cols[ei], p.paper, 0.80)
-                tcol = p.paper if ei in (1, 2, 3) else p.ink
+                fill = e_cols[ei]
+                tcol = p.paper
             else:
                 fill, tcol = p.accent, p.paper
             vcol = tcol
@@ -876,14 +885,19 @@ def svg_line_series(spec: Dict[str, Any], vs: VisualSystem, w: int = 560, h: int
     for i, xl in enumerate(x_labels):
         parts.append(f'<text x="{xs[i]:.1f}" y="{pb + 20:.1f}" text-anchor="middle" font-family="{sans}" font-size="11.5" fill="{p.muted}">{_esc(xl)}</text>')
 
+    dash_styles = ("", "6 3", "", "2 3")
+    stroke_ws = (2.3, 2.0, 2.7, 1.8)
     for idx, s in enumerate(series):
         ent = s.get("entity")
-        col = e_cols[int(ent) % len(e_cols)] if ent is not None else (p.accent if s.get("focal") else p.primary)
+        ei = int(ent) % len(e_cols) if ent is not None else (2 if s.get("focal") else 0)
+        col = e_cols[ei] if ent is not None else (p.accent if s.get("focal") else p.primary)
+        ds = dash_styles[ei % 4]
+        da = f' stroke-dasharray="{ds}"' if ds else ""
         ys = [float(v) for v in (s.get("y") or [])]
         pts = [(xs[i], map_y(ys[i])) for i in range(min(len(xs), len(ys)))]
         if len(pts) >= 2:
             d_pts = " ".join(f"{'M' if i == 0 else 'L'} {pt_i[0]:.1f} {pt_i[1]:.1f}" for i, pt_i in enumerate(pts))
-            parts.append(f'<path d="{d_pts}" fill="none" stroke="{col}" stroke-width="2.4"/>')
+            parts.append(f'<path d="{d_pts}" fill="none" stroke="{col}" stroke-width="{stroke_ws[ei % 4]}"{da}/>')
             for px_i, py_i in pts:
                 parts.append(f'<circle cx="{px_i:.1f}" cy="{py_i:.1f}" r="3.4" fill="{col}" stroke="{p.paper}" stroke-width="1.1"/>')
 

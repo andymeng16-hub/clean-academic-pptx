@@ -1394,7 +1394,8 @@ class EditorialDeckBuilder:
                 elif c_idx == 0 and row_ent is not None:
                     r.font.color.rgb = _rgb(e_cols[int(row_ent) % len(e_cols)])
                 elif win_ent is not None:
-                    r.font.color.rgb = _rgb(self.vs.palette.ink)
+                    wc_col = e_cols[win_ent % len(e_cols)]
+                    r.font.color.rgb = _rgb(self.vs.palette.accent if wc_col.upper() == self.vs.palette.accent.upper() else self.vs.palette.primary)
                 elif is_hi and c_idx > 0:
                     r.font.color.rgb = _rgb(self.vs.palette.accent)
                 else:

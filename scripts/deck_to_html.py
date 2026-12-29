@@ -112,7 +112,9 @@ def _render_booktabs_table_html(table_spec: Dict[str, Any], vs: VisualSystem, co
             win_ent = winner_map.get((ri, ci))
             styles = [f"text-align:{col_aligns[ci]};"]
             if win_ent is not None:
-                styles.append(f"background:{e_tints[win_ent % len(e_tints)]};font-weight:700;")
+                wc_col = e_cols[win_ent % len(e_cols)]
+                txt_col = vs.palette.accent if wc_col.upper() == vs.palette.accent.upper() else vs.palette.primary
+                styles.append(f"background:{e_tints[win_ent % len(e_tints)]};color:{txt_col};font-weight:700;")
             elif ci == 0 and row_ent is not None:
                 styles.append(f"background:{e_tints[int(row_ent) % len(e_tints)]};color:{e_cols[int(row_ent) % len(e_cols)]};font-weight:700;")
             elif is_hi:

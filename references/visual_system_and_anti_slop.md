@@ -18,9 +18,14 @@ Every deck selects **one** palette preset from [scripts/design_tokens.py](../scr
 | `editorial_monograph` *(Modern Data-Viz)* | Business Analytics, Marketing, Empirical Strategy, Magazine Spreads | `#22252A` Graphite Charcoal | `#C43A32` Coral-Vermilion | `#FFFFFF` Gallery White | `#1E2126` Architectural Ink | `#6A707B` Slate Grey | `#DCE0E6` Crisp Hairline | `#F2F4F7` Architectural Mist |
 | `grant_cobalt_crimson` | Grant Defenses, Research Reports, STEM Engineering | `#163A70` Scientific Cobalt | `#C23B2B` Scholarly Crimson | `#FFFFFF` Pure White | `#1C222B` Slate Ink | `#576375` Cool Slate | `#D5DFEC` Ice Rule | `#EEF3F9` Soft Cobalt Tint |
 
-### Entity-Locked Semantic Color Discipline (`v4.0.0`, Multi-View Data Storytelling)
-- When a deck tracks **3–4 named experimental groups, cohorts, or products** across multiple linked views (e.g., `V1`–`V4` across a Winner-Cell table, bubble diagnostic matrix, area-line dual-coding wave chart, retention curves, stacked winner mini-bars, and diagnosis micro-tiles), lock each entity permanently to its curated muted palette token (`palette.get_entity_colors()` & pastel `palette.get_entity_tints()` — e.g. muted ochre `#C98A1C`, dusty rose `#C84B73`, editorial teal `#2A8F85`, steel blue `#3576B8`).
-- **Strictly semantic, never decorative**: Non-winning peer bars recede to calm neutral `#DCDFE5` gray, structural baseline anchors stay graduated cold gray (`#F3F4F6`–`#E1E4E8`), and entity colors ONLY illuminate winning cells, actionable levers, and matched cohort curves across slides.
+### Entity-Locked Strict Rule 04 Tonal Ladder (`v5.0.1`, Multi-View Data Storytelling — ZERO Rainbow Hues)
+- When a deck tracks **3–4 named experimental groups, cohorts, or products** across multiple linked views (e.g., `V1`–`V4` across a Winner-Cell table, bubble diagnostic matrix, area-line dual-coding wave chart, retention curves, stacked winner mini-bars, and sharp 90° diagnosis tiles), **NEVER introduce extra rainbow hues** (such as ochre yellow, hot pink, teal, or blue).
+- Instead, `palette.get_entity_colors()` & `palette.get_entity_tints()` derive **strictly from the locked 1-Primary + 1-Accent palette**:
+  - `Slot 0`: Primary (`100%`, solid line `—`)
+  - `Slot 1`: Deep Graphite (`78%` primary blended onto paper, dashed line `--`)
+  - `Slot 2`: Focal Accent (`100%` — the **ONE** chromatic highlight across the entire deck, bold solid line `━`)
+  - `Slot 3`: Cool Slate (`63%` primary blended onto paper, WCAG AA `>= 4.5:1` white-text contrast, dotted line `····`)
+- **Strictly semantic, never decorative**: Non-winning peer bars recede to calm neutral mist gray, structural baseline anchors stay graduated cold gray, and the single Focal Accent ONLY illuminates the primary focal cohort, winning cells, or core policy signal — remaining 100% legible even in grayscale or colorblind projection.
 
 ### Color Functional Discipline
 - **Primary (`>= 80%` of chromatic ink)**: Slide titles, section numbers, booktabs table rules, equation brackets, bold Beamer lead-ins, baseline data series.

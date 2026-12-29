@@ -36,7 +36,7 @@
 ## 3. Mandatory Art-Director Critique & Polish Loop (Track A)
 
 Before delivering any Track A HTML+SVG deck, inspect BOTH `chrome_contact_sheet.png` (3× Chromium master) AND `pptx_roundtrip/contact_sheet.png` (compiled native `.pptx`):
-- **Palette Cohesion**: Confirm all slides share ONE paper ground, ONE primary ink, ONE focal accent, and (if tracking 3–4 cohorts) ONE locked set of muted semantic entity colors.
+- **Palette Cohesion (Strict Rule 04)**: Confirm all slides share ONE paper ground, ONE primary ink (plus its neutral tonal ladder), and ONE focal accent — **ZERO rainbow multi-hue palettes** (yellow/pink/teal/blue are strictly forbidden even in 4-cohort comparison views; differentiate peer series via Primary tonal steps + `solid / dashed / bold focal Accent / dotted` line styles).
 - **Zero Collisions Inside SVGs**: Verify inline legends, curved callout arrows, pin labels, and axis ticks never overlap headers or data peaks.
 - **Typographic Tension & Zero Widows**: Check `title / body >= 1.8×`, `font-variant-numeric: tabular-nums`, and trim 1–2 characters whenever a tile or KPI note strands a 1-character widow on its final line.
 - **Round-Trip Editability**: Verify flex-centered banners with `<strong>` lead-ins, tables, and bullets all appear cleanly in the `.pptx` proof without clipped or missing runs.

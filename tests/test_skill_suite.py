@@ -1984,10 +1984,21 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                 self.assertTrue(any(sh.has_table for sh in prs.slides[2].shapes), "Expected native editable table on Slide 3")
                 self.assertGreaterEqual(sum(1 for sh in prs.slides[0].shapes if sh.has_text_frame), 6)
 
-                # Adversarial 1: Rogue foreign color inside CSS/SVG MUST trigger R04-HTML-COLOR-DRIFT quarantine!
+                # Strict Rule 04 Entity Tonal Ladder Check (v5.0.1 — ZERO rainbow hues, ALL slots WCAG AA >= 4.5:1!)
+                em_pal = design_tokens.PALETTES["editorial_monograph"]
+                em_entities = em_pal.get_entity_colors()
+                for forbidden_rainbow in ("#C98A1C", "#C84B73", "#2A8F85", "#3576B8"):
+                    self.assertNotIn(forbidden_rainbow, em_entities)
+                    self.assertNotIn(forbidden_rainbow.lstrip("#"), em_pal.allowed_hex_codes())
+                self.assertIn("#22252A", em_entities)
+                self.assertIn("#C43A32", em_entities)
+                for ec in em_entities:
+                    self.assertGreaterEqual(design_tokens.contrast_ratio("#FFFFFF", ec), 4.5, f"Entity slot {ec} below WCAG AA")
+
+                # Adversarial 1: Rogue foreign color OR purged rainbow hue (#C98A1C / #2A8F85) inside CSS/SVG MUST trigger R04-HTML-COLOR-DRIFT quarantine!
                 bad_col_html = td_path / "bad_color.html"
                 bad_col_html.write_text(
-                    '<!DOCTYPE html><html><body data-palette="editorial_monograph"><section class="slide" style="width:1280px;height:720px;background:#FFFFFF;"><div style="color:#00FF00;font-size:28px;">Neon Drift</div></section></body></html>',
+                    '<!DOCTYPE html><html><body data-palette="editorial_monograph"><section class="slide" style="width:1280px;height:720px;background:#FFFFFF;"><div style="color:#C98A1C;font-size:28px;">Ochre Rainbow Leak</div><svg width="80" height="40"><rect width="80" height="40" fill="#2A8F85"/></svg></section></body></html>',
                     encoding="utf-8",
                 )
                 with self.assertRaises(RuntimeError) as cm_col:

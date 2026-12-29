@@ -440,9 +440,12 @@ def render_line_series(
             ls = "-"
             ms = 0.0
         elif ent is not None:
-            color = e_cols[int(ent) % len(e_cols)]
-            lw = 2.1
-            ls = "-"
+            ei = int(ent) % len(e_cols)
+            color = e_cols[ei]
+            _lws = (2.2, 1.9, 2.5, 1.7)
+            _lss = ("-", "--", "-", ":")
+            lw = _lws[ei % 4]
+            ls = _lss[ei % 4]
             ms = 3.8 if len(x) <= 12 else 0.0
         else:
             color = vs.palette.accent if is_focal else (vs.palette.primary if idx == 1 else vs.palette.muted)
@@ -1085,18 +1088,24 @@ def render_area_line_combo(
 
         max_a, max_l = 1.0, 1.0
         legend_items = []
+        _lws = (2.1, 1.9, 2.5, 1.7)
+        _lss = ("-", "--", "-", ":")
         for idx, ent in enumerate(entities):
             ec_idx = int(ent.get("entity", idx)) % len(e_cols)
             col = e_cols[ec_idx]
+            is_acc = col.upper() == vs.palette.accent.upper()
             a_vals = np.asarray(ent["area_values"], dtype=float)
             l_vals = np.asarray(ent["line_values"], dtype=float)
             if len(a_vals):
                 max_a = max(max_a, float(np.max(a_vals)))
             if len(l_vals):
                 max_l = max(max_l, float(np.max(l_vals)))
-            ax1.fill_between(xs, 0.0, a_vals, color=col, alpha=0.22, zorder=1)
-            ax1.plot(xs, a_vals, color=col, linewidth=0.95, alpha=0.55, zorder=2)
-            ax2.plot(xs, l_vals, color=col, linewidth=2.1, marker="o", markersize=3.8 if len(xs) <= 16 else 0.0, zorder=4)
+            ax1.fill_between(xs, 0.0, a_vals, color=col, alpha=0.18 if is_acc else 0.10, zorder=1)
+            ax1.plot(xs, a_vals, color=col, linewidth=0.90, alpha=0.45, zorder=2)
+            ax2.plot(
+                xs, l_vals, color=col, linewidth=_lws[ec_idx % 4], linestyle=_lss[ec_idx % 4],
+                marker="o", markersize=3.8 if len(xs) <= 16 else 0.0, zorder=4,
+            )
             legend_items.append((ent.get("label", f"S{idx+1}"), col))
 
         ax1.set_ylabel(spec.get("area_label", "Driver Intensity"), color=vs.palette.muted, labelpad=6)
@@ -1544,9 +1553,8 @@ def render_treemap_drivers(
         ent = r.get("entity")
         if role == "lever":
             if ent is not None:
-                base_e = e_cols[int(ent) % len(e_cols)]
-                fill = _blend_hex(base_e, vs.palette.paper, 0.78)
-                tcol = vs.palette.paper if int(ent) % len(e_cols) in (1, 2, 3) else vs.palette.ink
+                fill = e_cols[int(ent) % len(e_cols)]
+                tcol = vs.palette.paper
                 vcol = tcol
             else:
                 fill = vs.palette.accent

@@ -21,6 +21,14 @@ def normalize_hex(color: str) -> str:
     return f"#{c}"
 
 
+def blend_hex(fg_hex: str, bg_hex: str, alpha: float) -> str:
+    """Blend `fg_hex` onto `bg_hex` at opacity `alpha` in [0.0, 1.0]."""
+    fr, fg, fb = hex_to_rgb(fg_hex)
+    br, bg, bb = hex_to_rgb(bg_hex)
+    a = max(0.0, min(1.0, float(alpha)))
+    return f"#{int(round(fr * a + br * (1.0 - a))):02X}{int(round(fg * a + bg * (1.0 - a))):02X}{int(round(fb * a + bb * (1.0 - a))):02X}"
+
+
 def hex_to_rgb(color: str) -> Tuple[int, int, int]:
     c = normalize_hex(color)[1:]
     return int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16)
@@ -72,16 +80,32 @@ class Palette:
     entity_tints: Tuple[str, ...] = ()   # Optional matched soft pastel tints for winner-cell table highlights & micro-diagnosis tiles
 
     def get_entity_colors(self) -> Tuple[str, ...]:
-        """Return 4 curated semantic entity colors locked to this palette (never neon rainbow)."""
+        """
+        Strict Rule 04 Entity Tonal Ladder (1 Primary + 1 Accent + Neutrals ONLY — ZERO rainbow hues!):
+        - Slot 0: Primary (benchmark / baseline leader, AAA contrast)
+        - Slot 1: Deep Graphite (~78% primary blended onto paper, AAA white-text contrast)
+        - Slot 2: Focal Accent (the ONE chromatic highlight in the entire deck!)
+        - Slot 3: Cool Neutral Slate (~63% primary blended onto paper, WCAG AA >= 4.5:1 white-text contrast)
+        """
         if self.entity_colors:
             return self.entity_colors
-        return ("#C98A1C", "#C84B73", "#2A8F85", "#3576B8")
+        return (
+            self.primary,
+            blend_hex(self.primary, self.paper, 0.78),
+            self.accent,
+            blend_hex(self.primary, self.paper, 0.63),
+        )
 
     def get_entity_tints(self) -> Tuple[str, ...]:
-        """Return 4 soft pastel tints matched 1-to-1 to get_entity_colors()."""
+        """Return 4 subtle architectural tints strictly derived from the locked 1-Primary + 1-Accent system."""
         if self.entity_tints:
             return self.entity_tints
-        return ("#FBF1D4", "#FBE3EC", "#DCF2EF", "#E0EEFB")
+        return (
+            blend_hex(self.primary, self.paper, 0.08),
+            blend_hex(self.primary, self.paper, 0.05),
+            blend_hex(self.accent, self.paper, 0.11),
+            blend_hex(self.primary, self.paper, 0.025),
+        )
 
     def allowed_hex_codes(self) -> Set[str]:
         """Canonical uppercase hex codes (without '#') permitted in OOXML."""
@@ -212,7 +236,7 @@ PALETTES: Dict[str, Palette] = {
         dark_accent="#F28A7E",   # Soft Coral Accent on dark canvas
         chart_ramp=("#163A70", "#2B5B9E", "#5A83BD", "#8FAFD8", "#C5D7EC", "#EEF3F9"),
     ),
-    # --- Modern Architectural Monochrome + Coral-Vermilion Signal & Editorial Entity System (v4.0) ---
+    # --- Modern Architectural Monochrome + Coral-Vermilion Signal (Strict Rule 04: 1 Primary + 1 Accent + Neutrals) ---
     "editorial_monograph": Palette(
         name="editorial_monograph",
         primary="#22252A",       # Architectural Graphite Charcoal (15.2:1 AAA on white)
@@ -226,8 +250,6 @@ PALETTES: Dict[str, Palette] = {
         dark_ink="#F7F8FA",      # Crisp Off-White on Dark
         dark_accent="#E66A63",   # Soft Coral on Dark
         chart_ramp=("#22252A", "#4A525D", "#78808C", "#A8B0BA", "#D3D8DF", "#F2F4F7"),
-        entity_colors=("#C98A1C", "#C84B73", "#2A8F85", "#3576B8"),
-        entity_tints=("#FBF1D4", "#FBE3EC", "#DCF2EF", "#E0EEFB"),
     ),
     # --- Curated Nature & Architectural Color Cards (Require Matched Paper / Dark Cover Backdrops) ---
     "orchard_spring": Palette(
