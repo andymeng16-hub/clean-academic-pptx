@@ -41,7 +41,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from design_tokens import PALETTES, Palette, hex_to_rgb  # noqa: E402
+from design_tokens import PALETTES, Palette, hex_to_rgb, is_valid_palette_or_family, resolve_palette_name  # noqa: E402
 
 SLIDE_W_PX = 1280.0
 SLIDE_H_PX = 720.0
@@ -771,7 +771,11 @@ def compile_html_to_pptx(
                 raise ValueError(f"No `<section class='slide'>` elements found in {html_path}")
 
             chrome_pngs: List[Path] = []
-            resolved_pal: Optional[Palette] = PALETTES.get(palette_name) if palette_name else None
+            resolved_pal: Optional[Palette] = (
+                PALETTES[resolve_palette_name(palette_name)]
+                if (palette_name and is_valid_palette_or_family(palette_name))
+                else None
+            )
             seen_drift: Set[str] = set()
             slide_bgs: Set[Tuple[int, int, int]] = set()
 
@@ -784,8 +788,8 @@ def compile_html_to_pptx(
                     chrome_pngs.append(c_png)
 
                 dom = page.evaluate(DOM_EXTRACT_JS, s_idx)
-                if resolved_pal is None and dom.get("bodyPalette") in PALETTES:
-                    resolved_pal = PALETTES[dom["bodyPalette"]]
+                if resolved_pal is None and is_valid_palette_or_family(str(dom.get("bodyPalette") or "")):
+                    resolved_pal = PALETTES[resolve_palette_name(str(dom["bodyPalette"]))]
 
                 slide = prs.slides.add_slide(blank_layout)
                 bg_rgba = _parse_rgba(dom["bg"])

@@ -8,8 +8,8 @@ description: >-
   command (`run_strict_pipeline.py`) accepting .json, .html, or .pptx inputs safely on any LLM.
 license: MIT
 metadata:
-  version: "5.3.0"
-  architecture: "4-Axis Compositional Visual Design Paradigm (`composed_grid`: Composition x Divider x Surface x Evidence Role — design from first principles, never clone templates) + Hard Anti-Meta-Leak Gate (`R06-META-LEAK`) + Unified Single-Command Pipeline (`run_strict_pipeline.py`) + Default HTML+SVG Playwright Auto-Router (17 HTML-Native Layouts -> Native Editable PPTX) + Auto-CJK Fonts + Strict Rule 04 Single-Palette Tonal Lock (30 Layouts + 33 Charts/SVGs + 19 WCAG Palettes)"
+  version: "5.4.0"
+  architecture: "4 Curated Color Families (`minimalist_monochrome`, `classic_academic`, `botanical_archival`, `tonal_azure`) + 3 Canvas Modes covering 19 WCAG Palettes (`--list-palettes` / `--palette <family_or_id>`) + 4-Axis Compositional Paradigm (`composed_grid`) + Hard Anti-Meta-Leak Gate (`R06-META-LEAK`) + Unified Single-Command Pipeline (`run_strict_pipeline.py`) + Default HTML+SVG Playwright Auto-Router + Auto-CJK Fonts (30 Layouts + 33 Charts/SVGs)"
   standards: "12x8 Editorial Grid Design, Mayer Multimedia Learning (2009), Kosslyn Clear and to the Point (2007), UCSD Multimedia Best Practices, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
 ---
 
@@ -35,6 +35,8 @@ Follow these **5 unbreakable mechanical rules** verbatim (NEVER improvise raw `p
    python3 scripts/run_strict_pipeline.py <deck.json> -o <output.pptx> --auto-fix --preview-dir <preview_dir>
 
    # Optional flags on the SAME command:
+   #   --list-palettes                 # Print the 4 selectable Color Families (19 palettes) & 3 Canvas Modes
+   #   --palette <family_or_palette>   # Override deck palette cleanly (e.g. minimalist_monochrome, classic_academic, botanical_archival, tonal_azure)
    #   --pilot 3 --grid-overlay        # 3-slide style sign-off with 12x8 grid proof (recommended for >= 8-slide decks)
    #   --html-out <deck.html>          # Also export & compile via Editorial HTML+SVG -> Chrome -> Native Editable .pptx
    #   --renderer html | python        # Force HTML+SVG Chrome OR pure-Python zero-browser engine (default: auto)
@@ -55,10 +57,13 @@ Follow these **5 unbreakable mechanical rules** verbatim (NEVER improvise raw `p
 
 3. **Strict Whitelist, Unified EN/ZH Auto-CJK Fonts & Strict Rule 04 Single-Palette Lock (字段白名单・中英自动字体・严格单色板)**:
    - **FORBIDDEN KEYS**: Never emit `cards`, `boxes`, `bg_color`, `color`, `gradient`, `shadow`, `rounded`, `icon`, `badge`, `tags`, `paragraph`, `summary_banner`, or `custom_palette`.
-   - **ONE `palette` per deck (19 WCAG presets — ZERO mixed palettes, ZERO rainbow hues!)**:
-     - Recommended modern academic/business: `editorial_monograph` (`#22252A` Charcoal + `#C43A32` Coral on `#FFFFFF`), `oxford_editorial`, `crimson_consulting`, `grant_cobalt_crimson`, `mauve_monograph`, `botanical_archive`, `slate_monograph`, `burgundy_canon`, `cobalt_amber`.
-     - Archival color cards (`backdrop_mode: "paper_grain"`): `orchard_spring`, `woodland_glaucous`, `meadow_olive`, `lotus_nocturne`, `bistre_atelier`, `alpine_violet`.
-     - Fashion tonal ladders: `riviera_celadon`, `fjord_ultramarine`, `normandy_periwinkle`, `lagoon_impressionist`.
+   - **ONE `palette` or Color Family per deck (4 Selectable Color Families covering 19 WCAG Palettes — ZERO mixed palettes, ZERO rainbow hues!)**:
+     When the user has not specified colors, either briefly offer these **4 Color Families** (visual chart: [palette_families_catalog.png](./assets/palette_families_catalog.png)) or auto-select the discipline-matched family. Both **Family IDs** (resolving to the `★` default) and **specific Palette IDs** are valid in `deck.json` and `--palette`:
+     1. **`minimalist_monochrome`（极简画廊炭灰系 · 纯白默认）**: `editorial_monograph`★ (`#22252A` + `#C43A32`), `slate_monograph`, `crimson_consulting`, `mauve_monograph`, `alpine_violet` — modern empirical business/data storytelling, consulting, CS/engineering.
+     2. **`classic_academic`（经典学院蓝红系 · 纯白权威）**: `oxford_editorial`★ (`#162B49` + `#B83A2D`), `grant_cobalt_crimson`, `cobalt_amber`, `burgundy_canon` — top-journal seminars, thesis/NSFC grant defenses, policy & finance.
+     3. **`botanical_archival`（自然森系与暖纸馆藏系 · 可搭 `paper_grain`）**: `botanical_archive`★ (`#1B3B32` + `#A65D2E`), `lotus_nocturne`, `orchard_spring`, `woodland_glaucous`, `meadow_olive`, `bistre_atelier` — ESG/climate/life sciences, humanities, archival book-spread keynotes.
+     4. **`tonal_azure`（静谧蓝青同色阶系 · 70-25-5 时尚比例）**: `normandy_periwinkle`★ (`#27478C` + `#3F6CC4`), `riviera_celadon`, `fjord_ultramarine`, `lagoon_impressionist` — quiet-luxury strategy briefings & multi-series tonal charts (`chart_ramp`).
+     - **3 Canvas Surface Modes (三种底面模式)**: Pure White Gallery (`backdrop_mode: "solid"`, default) ｜ Archival Paper Grain (`backdrop_mode: "paper_grain"`) ｜ Dark Anchor Cover/Sidebar (`dark_canvas: true` on cover/section OR `divider: "sidebar_solid"` on 1–2 anchor slides).
      - **Strict Rule 04 Multi-Series Tonal Ladder (`v5.0.1`)**: Multi-cohort views (`table_chart_diagnosis`, `area_line_combo`, `line_series`, `bubble_matrix`, `treemap_drivers`) strictly use **1 Primary tonal ramp (`100% / 78% / 63%`, all WCAG AA) + 1 Focal Accent + `solid / dashed / bold Accent / dotted` line styles** — yellow/pink/teal/blue rainbow hues are blocked by `R04-HTML-COLOR-DRIFT`.
    - **Unified EN/ZH `font_pairing` (100% Free SIL OFL 1.1 — ZERO separate EN vs ZH branching!)**:
      - Just pick style: **`editorial_serif_sans`** (Serif Display + Sans Body, default) OR **`clean_sans`** (Modern All-Sans) OR **`classic_baskerville`**.

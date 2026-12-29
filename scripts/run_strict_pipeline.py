@@ -113,8 +113,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Unified Single-Command Academic PPTX Pipeline: supports .json (deck spec), .html (editorial HTML+SVG), and .pptx (existing deck redesign audit)."
     )
-    parser.add_argument("deck_json", type=Path, help="Input file: deck.json, editorial deck.html, or existing .pptx to redesign")
-    parser.add_argument("--output", "-o", type=Path, required=True, help="Output .pptx path (or audit directory when input is .pptx)")
+    parser.add_argument("deck_json", type=Path, nargs="?", default=None, help="Input file: deck.json, editorial deck.html, or existing .pptx to redesign")
+    parser.add_argument("--output", "-o", type=Path, default=None, help="Output .pptx path (or audit directory when input is .pptx)")
+    parser.add_argument("--list-palettes", action="store_true", help="Print the 4 selectable Color Families (19 WCAG palettes) and 3 Canvas Modes, then exit")
     parser.add_argument("--preview-dir", type=Path, default=None, help="Optional directory to render PNG + 12x8 grid proofs")
     parser.add_argument("--grid-overlay", action="store_true", help="Overlay 12x8 grid lines onto rendered preview PNGs")
     parser.add_argument(
@@ -132,7 +133,7 @@ def main() -> int:
     parser.add_argument("--allow-custom-palette", action="store_true", help="Unlock custom_palette override")
     parser.add_argument("--allow-custom-fonts", action="store_true", help="Unlock custom_fonts override")
     parser.add_argument("--no-manifest", action="store_true", help="Suppress data/citation verification manifest on approval")
-    parser.add_argument("--palette", type=str, default=None, help="Locked palette preset (optional for .html input; overrides body[data-palette])")
+    parser.add_argument("--palette", type=str, default=None, help="Override palette or color family (e.g. minimalist_monochrome, classic_academic, botanical_archival, tonal_azure, or any of the 19 palette presets)")
     parser.add_argument("--mode", choices=("paper_seminar", "grant_proposal"), default="paper_seminar", help="Academic mode for .pptx redesign ingestion")
     parser.add_argument(
         "--renderer",
@@ -142,6 +143,15 @@ def main() -> int:
     )
     parser.add_argument("--html-out", type=Path, default=None, help="Optional path to save generated Editorial HTML+SVG deck")
     args = parser.parse_args()
+
+    if args.list_palettes:
+        import design_tokens
+
+        print(design_tokens.format_palette_families_menu())
+        return 0
+
+    if args.deck_json is None or args.output is None:
+        parser.error("Input file (`deck_json`) and `--output / -o` are required unless `--list-palettes` is passed.")
 
     missing = _check_dependencies()
     if missing:
@@ -227,8 +237,10 @@ def main() -> int:
             if len(auto_fixes) > 12:
                 print(f"  - ... and {len(auto_fixes) - 12} more")
 
-    # Optional --pilot N mode: slice to first N slides without modifying deck.json on disk
+    # Optional --pilot N and --palette override on staged active_spec (never mutates deck.json on disk)
     active_spec = copy.deepcopy(spec)
+    if args.palette:
+        active_spec["palette"] = args.palette
     pilot_note = ""
     if args.pilot and args.pilot > 0:
         orig_n = len(active_spec.get("slides") or [])
@@ -317,7 +329,7 @@ def main() -> int:
 
         print(
             f"[DELIVERY APPROVED] {args.output} | renderer=html_svg_playwright | slides={len(h_rep['slides'])}{pilot_note} | "
-            f"palette={active_spec.get('palette')} | overflows=0 | slop=0 | color_drift=0 | errors=0 | warnings=0"
+            f"palette={h_rep.get('palette') or active_spec.get('palette')} | overflows=0 | slop=0 | color_drift=0 | errors=0 | warnings=0"
         )
         if not args.no_manifest:
             stats_m, cites_m = _extract_verification_manifest(active_spec)

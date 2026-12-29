@@ -37,7 +37,7 @@ from pptx.enum.shapes import MSO_SHAPE_TYPE
 from pptx.oxml.ns import qn
 
 from audit_slide_text import OMITTED_LEADING_ZERO_RE, audit_deck_spec, scan_humanizer_tells
-from design_tokens import PALETTES, get_visual_system, resolve_visual_system_for_spec
+from design_tokens import PALETTES, get_visual_system, is_valid_palette_or_family, resolve_palette_name, resolve_visual_system_for_spec
 from grid_engine import EMU_PER_INCH, EditorialGrid, Rect
 
 
@@ -313,13 +313,14 @@ def audit_pptx(
     # Pre-scan speaker notes for palette/mode metadata
     for slide in prs.slides:
         meta = _parse_meta_from_notes(slide)
-        if not detected_palette and meta.get("palette") in PALETTES:
-            detected_palette = meta["palette"]
+        if not detected_palette and is_valid_palette_or_family(str(meta.get("palette") or "")):
+            detected_palette = resolve_palette_name(str(meta["palette"]))
         if meta.get("mode"):
             detected_mode = meta["mode"]
 
     allowed_hex: Optional[Set[str]] = None
-    if detected_palette and detected_palette in PALETTES:
+    if detected_palette and is_valid_palette_or_family(str(detected_palette)):
+        detected_palette = resolve_palette_name(str(detected_palette))
         vs = (
             resolve_visual_system_for_spec(spec, default_palette=detected_palette)
             if spec

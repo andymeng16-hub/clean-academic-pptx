@@ -1,6 +1,6 @@
 # Visual System, Strict Rule 04 Single-Palette Lock & HTML+SVG Rendering Guide (`visual_and_rendering_guide.md`)
 
-> **Unified Visual & Rendering Reference (`v5.3.0`)** ｜ Consolidates the **4-Axis Compositional Visual Design Paradigm** (`composed_grid`), Rule 01/02/04 anti-slop discipline, 19 WCAG palettes (strict 1 Primary tonal ladder + 1 Accent + Neutrals — ZERO rainbow hues), unified EN/ZH auto-CJK free SIL OFL 1.1 fonts, 5-tier box grammar, color cards/backdrops, and HTML+SVG-to-Editable-PPTX art direction.
+> **Unified Visual & Rendering Reference (`v5.4.0`)** ｜ Consolidates the **4 Curated Color Families + 3 Canvas Modes (`PALETTE_FAMILIES`, 19 WCAG palettes)**, **4-Axis Compositional Visual Design Paradigm** (`composed_grid`), Rule 01/02/04 anti-slop discipline, unified EN/ZH auto-CJK free SIL OFL 1.1 fonts, 5-tier box grammar, color cards/backdrops, and HTML+SVG-to-Editable-PPTX art direction.
 
 ---
 
@@ -24,18 +24,27 @@ Enforces **Rule 01**, **Rule 02**, and **Rule 04**: strict color restraint, maxi
 
 ---
 
-### 1. Strict Color Budget (1 Primary + 1 Accent + Neutrals)
+### 1. Strict Color Budget: 4 Curated Color Families & 3 Canvas Modes (1 Primary + 1 Accent + Neutrals)
 
-Every deck selects **one** palette preset from [scripts/design_tokens.py](../scripts/design_tokens.py). **Zero ad-hoc hex colors** are allowed outside the locked preset.
+Every deck selects **one** Color Family ID (which resolves automatically to its `★` flagship) OR any of the **19 WCAG-verified palette presets** from [scripts/design_tokens.py](../scripts/design_tokens.py). Inspect them anytime via `python3 scripts/run_strict_pipeline.py --list-palettes` or visually in [assets/palette_families_catalog.png](../assets/palette_families_catalog.png). **Zero ad-hoc hex colors** are allowed outside the locked preset.
+
+| Color Family ID | Flagship (`★`) | Included Palettes (19 Exact, Zero Overlap) | Canvas Mode & Discipline Fit |
+|---|---|---|---|
+| `minimalist_monochrome`（极简画廊炭灰系） | `editorial_monograph`★ | `editorial_monograph`, `slate_monograph`, `crimson_consulting`, `mauve_monograph`, `alpine_violet` | Pure white gallery canvas (`#FFFFFF`) — modern empirical business, data storytelling, consulting, CS/STEM |
+| `classic_academic`（经典学院蓝红系） | `oxford_editorial`★ | `oxford_editorial`, `grant_cobalt_crimson`, `cobalt_amber`, `burgundy_canon` | Pure white authority canvas (`#FFFFFF`) — top-journal seminars, thesis/NSFC grant defenses, policy & finance |
+| `botanical_archival`（自然森系与暖纸馆藏系） | `botanical_archive`★ | `botanical_archive`, `lotus_nocturne`, `orchard_spring`, `woodland_glaucous`, `meadow_olive`, `bistre_atelier` | Pure white or warm archival paper (pairs with `backdrop_mode: "paper_grain"`) — ESG/climate/life sciences, humanities, keynotes |
+| `tonal_azure`（静谧蓝青同色阶系） | `normandy_periwinkle`★ | `normandy_periwinkle`, `riviera_celadon`, `fjord_ultramarine`, `lagoon_impressionist` | 70-25-5 warm-cool linen/mist ground + built-in 6-step `chart_ramp` — quiet-luxury briefings & tonal multi-series charts |
+
+- **3 Canvas Surface Modes**: (A) Pure White Gallery (`backdrop_mode: "solid"`, default); (B) Archival Cotton-Paper Grain (`backdrop_mode: "paper_grain"`); (C) Dark Anchor Cover/Sidebar (`dark_canvas: true` on cover/section or `divider: "sidebar_solid"` on 1–2 anchor slides).
 
 | Preset ID | Best Disciplines | Primary (Structure / Titles) | Accent (Focal Data / Markers) | Paper Canvas | Body Ink | Muted Slate | Hairline | Table Tint |
 |---|---|---|---|---|---|---|---|---|
-| `oxford_editorial` *(Default)* | Management, Economics, Policy, Law | `#162B49` Oxford Navy | `#B83A2D` Editorial Vermilion | `#FAF9F6` Warm Alabaster | `#1C1E21` Charcoal | `#5A6068` Slate | `#D5D1C8` Warm Rule | `#F2F0EA` Soft Sand |
-| `botanical_archive` | Life Sciences, Climate, Sustainability, Humanities | `#1B3B32` Deep Pine | `#A65D2E` Terracotta Ochre | `#F9F9F6` Ivory Paper | `#1B1E1D` Ink | `#565E5B` Moss Slate | `#D2D6D2` Sage Rule | `#EFF2EE` Pale Linen |
+| `oxford_editorial` *(Default)* | Management, Economics, Policy, Law | `#162B49` Oxford Navy | `#B83A2D` Editorial Vermilion | `#FFFFFF` Pure White | `#1C1E21` Charcoal | `#5A6068` Slate | `#D8DCE2` Crisp Rule | `#F4F5F7` Light Mist |
+| `botanical_archive` | Life Sciences, Climate, Sustainability, Humanities | `#1B3B32` Deep Pine | `#A65D2E` Terracotta Ochre | `#FFFFFF` Pure White | `#1B1E1D` Ink | `#565E5B` Moss Slate | `#D4D9D5` Sage Rule | `#F2F5F2` Pale Linen |
 | `slate_monograph` | Computer Science, Engineering, Physics, Math | `#1E2733` Architectural Slate | `#C2412D` Signal Rust | `#FFFFFF` Gallery White | `#181B20` Carbon | `#59626E` Steel | `#D8DCE2` Cool Rule | `#F4F5F7` Light Mist |
-| `burgundy_canon` | Finance, Strategy, History, Political Science | `#561C24` Archival Burgundy | `#254E70` Steel Prussian | `#FAF8F5` Cream Paper | `#1E1B1A` Espresso Ink | `#625B58` Warm Grey | `#D8D1C9` Stone Rule | `#F3EFEA` Parchment |
+| `burgundy_canon` | Finance, Strategy, History, Political Science | `#561C24` Archival Burgundy | `#254E70` Steel Prussian | `#FFFFFF` Pure White | `#1E1B1A` Espresso Ink | `#625B58` Warm Grey | `#DCD6D0` Stone Rule | `#F6F3F0` Parchment |
 | `cobalt_amber` | Quantitative Methods, ML, Econometrics | `#143A66` Deep Cobalt | `#B05B1B` Burnished Amber | `#FFFFFF` Pure White | `#17191C` Graphite | `#5C626B` Ash | `#D6DAE0` Neutral Rule | `#F3F5F8` Cool Tint |
-| `editorial_monograph` *(Modern Data-Viz)* | Business Analytics, Marketing, Empirical Strategy, Magazine Spreads | `#22252A` Graphite Charcoal | `#C43A32` Coral-Vermilion | `#FFFFFF` Gallery White | `#1E2126` Architectural Ink | `#6A707B` Slate Grey | `#DCE0E6` Crisp Hairline | `#F2F4F7` Architectural Mist |
+| `editorial_monograph` *(Modern Data-Viz)* | Business Analytics, Marketing, Empirical Strategy, Magazine Spreads | `#22252A` Graphite Charcoal | `#C43A32` Coral-Vermilion | `#FFFFFF` Gallery White | `#22252A` Architectural Ink | `#626873` Slate Grey | `#DDE1E6` Crisp Hairline | `#F2F4F7` Architectural Mist |
 | `grant_cobalt_crimson` | Grant Defenses, Research Reports, STEM Engineering | `#163A70` Scientific Cobalt | `#C23B2B` Scholarly Crimson | `#FFFFFF` Pure White | `#1C222B` Slate Ink | `#576375` Cool Slate | `#D5DFEC` Ice Rule | `#EEF3F9` Soft Cobalt Tint |
 
 #### Entity-Locked Strict Rule 04 Tonal Ladder (`v5.0.1`, Multi-View Data Storytelling — ZERO Rainbow Hues)

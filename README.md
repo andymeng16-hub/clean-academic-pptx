@@ -3,7 +3,7 @@
 **去 AI 味学术与研报 12×8 栅格 PPTX 生成与重排技能 ｜ Anti-AI-Slop 12×8 Grid PPTX Generator & Redesign Skill (Unified EN / ZH)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-5.3.0-B83A2D.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-5.4.0-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/layout_and_chart_guide.md)
 
 > **Unified Skill Entry / 智能体统一主入口**: [SKILL.md](./SKILL.md) ｜ **AI Contribution / 贡献披露**: [AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **Legal Disclaimer / 完整双语免责声明**: [DISCLAIMER.md](./DISCLAIMER.md)
@@ -54,6 +54,23 @@ Every slide element (`Title` centered in `R1`, content starting at `R2.5`, **`2g
 
 ---
 
+## Four Curated Color Families & 3 Canvas Modes / 四大精选配色系与三种底面模式 (`v5.4.0`)
+
+Every deck strictly obeys **Rule 04** (1 Primary tonal ladder + 1 Focal Accent + Neutrals — zero rainbow multi-hue clutter). Pass **either a Color Family ID** (resolves to its `★` flagship) **or any of the 19 WCAG-verified Palette IDs** via `deck.json` or `--palette <id>` (run `python3 scripts/run_strict_pipeline.py --list-palettes` anytime):
+
+![Four Curated Color Families And 19 WCAG Palettes](./assets/palette_families_catalog.png)
+
+| Color Family ID / 色系 | Flagship (`★ Default`) | Included Palettes (19 Total) | Ideal Context / 适用场景 |
+|---|---|---|---|
+| **`minimalist_monochrome`**（极简画廊炭灰系） | `editorial_monograph` (`#22252A` + `#C43A32`) | `editorial_monograph`★, `slate_monograph`, `crimson_consulting`, `mauve_monograph`, `alpine_violet` | 现代经管实证、数据叙事、咨询汇报、CS/工程极简答辩 |
+| **`classic_academic`**（经典学院蓝红系） | `oxford_editorial` (`#162B49` + `#B83A2D`) | `oxford_editorial`★, `grant_cobalt_crimson`, `cobalt_amber`, `burgundy_canon` | 顶刊论文宣讲、学位答辩、国自然/重点研发申报、政策金融报告 |
+| **`botanical_archival`**（自然森系与暖纸馆藏系） | `botanical_archive` (`#1B3B32` + `#A65D2E`) | `botanical_archive`★, `lotus_nocturne`, `orchard_spring`, `woodland_glaucous`, `meadow_olive`, `bistre_atelier` | ESG/双碳/气候与生命科学、人文建筑、特邀主旨报告（可配 `paper_grain` 暖棉纸） |
+| **`tonal_azure`**（静谧蓝青同色阶系） | `normandy_periwinkle` (`#27478C` + `#3F6CC4`) | `normandy_periwinkle`★, `riviera_celadon`, `fjord_ultramarine`, `lagoon_impressionist` | 70-25-5 静谧高定战略简报、多系列同色阶量化图（自带 6 级 `chart_ramp`） |
+
+- **3 Canvas Surface Modes / 三种底面搭配**: **Pure White Gallery** (`backdrop_mode: "solid"`, default) ｜ **Archival Paper Grain** (`backdrop_mode: "paper_grain"`) ｜ **Dark Anchor Cover/Sidebar** (`dark_canvas: true` on cover/section or `divider: "sidebar_solid"` on 1–2 anchor slides).
+
+---
+
 ## Six Automated Design Rules / 六大自动化硬约束闸门
 
 | Rule / 规则 | Strict Mandate / 核心强制规范 | Enforcement / 自动化闸门 |
@@ -94,6 +111,8 @@ python3 scripts/run_strict_pipeline.py path/to/deck.json \
   -o /tmp/final_deck.pptx --auto-fix --preview-dir /tmp/previews
 
 #    Optional flags:
+#      --list-palettes                 # Print the 4 selectable Color Families (19 palettes) & 3 Canvas Modes
+#      --palette <family_or_palette>   # Switch palette cleanly (e.g. minimalist_monochrome, classic_academic, botanical_archival, tonal_azure)
 #      --pilot 3 --grid-overlay        # 3-slide style sign-off with 12x8 grid overlay
 #      --html-out /tmp/deck.html       # Also export HTML+SVG and compile via Playwright Chrome -> Native Editable PPTX
 #      --renderer html | python        # Explicitly force HTML+SVG Chrome OR pure-Python fallback (default: auto)
@@ -126,12 +145,14 @@ clean-academic-pptx/
 ├── AI_CONTRIBUTION.md                     # Transparent record of problems solved & AI contributions
 ├── DISCLAIMER.md                          # Full bilingual legal & academic compliance disclaimer
 ├── LICENSE                                # MIT License + third-party attributions
-├── assets/grid_blueprints/                # 9 pre-rendered 16:9 grid & geometric layout blueprint PNGs
+├── assets/
+│   ├── palette_families_catalog.png       # 4 Color Families x 19 WCAG Palettes visual selector sheet
+│   └── grid_blueprints/                   # 9 pre-rendered 16:9 grid & geometric layout blueprint PNGs
 ├── templates/
 │   ├── deck_spec_schema.json              # Strict declarative deck.json whitelist schema
-│   └── grid_blueprint_registry.json       # Machine-readable coordinates for 28 layouts + 32 charts/SVGs
+│   └── grid_blueprint_registry.json       # Machine-readable coordinates for 30 layouts + 33 charts/SVGs
 ├── references/                            # 4 consolidated, non-overlapping bilingual reference guides:
-│   ├── layout_and_chart_guide.md          #   12x8 grid math, 28 layouts, 32 charts/SVGs & PM vectors
+│   ├── layout_and_chart_guide.md          #   12x8 grid math, 30 layouts, 33 charts/SVGs & PM vectors
 │   ├── visual_and_rendering_guide.md      #   19 WCAG palettes, Rule 04 tonal lock, auto-CJK fonts, 5-tier boxes & HTML+SVG
 │   ├── writing_and_humanizer_guide.md     #   6-layer EN+ZH Academic Humanizer, ST-06, Beamer bullets & Booktabs tables
 │   └── narrative_and_redesign_guide.md    #   Phase 0 reviewer thinking + existing .pptx redesign & storyline audit

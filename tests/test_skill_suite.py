@@ -2297,6 +2297,87 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             self.assertEqual(res_py.returncode, 0, res_py.stdout + res_py.stderr)
             self.assertIn("[DELIVERY APPROVED]", res_py.stdout)
 
+    def test_v54_palette_families_coverage_alias_and_catalog(self) -> None:
+        """v5.4.0: 4 Color Families partition 100% of 19 palettes cleanly, resolve as aliases, and render visual catalog."""
+        import subprocess
+        from PIL import Image
+
+        # 1. Exact 100% partition with zero overlap and valid defaults
+        self.assertEqual(len(design_tokens.PALETTE_FAMILIES), 4)
+        seen: list[str] = []
+        for fam_id, fam in design_tokens.PALETTE_FAMILIES.items():
+            self.assertEqual(fam.id, fam_id)
+            self.assertIn(fam.default_palette, fam.palettes)
+            self.assertEqual(design_tokens.resolve_palette_name(fam_id), fam.default_palette)
+            self.assertTrue(design_tokens.is_valid_palette_or_family(fam_id))
+            vs = design_tokens.get_visual_system(fam_id, "clean_sans")
+            self.assertEqual(vs.palette.name, fam.default_palette)
+            for pid in fam.palettes:
+                self.assertIn(pid, design_tokens.PALETTES)
+                self.assertEqual(design_tokens.get_palette_family(pid).id, fam_id)
+                seen.append(pid)
+        self.assertEqual(len(seen), len(set(seen)), "Palettes must not belong to multiple families")
+        self.assertEqual(set(seen), set(design_tokens.PALETTES.keys()), "PALETTE_FAMILIES must cover 100% of PALETTES")
+
+        # 2. Schema validation & pipeline CLI accept Color Family IDs and --list-palettes
+        fam_spec = {
+            "mode": "paper_seminar",
+            "palette": "tonal_azure",
+            "font_pairing": "clean_sans",
+            "slides": [
+                {
+                    "layout": "composed_grid",
+                    "composition": "split_35_65",
+                    "divider": "sidebar_solid",
+                    "title": "实证发现：碳定价约束提升绿色专利产出",
+                    "zones": [
+                        {"surface": "solid_primary", "metrics": [{"value": "+14.2%", "label": "绿色发明专利增量", "note": "交错双差分主估计，p < 0.01。"}]},
+                        {
+                            "surface": "open",
+                            "chart_spec": {
+                                "type": "bar_comparison",
+                                "orientation": "vertical",
+                                "labels": ["电力热力", "钢铁冶炼", "建材水泥", "化工石化"],
+                                "values": [18.6, 15.2, 11.4, 9.8],
+                                "focal_index": 0,
+                                "highlight_ring": {"index": 0},
+                            },
+                        },
+                    ],
+                    "source": "数据来源：国家知识产权局绿色专利库（2013 至 2023 年）。",
+                }
+            ],
+        }
+        v_rep = validate_deck_spec.validate_deck_spec(fam_spec)
+        self.assertTrue(v_rep.passed, v_rep.issues)
+
+        res_list = subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), "--list-palettes"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(res_list.returncode, 0, res_list.stderr)
+        for fid in design_tokens.PALETTE_FAMILIES:
+            self.assertIn(fid, res_list.stdout)
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            cat_png = td_path / "families_catalog.png"
+            backdrop_factory.render_palette_families_catalog(cat_png)
+            self.assertTrue(cat_png.exists())
+            with Image.open(cat_png) as im:
+                self.assertEqual(im.size, (2400, 1580))
+
+            sp = td_path / "fam_spec.json"
+            sp.write_text(json.dumps(fam_spec, ensure_ascii=False), encoding="utf-8")
+            out_pptx = td_path / "fam_out.pptx"
+            res_run = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_pptx), "--palette", "classic_academic"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res_run.returncode, 0, res_run.stdout + res_run.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res_run.stdout)
+            self.assertIn("palette=oxford_editorial", res_run.stdout)
+
     @staticmethod
     def grid_ref_r1() -> float:
         return grid_engine.EditorialGrid().row_top(1)

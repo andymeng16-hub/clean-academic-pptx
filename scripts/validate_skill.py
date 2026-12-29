@@ -51,6 +51,7 @@ REQUIRED_FILES = [
     "scripts/validate_skill.py",
     "templates/deck_spec_schema.json",
     "templates/grid_blueprint_registry.json",
+    "assets/palette_families_catalog.png",
     "assets/grid_blueprints/blueprint_slide_grid_spec.png",
     "assets/grid_blueprints/blueprint_page_geometry.png",
     "assets/grid_blueprints/blueprint_chart_geometry.png",

@@ -33,7 +33,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from audit_slide_text import OMITTED_LEADING_ZERO_RE, auto_capitalize_phrase  # noqa: E402
-from design_tokens import FONT_PAIRINGS, PALETTES  # noqa: E402
+from design_tokens import FONT_PAIRINGS, PALETTE_FAMILIES, PALETTES, is_valid_palette_or_family  # noqa: E402
 
 
 VALID_MODES: Set[str] = {"paper_seminar", "grant_proposal"}
@@ -494,7 +494,7 @@ def validate_deck_spec(
                 "R04-CUSTOM-PALETTE-LOCKED",
                 "deck.custom_palette",
                 "Custom arbitrary hex palettes are locked in strict mode to prevent AI color drift.",
-                f"Remove `custom_palette` and pick one of the 17 WCAG-verified `palette` presets: {sorted(PALETTES.keys())}.",
+                f"Remove `custom_palette` and pick one of the 4 Color Families ({list(PALETTE_FAMILIES.keys())}) or 19 WCAG-verified `palette` presets: {sorted(PALETTES.keys())}.",
             )
         )
     if deck.get("custom_fonts") and not allow_custom_fonts:
@@ -515,9 +515,15 @@ def validate_deck_spec(
             ValidationIssue("ERROR", "SCHEMA-ENUM", "deck.mode", f"Invalid mode '{mode}'.", f"Use one of: {sorted(VALID_MODES)}.")
         )
     palette = deck.get("palette", "oxford_editorial")
-    if palette not in PALETTES:
+    if not is_valid_palette_or_family(str(palette)):
         report.issues.append(
-            ValidationIssue("ERROR", "SCHEMA-ENUM", "deck.palette", f"Unknown palette '{palette}'.", f"Choose one of: {sorted(PALETTES.keys())}.")
+            ValidationIssue(
+                "ERROR",
+                "SCHEMA-ENUM",
+                "deck.palette",
+                f"Unknown palette or color family '{palette}'.",
+                f"Choose a Color Family ({list(PALETTE_FAMILIES.keys())}) or palette preset ({sorted(PALETTES.keys())}).",
+            )
         )
     fp = deck.get("font_pairing", "editorial_serif_sans")
     if fp not in FONT_PAIRINGS:
@@ -572,7 +578,7 @@ def validate_deck_spec(
                     "SCHEMA-LAYOUT-ENUM",
                     f"{sloc}.layout",
                     f"Unknown layout archetype '{layout}'.",
-                    f"Choose strictly from the 23 registered layouts: {sorted(VALID_LAYOUTS)}.",
+                    f"Choose strictly from the {len(VALID_LAYOUTS)} registered layouts: {sorted(VALID_LAYOUTS)}.",
                 )
             )
             continue

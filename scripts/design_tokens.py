@@ -404,6 +404,173 @@ PALETTES: Dict[str, Palette] = {
     ),
 }
 
+
+@dataclass(frozen=True)
+class PaletteFamily:
+    """Curated selectable color family grouping WCAG-verified Rule 04 palettes."""
+    id: str
+    name_zh: str
+    name_en: str
+    default_palette: str
+    canvas_mode_zh: str
+    canvas_mode_en: str
+    best_for_zh: str
+    best_for_en: str
+    palettes: Tuple[str, ...]
+
+
+# Four intuitive, zero-overlap Color Families partitioning all 19 WCAG-verified palettes (5 + 4 + 6 + 4 = 19).
+# Users or LLMs may pass EITHER a family ID (resolves to `default_palette`) OR any individual palette ID.
+PALETTE_FAMILIES: Dict[str, PaletteFamily] = {
+    "minimalist_monochrome": PaletteFamily(
+        id="minimalist_monochrome",
+        name_zh="极简画廊炭灰系",
+        name_en="Minimalist Monochrome & Gallery",
+        default_palette="editorial_monograph",
+        canvas_mode_zh="纯白画廊底（默认）",
+        canvas_mode_en="Pure Gallery White (Default)",
+        best_for_zh="现代经管实证、数据叙事、咨询汇报、CS/工程答辩",
+        best_for_en="Modern empirical talks, data storytelling, consulting & STEM briefings",
+        palettes=(
+            "editorial_monograph",
+            "slate_monograph",
+            "crimson_consulting",
+            "mauve_monograph",
+            "alpine_violet",
+        ),
+    ),
+    "classic_academic": PaletteFamily(
+        id="classic_academic",
+        name_zh="经典学院蓝红系",
+        name_en="Classic Academic & Grant Defense",
+        default_palette="oxford_editorial",
+        canvas_mode_zh="纯白权威底",
+        canvas_mode_en="Pure White Authority",
+        best_for_zh="顶刊论文宣讲、学位答辩、国自然/重点研发申报、政策金融报告",
+        best_for_en="Top-journal seminars, thesis & national grant defenses, policy & finance",
+        palettes=(
+            "oxford_editorial",
+            "grant_cobalt_crimson",
+            "cobalt_amber",
+            "burgundy_canon",
+        ),
+    ),
+    "botanical_archival": PaletteFamily(
+        id="botanical_archival",
+        name_zh="自然森系与暖纸馆藏系",
+        name_en="Botanical & Archival Warm Paper",
+        default_palette="botanical_archive",
+        canvas_mode_zh="纯白 / 暖纸肌理底（推荐配 paper_grain）",
+        canvas_mode_en="White / Warm Archival Paper (pair with paper_grain)",
+        best_for_zh="ESG/双碳/气候与生命科学、人文建筑、特邀主旨报告与书页风",
+        best_for_en="ESG, climate, life sciences, humanities, architecture & keynote spreads",
+        palettes=(
+            "botanical_archive",
+            "lotus_nocturne",
+            "orchard_spring",
+            "woodland_glaucous",
+            "meadow_olive",
+            "bistre_atelier",
+        ),
+    ),
+    "tonal_azure": PaletteFamily(
+        id="tonal_azure",
+        name_zh="静谧蓝青同色阶系",
+        name_en="Quiet-Luxury Tonal Azure",
+        default_palette="normandy_periwinkle",
+        canvas_mode_zh="冷暖平衡亚麻/浅雾底（自带 6 级 chart_ramp）",
+        canvas_mode_en="Warm-Cool Linen/Mist Ground (6-step chart_ramp)",
+        best_for_zh="高定战略简报、多系列同色阶量化图、科技与区域走廊规划",
+        best_for_en="Quiet-luxury strategy briefings, tonal multi-series charts & urban/tech plans",
+        palettes=(
+            "normandy_periwinkle",
+            "riviera_celadon",
+            "fjord_ultramarine",
+            "lagoon_impressionist",
+        ),
+    ),
+}
+
+# Human-friendly short display labels for each palette (for catalog rendering & CLI menus)
+PALETTE_LABELS_ZH: Dict[str, str] = {
+    "editorial_monograph": "炭黑 + 珊瑚红",
+    "slate_monograph": "冷石板 + 信号锈红",
+    "crimson_consulting": "墨黑 + 深绯红",
+    "mauve_monograph": "暗茄紫 + 静谧藕紫",
+    "alpine_violet": "黑橄榄灰 + 莫兰迪紫",
+    "oxford_editorial": "牛津海军蓝 + 朱红",
+    "grant_cobalt_crimson": "科研钴蓝 + 深红",
+    "cobalt_amber": "深钴蓝 + 琥珀金",
+    "burgundy_canon": "典藏勃艮第 + 普鲁士蓝",
+    "botanical_archive": "深松绿 + 陶土赭",
+    "lotus_nocturne": "荷塘墨绿 + 藕荷褐",
+    "orchard_spring": "苔藓绿 + 枣红",
+    "woodland_glaucous": "森林深绿 + 灰蓝",
+    "meadow_olive": "橄榄深绿 + 暗金",
+    "bistre_atelier": "馆藏棕褐 + 栗棕",
+    "normandy_periwinkle": "诺曼底靛蓝 + 矢车菊蓝",
+    "riviera_celadon": "蔚蓝 + 海洋青",
+    "fjord_ultramarine": "午夜群青 + 皇家蓝",
+    "lagoon_impressionist": "泻湖蓝 + 亮蔚蓝",
+}
+
+
+def resolve_palette_name(name: str) -> str:
+    """
+    Resolve either an exact palette ID (19 presets) OR a Color Family alias (4 families)
+    into a canonical `PALETTES` key. Raises ValueError if unknown.
+    """
+    key = (name or "").strip().lower().replace("-", "_")
+    if key in PALETTES:
+        return key
+    if key in PALETTE_FAMILIES:
+        return PALETTE_FAMILIES[key].default_palette
+    raise ValueError(
+        f"Unknown palette or color family {name!r}. "
+        f"Families: {list(PALETTE_FAMILIES.keys())} | Palettes: {sorted(PALETTES.keys())}"
+    )
+
+
+def is_valid_palette_or_family(name: str) -> bool:
+    key = (name or "").strip().lower().replace("-", "_")
+    return key in PALETTES or key in PALETTE_FAMILIES
+
+
+def get_palette_family(palette_or_family: str) -> PaletteFamily:
+    """Return the `PaletteFamily` owning a given palette ID or family ID."""
+    key = (palette_or_family or "").strip().lower().replace("-", "_")
+    if key in PALETTE_FAMILIES:
+        return PALETTE_FAMILIES[key]
+    resolved = resolve_palette_name(key)
+    for fam in PALETTE_FAMILIES.values():
+        if resolved in fam.palettes:
+            return fam
+    raise ValueError(f"Palette {resolved!r} is not assigned to any PaletteFamily.")
+
+
+def format_palette_families_menu() -> str:
+    """Format a concise bilingual selector listing all 4 Color Families and 3 Canvas Modes."""
+    lines = [
+        "=== Clean Academic PPTX — 4 Curated Color Families (19 WCAG Palettes, Strict Rule 04) ===",
+        "Pass EITHER a Family ID (uses its ★ default) OR any specific Palette ID in `deck.json` / `--palette`:\n",
+    ]
+    for idx, fam in enumerate(PALETTE_FAMILIES.values(), start=1):
+        lines.append(f"  [{idx}] {fam.id}  |  {fam.name_zh} ({fam.name_en})")
+        lines.append(f"      Default ★ : {fam.default_palette} ({PALETTE_LABELS_ZH.get(fam.default_palette, '')})")
+        lines.append(f"      Canvas    : {fam.canvas_mode_zh}")
+        lines.append(f"      Best For  : {fam.best_for_zh}")
+        members = ", ".join(
+            f"{pid}{'*' if pid == fam.default_palette else ''}" for pid in fam.palettes
+        )
+        lines.append(f"      Palettes  : {members}\n")
+    lines.extend([
+        "--- 3 Canvas Surface Modes (配色底图与明暗模式) ---",
+        "  1. Gallery White (纯白画廊底, default): `backdrop_mode: \"solid\"`",
+        "  2. Archival Paper Grain (暖纸肌理底)  : `backdrop_mode: \"paper_grain\"` (pairs best with botanical_archival / tonal_azure)",
+        "  3. Dark Anchor Accent (深色扉页/侧栏) : `dark_canvas: true` on cover/section OR `divider: \"sidebar_solid\"` on 1-2 key slides",
+    ])
+    return "\n".join(lines)
+
 # 100% Free, Open-Source, Commercially Permitted Font Pairings (SIL Open Font License 1.1).
 # Zero proprietary OS/commercial fonts are referenced by default; this repo bundles zero font binaries.
 FONT_PAIRINGS: Dict[str, FontPairing] = {
@@ -543,19 +710,16 @@ def get_visual_system(
     custom_palette: Dict[str, str] | None = None,
     custom_fonts: Dict[str, str] | None = None,
 ) -> VisualSystem:
-    if palette_name not in PALETTES:
-        raise ValueError(
-            f"Unknown palette {palette_name!r}. Choose from: {sorted(PALETTES.keys())}"
-        )
+    resolved_palette_name = resolve_palette_name(palette_name)
     if font_pairing_name not in FONT_PAIRINGS:
         raise ValueError(
             f"Unknown font pairing {font_pairing_name!r}. Choose from: {sorted(FONT_PAIRINGS.keys())}"
         )
 
-    pal = PALETTES[palette_name]
+    pal = PALETTES[resolved_palette_name]
     if custom_palette:
         pal = Palette(
-            name=custom_palette.get("name", f"{palette_name}_custom"),
+            name=custom_palette.get("name", f"{resolved_palette_name}_custom"),
             primary=normalize_hex(custom_palette.get("primary", pal.primary)),
             accent=normalize_hex(custom_palette.get("accent", pal.accent)),
             paper=normalize_hex(custom_palette.get("paper", pal.paper)),
@@ -576,3 +740,12 @@ def get_visual_system(
     vs = VisualSystem(palette=pal, fonts=fnt)
     vs.validate()
     return vs
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Inspect clean-academic-pptx color families and palette presets.")
+    parser.add_argument("--list-palettes", action="store_true", help="List all 4 color families, 19 palettes, and 3 canvas modes")
+    args = parser.parse_args()
+    print(format_palette_families_menu())
