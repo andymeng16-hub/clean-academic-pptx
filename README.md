@@ -72,11 +72,11 @@
 
 ### 三、按模型能力分级的人机协同建议
 
-| 使用场景 | 推荐工作流 | 预期效果与注意事项 |
+| 使用场景 | 推荐自然语言协作方式 | 预期效果与注意事项 |
 |---|---|---|
-| **强推理且具备多模态看图能力的模型** | 提供论文或大纲 → 选定 4 大色系之一 → 先用 `--pilot 3` 确认前 3 页风格 → 走 `composed_grid` 与 HTML+SVG 渲染 → 模型看图复核预览总览图并微调后交付全稿。 | 叙事逻辑、版式节奏与视觉完成度最高；适合产出接近学术宣讲或课题答辩水准的初稿。 |
-| **轻量、快速或纯文本无视觉能力的模型** | **强烈建议由人类先给出逐页大纲、核心数据与图源** → 严格锁定只写 `deck.json` 并运行 `run_strict_pipeline.py --auto-fix --pilot 3` → 依赖 5 道硬闸门与修复清单机械收口。 | 可稳定保证对齐、不溢出、无卡片阴影杂色与原生可编辑；但不建议让轻量模型自由手写自定义页面代码，或无大纲凭空构思全篇学术叙事。 |
-| **存量 PPT 重排（重排模式）** | 先对旧稿运行 `run_strict_pipeline.py old.pptx -o audit_dir` → 人类审阅叙事与对齐报告，确认增、删、并、拆与调序方案 → 锁死原图拓扑与数据后再重建。 | 避免重排时擅自改坏原图逻辑，或只换样式不理顺故事线。 |
+| **强推理且具备看图能力的模型** | 发论文或大纲 → 选定 4 大色系之一（或让它先出 3 套风格对比图） → 先让它做前 3 页小样确认风格 → 看预览图微调后再出全稿。 | 叙事逻辑、版式节奏与视觉完成度最高；适合直接产出接近学术宣讲或课题答辩水准的初稿。 |
+| **轻量、快速或纯文本无视觉能力的模型** | **强烈建议由作者先给出逐页大纲、核心数据与原图** → 明确告知按白名单大纲出前 3 页小样，由后台 5 道硬闸门自动把关并逐条修清报错。 | 可稳定保证对齐、不溢出、无卡片阴影杂色与原生可编辑；但不建议让轻量模型无大纲凭空构思全篇学术叙事。 |
+| **存量 PPT 重排（重排模式）** | 先把旧 `.pptx` 发给智能体让它输出结构诊断与增删并拆建议 → 作者确认改稿方案并锁定原图与数据后再重建。 | 避免重排时擅自改坏原图逻辑，或只换皮肤不理顺故事线。 |
 
 ---
 
@@ -136,7 +136,7 @@
 
 ## 四大精选配色系与三种底面模式
 
-全套演示稿严格遵守规则 04（单一主色阶梯加唯一焦点强调色加中性色，禁用多色杂盘）。在 `deck.json` 或 `--palette` 参数中，既可直接传入**色系标识**（自动启用该系带星标的默认旗舰色板），也可传入 19 套中的任意具体色板标识（随时运行 `python3 scripts/run_strict_pipeline.py --list-palettes` 查看）：
+全套演示稿严格遵守规则 04（单一主色阶梯加唯一焦点强调色加中性色，禁用多色杂盘）。日常对话时直接告诉智能体想要的色系名称或具体色板即可（也支持先让它输出三套风格对比图再拍板）：
 
 ![四大精选配色系与十九套出版级色板](./assets/palette_families_catalog.png)
 
@@ -164,64 +164,83 @@
 
 ---
 
-## 安装与一键使用
+## 快速安装与自然语言使用
 
-### 1. 安装依赖（Python 3.9 及以上）
+本仓库面向**自然语言驱动的智能体工作流**设计：日常使用时**不需要手写配置文件，也不需要记忆或敲任何命令行参数**——把论文 PDF、大纲文字或旧 `.pptx` 直接发给智能体，用大白话提需求即可，后台的栅格排版、配色锁定与 5 道硬闸门会自动运行。
 
-```bash
-git clone https://github.com/andymeng16-hub/clean-academic-pptx.git
-cd clean-academic-pptx
-pip install python-pptx Pillow matplotlib lxml numpy
-# 可选（启用 HTML+SVG 经浏览器编译为原生可编辑 PPTX）：
-pip install playwright
-```
+### 1. 一句话安装（推荐）
 
-### 2. 挂载为本地智能体技能
+直接把本仓库地址发给支持本地技能的智能体，说一句：
+
+> 「帮我把 `https://github.com/andymeng16-hub/clean-academic-pptx` 安装为本地技能，并安装 `requirements.txt` 里的 Python 依赖。」
+
+如果需要手动安装（Python 3.9 及以上）：
 
 ```bash
 git clone https://github.com/andymeng16-hub/clean-academic-pptx.git \
   ~/.gemini/config/skills/clean-academic-pptx
+pip install -r ~/.gemini/config/skills/clean-academic-pptx/requirements.txt
 ```
 
-### 3. 唯一统一命令行入口
+> 若使用的智能体技能目录不同，将第一行目标路径替换为你的智能体技能目录即可。
+
+### 2. 日常使用：直接用自然语言对话
+
+安装完成后，只需附上你的素材（论文 PDF、文档大纲或旧 `.pptx`），像下面这样直接提要求：
+
+- **从论文 / 大纲做新 PPT**：
+  > 「帮我把这篇论文做成 15 分钟的学术汇报 PPT，配色用经典学院蓝红系，先出前 3 页小样给我看。」
+- **拿不准风格时先比选**：
+  > 「先不要生成整套，把封面和一页核心结果做成 3 套不同学术风格的对比图让我挑。」
+- **重排已有旧 PPT**：
+  > 「帮我重排这份旧 PPT，删掉多余页眉页脚、理顺汇报故事线、统一三线表和字号对齐，不要改坏原图和原始数据。」
+- **进阶需求（右键改数据 / 逐条显现 / 提词彩排）**：
+  > 「柱状图和折线图帮我做成 PPT 里右键可直接改数据的原生图表，要点加点击逐条出现，再顺便生成一个离线彩排提词页。」
+- **指定语言或配色系**：
+  > 「用极简画廊炭灰系做一版全英文论文宣讲稿，保留原论文里的图 2 和表 3。」
+
+> **自动质量兜底**：智能体在后台调用校验流水线时，若检测到溢出、错位、杂色、AI 套话或字号过小，会自动拒交并按修复清单修正，直到通过全部 5 道检查才会交付最终 `.pptx`。
+
+<details>
+<summary>展开查看：手动命令行与开发者调试参考（日常自然语言使用无需关心）</summary>
 
 ```bash
-# 0) 资产先行：从论文 PDF 提取原图、核检 DPI 并计算演讲配时：
+# 资产先行：从论文 PDF 提取原图、核检 DPI 并计算演讲配时
 python3 scripts/run_strict_pipeline.py paper.pdf -o /tmp/intake --duration 15
 
-# 1) 三方向定调：先渲染 3 套学术风格对比板（direction_board.png）拍板选色：
+# 三方向定调：渲染 3 套学术风格对比板（direction_board.png）
 python3 scripts/run_strict_pipeline.py path/to/deck.json -o /tmp/explore --explore
 
-# 2) 从 deck.json 正式生成（自动识别中英文与字体，自动路由 HTML+SVG 或纯 Python 引擎）：
+# 正式生成（自动识别中英文与字体，自动路由渲染引擎）
 python3 scripts/run_strict_pipeline.py path/to/deck.json \
   -o /tmp/final_deck.pptx --auto-fix --preview-dir /tmp/previews
 
-#    常用可选参数：
-#      --list-palettes                 # 查看全部 4 大色系（19 套色板）与 3 种底面模式
-#      --palette <色系或色板ID>         # 一键切换色系（minimalist_monochrome / classic_academic / botanical_archival / tonal_azure）
-#      --native-charts                 # 将支持的数据图输出为 PowerPoint 右键可改数据的原生图表
-#      --reveal --dim-after            # 开启克制点击逐条显现（并柔和变灰已讲要点），双引擎均支持
-#      --web-deck /tmp/rehearsal.html  # 同步生成单文件 100% 离线交互彩排页（提词窗 + 单页倒计时）
-#      --duration 15                   # 校验全稿单页时长总和与目标汇报时长的偏差
-#      --pilot 3 --grid-overlay        # 先出前 3 页小样并叠加 12x8 栅格线验货
-#      --renderer html | python        # 手动指定浏览器引擎或零浏览器纯 Python 引擎（默认 auto）
+# 常用可选参数：
+#   --list-palettes                 查看 4 大色系（19 套色板）与 3 种底面模式
+#   --palette <色系或色板ID>         一键切换色系（minimalist_monochrome / classic_academic / botanical_archival / tonal_azure）
+#   --native-charts                 将支持的数据图输出为右键可改数据的原生图表
+#   --reveal --dim-after            开启克制点击逐条显现（并柔和变灰已讲要点）
+#   --web-deck /tmp/rehearsal.html  同步生成单文件 100% 离线交互彩排页
+#   --duration 15                   校验单页配时总和与目标汇报时长偏差
+#   --pilot 3 --grid-overlay        先出前 3 页小样并叠加 12x8 栅格线验货
+#   --renderer html | python        指定浏览器引擎或零浏览器纯 Python 引擎（默认 auto）
 
-# 3) 重排存量 .pptx（提取图文、审计二维对齐并输出增删并拆调序建议）：
+# 重排存量 .pptx（提取图文、审计二维对齐并输出增删并拆调序建议）
 python3 scripts/run_strict_pipeline.py existing_draft.pptx \
   -o /tmp/redesign_audit --mode paper_seminar
 
-# 4) 将自定义 16:9 HTML+SVG 直接编译为原生可编辑 .pptx（启用单色板与溢出硬核检）：
+# 将自定义 16:9 HTML+SVG 直接编译为原生可编辑 .pptx
 python3 scripts/run_strict_pipeline.py art_directed.html \
   -o /tmp/final_deck.pptx --palette editorial_monograph --preview-dir /tmp/previews
 
-# 5) 辅助工具：将炫光渐变插画重绘为色板匹配的扁平线稿：
+# 辅助工具：将炫光渐变插画重绘为色板匹配的扁平线稿
 python3 scripts/redraw_illustration_lineart.py glossy.png -o lineart.png --palette editorial_monograph
 
-# 6) 仓库规范检查与全量自动化测试：
+# 仓库规范检查与全量自动化测试
 python3 scripts/validate_skill.py && python3 -m unittest discover -s tests -v
 ```
 
-> **硬熔断保障**：只要任一闸门报出 `ERROR` 或 `WARN`，`run_strict_pipeline.py` 将拒绝写出目标 `.pptx`，并打印带编号的修复清单，便于任何具备工具调用能力的模型按条目收敛至零缺陷。
+</details>
 
 ---
 
@@ -232,6 +251,7 @@ clean-academic-pptx/
 ├── SKILL.md                               # 智能体执行主规范（窄桥结果契约与双轨流程）
 ├── ARCHITECTURE.md                        # 五阶段清晰模块化工程架构与脚本职责地图
 ├── README.md                              # 项目说明文档
+├── requirements.txt                       # 一键依赖清单（供安装或智能体自动配置）
 ├── AI_CONTRIBUTION.md                     # 问题解决与 AI 工程贡献透明披露
 ├── DISCLAIMER.md                          # 完整法律与学术合规免责声明
 ├── LICENSE                                # MIT 开源许可证与第三方致谢
