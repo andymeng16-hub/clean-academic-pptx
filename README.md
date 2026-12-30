@@ -2,9 +2,11 @@
 
 **去 AI 味学术与研报 12×8 栅格 PPTX 生成与重排技能（中英双语幻灯片均适用）**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-8.2.0-B83A2D.svg)](./SKILL.md)
-[![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/layout_and_chart_guide.md)
+[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-%E5%AD%A6%E6%9C%AF%E4%B8%8E%E7%A0%94%E6%8A%A5%20PPT-162B49)](./SKILL.md)
+[![Output](https://img.shields.io/badge/Output-%E5%8E%9F%E7%94%9F%E5%8F%AF%E7%BC%96%E8%BE%91%20PPTX-B83A2D)](./ARCHITECTURE.md)
+[![Python](https://img.shields.io/badge/Python-3.9%2B-3D4A5C)](./requirements.txt)
+[![License: MIT](https://img.shields.io/badge/License-MIT-5A6068)](./LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/andymeng16-hub/clean-academic-pptx?style=flat&color=162B49)](https://github.com/andymeng16-hub/clean-academic-pptx/stargazers)
 
 > **智能体统一主入口**：[SKILL.md](./SKILL.md) ｜ **五阶段工程架构**：[ARCHITECTURE.md](./ARCHITECTURE.md) ｜ **AI 贡献披露**：[AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **完整法律与学术合规免责声明**：[DISCLAIMER.md](./DISCLAIMER.md)
 
