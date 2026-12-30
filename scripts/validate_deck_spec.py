@@ -34,6 +34,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from audit_slide_text import OMITTED_LEADING_ZERO_RE, auto_capitalize_phrase  # noqa: E402
 from design_tokens import FONT_PAIRINGS, PALETTE_FAMILIES, PALETTES, is_valid_palette_or_family  # noqa: E402
+from generative_art_engine import ALL_ART_STYLES  # noqa: E402
 from illustration_engine import validate_illustration_spec  # noqa: E402
 
 
@@ -131,6 +132,7 @@ ALLOWED_TOP_KEYS: Set[str] = {
     "native_charts",
     "target_duration_min",
     "frame_style",
+    "art_style",
 }
 
 ALLOWED_SLIDE_KEYS: Set[str] = {
@@ -553,6 +555,11 @@ def validate_deck_spec(
     if bm not in VALID_BACKDROP_MODES:
         report.issues.append(
             ValidationIssue("ERROR", "SCHEMA-ENUM", "deck.backdrop_mode", f"Invalid backdrop_mode '{bm}'.", f"Use one of: {sorted(VALID_BACKDROP_MODES)}.")
+        )
+    art_st = deck.get("art_style")
+    if art_st is not None and str(art_st).strip().lower() not in ALL_ART_STYLES:
+        report.issues.append(
+            ValidationIssue("ERROR", "SCHEMA-ENUM", "deck.art_style", f"Invalid art_style '{art_st}'.", f"Use one of: {sorted(ALL_ART_STYLES)}.")
         )
 
     slides = deck.get("slides")

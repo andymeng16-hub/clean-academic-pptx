@@ -44,6 +44,12 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from design_tokens import VisualSystem, get_visual_system  # noqa: E402
+from generative_art_engine import (  # noqa: E402
+    ALL_ART_STYLES,
+    GENERATIVE_ART_SCENES,
+    GENERATIVE_ART_STYLES,
+    render_generative_art,
+)
 
 
 def _esc(s: Any) -> str:
@@ -717,7 +723,7 @@ MOTIF_REGISTRY: Dict[str, Callable[[PenStyle, bool], str]] = {
 }
 
 VALID_MOTIFS: Set[str] = set(MOTIF_REGISTRY.keys())
-VALID_SCENES: Set[str] = {
+PEN_AND_INK_SCENES: Set[str] = {
     "cover_duet",
     "split_flow",
     "trio_chain",
@@ -725,6 +731,7 @@ VALID_SCENES: Set[str] = {
     "stage_vignette",
     "hub_orbit",
 }
+VALID_SCENES: Set[str] = PEN_AND_INK_SCENES | GENERATIVE_ART_SCENES
 
 
 def _place_motif(name: str, x: float, y: float, scale: float, st: PenStyle, accent: bool = False) -> str:
@@ -746,13 +753,26 @@ def _connector_svg(x1: float, y1: float, x2: float, y2: float, kind: str, st: Pe
 # 6 COMPOSITIONAL EDITORIAL SCENE SOLVERS
 # =============================================================================
 
-def render_illustration_spec(spec: Dict[str, Any], vs: VisualSystem, w: int = 460, h: int = 168) -> str:
+def render_illustration_spec(
+    spec: Dict[str, Any],
+    vs: VisualSystem,
+    w: int = 460,
+    h: int = 168,
+    default_art_style: str = "",
+) -> str:
     """
-    Compile a declarative `illustration_spec` JSON object into a razor-sharp,
-    single-palette, zero-text architectural pen-and-ink SVG illustration.
+    Compile a declarative `illustration_spec` JSON object into either:
+      - High-Craft Generative Editorial Art / FMCG Kinetic Posters (`bauhaus_gallery`,
+        `fmcg_pop_kinetic`, `editorial_risograph`, `topo_guilloche`), OR
+      - Architectural Pen-and-Ink Technical Schematics (`pen_and_ink` legacy scenes).
+    100% pure Python, single-palette locked, zero gradients, zero shadows, zero embedded text.
     """
-    st = PenStyle.from_vs(vs)
     scene = str(spec.get("scene") or "stage_vignette").strip().lower()
+    eff_style = str(spec.get("art_style") or default_art_style or "").strip().lower()
+    if scene in GENERATIVE_ART_SCENES or eff_style in GENERATIVE_ART_STYLES:
+        return render_generative_art(spec, vs, w=w, h=h, default_art_style=eff_style or "bauhaus_gallery")
+
+    st = PenStyle.from_vs(vs)
     alt = _esc(spec.get("alt_text") or f"Architectural editorial illustration ({scene})")
 
     if scene == "cover_duet":
@@ -886,7 +906,9 @@ def render_illustration_spec(spec: Dict[str, Any], vs: VisualSystem, w: int = 46
 
 
 ALLOWED_ILLUSTRATION_KEYS: Set[str] = {
+    "art_style",
     "scene",
+    "stage",
     "motif",
     "focal",
     "left_motif",
@@ -945,6 +967,15 @@ def validate_illustration_spec(spec: Any, loc: str) -> List[Tuple[str, str, str]
     scene = str(spec.get("scene") or "stage_vignette").strip().lower()
     if scene not in VALID_SCENES:
         errs.append(("SCHEMA-ILLUSTRATION-SCENE", f"{loc}.scene", f"Unknown scene '{scene}'. Choose from: {sorted(VALID_SCENES)}."))
+    if spec.get("art_style") and str(spec["art_style"]).strip().lower() not in ALL_ART_STYLES:
+        errs.append(("SCHEMA-ILLUSTRATION-STYLE", f"{loc}.art_style", f"Unknown art_style '{spec['art_style']}'. Choose from: {sorted(ALL_ART_STYLES)}."))
+    if spec.get("stage") is not None:
+        try:
+            st_n = int(spec["stage"])
+            if st_n < 1 or st_n > 4:
+                raise ValueError()
+        except Exception:
+            errs.append(("SCHEMA-ILLUSTRATION-STAGE", f"{loc}.stage", f"Invalid stage '{spec['stage']}'. Use integer 1, 2, 3, or 4."))
     if spec.get("connector") and str(spec["connector"]).strip().lower() not in VALID_CONNECTORS:
         errs.append(("SCHEMA-ILLUSTRATION-CONNECTOR", f"{loc}.connector", f"Unknown connector '{spec['connector']}'. Choose from: {sorted(VALID_CONNECTORS)}."))
     if spec.get("tilt") and str(spec["tilt"]).strip().lower() not in VALID_TILTS:
@@ -972,20 +1003,27 @@ def validate_illustration_spec(spec: Any, loc: str) -> List[Tuple[str, str, str]
 
 
 def format_illustration_catalog_text() -> str:
-    """Print an ultra-concise machine/LLM-friendly catalog of all 6 Scenes x 28 Motifs."""
+    """Print an ultra-concise machine/LLM-friendly catalog of Art Directions & Scenes."""
     lines = [
-        "=== Pure-Python Compositional Editorial Illustration Engine (v9.0.0) ===",
-        "Zero external image APIs · Zero raw SVG math · Strict single-palette lock · Zero text inside art",
+        "=== Pure-Python Generative Editorial Art & FMCG Kinetic Engine (v9.1.0) ===",
+        "Zero external image APIs · Zero clipart icons · Zero raw SVG math · Single-palette locked",
         "",
-        "6 Compositional Scenes (`illustration_spec.scene`):",
-        '  1. cover_duet     -> {"scene":"cover_duet","top_motif":"document_book","top_companion":"magnifier","bottom_motif":"factory_stack","bottom_companion":"dial_gauge","bottom_secondary":"balance_pan_tool"}',
-        '  2. split_flow     -> {"scene":"split_flow","left_motif":"report_page","connector":"dotted_line","right_motif":"archive_folder"}',
-        '  3. trio_chain     -> {"scene":"trio_chain","nodes":[{"motif":"factory_stack"},{"motif":"dial_gauge","focal":true},{"motif":"balance_pan_tool"}],"connector":"dotted_line"}',
-        '  4. balance_scale  -> {"scene":"balance_scale","left_motif":"certificate_seal","right_motif":"factory_stack","tilt":"right_heavier"}',
-        '  5. stage_vignette -> {"scene":"stage_vignette","motif":"corpus_stack_funnel","focal":true}',
-        '  6. hub_orbit      -> {"scene":"hub_orbit","center_motif":"network_mesh","satellites":["document_book","factory_stack","dial_gauge","certificate_seal"]}',
+        "4 Generative Art Directions (`deck.art_style` or `--art-style` or `illustration_spec.art_style`):",
+        "  1. bauhaus_gallery     — MOMA / Bauhaus constructive geometry, bold arches, op-art line sweeps (default art)",
+        "  2. fmcg_pop_kinetic    — High-energy FMCG brand campaign: diagonal slashes, variable-radius halftone waves, kinetic cuts",
+        "  3. editorial_risograph — Indie art magazine silkscreen: 2-plate duotone registration offset, stipple screening, cut-paper forms",
+        "  4. topo_guilloche      — Nature / Businessweek parametric topographic contour waves & guilloche orbital rings",
+        "  (+ pen_and_ink         — Optional architectural pen-and-ink technical schematics across 28 domain motifs)",
         "",
-        f"28 Architectural Pen-and-Ink Motifs ({len(VALID_MOTIFS)} total):",
+        "6 Generative Poster Scenes (ZERO clipart, work seamlessly across ALL 4 Art Directions):",
+        '  1. cover_poster       -> {"scene":"cover_poster"}',
+        '  2. contrast_order     -> {"scene":"contrast_order"}',
+        '  3. contrast_tension   -> {"scene":"contrast_tension"}',
+        '  4. stage_series       -> {"scene":"stage_series","stage":1}  (stages 1, 2, 3, 4 form a continuous 4-poster gallery sequence!)',
+        '  5. equilibrium_poster -> {"scene":"equilibrium_poster","tilt":"right_heavier"}  (left_heavier | balanced | right_heavier)',
+        '  6. orbital_matrix     -> {"scene":"orbital_matrix"}',
+        "",
+        f"Legacy Architectural Pen-and-Ink Mode (`art_style: 'pen_and_ink'`, scenes: cover_duet, split_flow, trio_chain, balance_scale, stage_vignette, hub_orbit; {len(VALID_MOTIFS)} motifs):",
     ]
     for grp, ms in MOTIF_GROUPS:
         lines.append(f"  - {grp}: {', '.join(ms)}")

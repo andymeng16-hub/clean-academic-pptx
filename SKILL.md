@@ -8,12 +8,12 @@ description: >-
   command (`run_strict_pipeline.py`) accepting .json, .html, or .pptx inputs safely on any LLM.
 license: MIT
 metadata:
-  version: "9.0.0"
-  architecture: "5-Stage Modular Architecture (`ARCHITECTURE.md`): Stage 1 Asset-First Intake & Pacing (`asset_intake.py`) -> Stage 2 3-Direction Taste Board (`direction_explorer.py`, `--explore`) -> Stage 3 Outcome-Only Contract & Humanizer Gates -> Stage 4 Direction B Native-Editable Engine + Zero-API Pure-Python Illustration Engine (`illustration_engine.py`: 6 Scenes x 28 Motifs via `illustration_spec`) + Shared `ooxml_kit.py` -> Stage 5 Hard Audit + Offline Rehearsal (`web_rehearsal.py`, `--web-deck`)"
+  version: "9.1.0"
+  architecture: "5-Stage Architecture (`ARCHITECTURE.md`): Stage 1 Asset Intake & Pacing (`asset_intake.py`) -> Stage 2 3-Direction Board (`direction_explorer.py`, `--explore`) -> Stage 3 Humanizer Gates -> Stage 4 Direction B Native Engine + Generative Art/FMCG Engine (`generative_art_engine.py`, `illustration_engine.py`) + `ooxml_kit.py` -> Stage 5 Hard Audit + Offline Rehearsal (`web_rehearsal.py`)"
   standards: "International Editorial Magazine Typography, 12x8 Editorial Grid Design, Mayer Multimedia Learning (2009), Kosslyn Clear and to the Point (2007), UCSD Multimedia Best Practices, ABS 4* / UTD24 Empirical Standards, Tufte Data-Ink Discipline, think-cell Quantitative Clarity, LaTeX Beamer Structure, Academic Humanizer (MIT)"
 ---
 
-# Clean Academic PPTX Skill (`clean-academic-pptx` · 研报级原生可编辑与纯 Python 插画架构 v9.0)
+# Clean Academic PPTX Skill (`clean-academic-pptx` · 研报级原生可编辑与纯 Python 艺术插画架构 v9.1)
 
 > **Architecture First (`v9.0.0`)** — Full 5-stage map: [ARCHITECTURE.md](./ARCHITECTURE.md). Unified EN/ZH entry with auto-CJK free fonts, Direction B native-editable structural grammar (sharp 90° Solid Primary headers + pure-white hairline modules + native OOXML arrows, ZERO slop cards/dead bitmaps), pure-Python `illustration_spec` engine, `0.67..12.67 in` clamping, and ONE command (`run_strict_pipeline.py`).
 
@@ -49,6 +49,7 @@ Follow these **5 unbreakable mechanical rules** verbatim (NEVER improvise raw `p
    # Power flags on the SAME command:
    #   --list-palettes                 # Print 4 Color Families (19 WCAG palettes) & 3 Canvas Modes
    #   --palette <family_or_palette>   # Lock direction (minimalist_monochrome, classic_academic, botanical_archival, tonal_azure)
+   #   --art-style <style>             # Generative art direction (bauhaus_gallery, fmcg_pop_kinetic, editorial_risograph, topo_guilloche, pen_and_ink)
    #   --native-charts                 # Emit supported bar/line/clustered/stacked charts as right-click editable PowerPoint <c:chart>
    #   --reveal --dim-after            # Enable restrained click-by-click <p:timing> progressive reveal (works on BOTH engines!)
    #   --web-deck <rehearsal.html>     # Also emit a 100% offline single-file interactive rehearsal deck (notes + timer + S-key view)
@@ -86,7 +87,7 @@ Follow these **5 unbreakable mechanical rules** verbatim (NEVER improvise raw `p
    - **DIRECTION B NATIVE-EDITABLE RESEARCH-REPORT ENGINE (`v8.0.0` — 彻底清除 AI 卡片、死图截屏与尺寸错位)**:
      - **Exact 12×8 Bounds & Real PPTX Typography (`13.333 × 7.500 in`, `0.75 pt/px`)**: Clamps every shape strictly inside `C1..C12` (`0.67..12.67 in`), `R1` titles `30 pt`, cover `45 pt` (zero dashes / zero `9.8 pt` micro-labels), body `14.6–16.1 pt`, tables `13.9–15.0 pt`, footer `11.25 pt`.
      - **100% Native Editable Structural Layouts (`pics == 0`)**: `research_report_synthesis`, `editorial_parallel`, `editorial_process`, `editorial_hub`, and `editorial_pyramid` compile directly into native editable PowerPoint rectangles, textboxes, and OOXML `<a:tailEnd type="triangle"/>` arrows (ZERO whole-slide PNG screenshots, pastel slop cards, narrow side stripes, `VS` diamonds, or `01/02/03` card clichés). Only genuine empirical/scientific plots emit 300-DPI figures (`data-genuine-figure="1"`), enforced post-build by **Gates H5–H8** (`R03-HTML-BOUNDS`, `R01-HTML-ACCENT-STRIPE`, `R03-HTML-MIN-FONT`, `R03-HTML-DEAD-BITMAP`).
-     - **Pure-Python Illustration Engine (`v9.0.0` — 零外部生图 API・任意模型通用)**: Never ship 3+ consecutive text-only box slides. Any LLM (even lightweight/text-only, NO image API) draws flat pen-and-ink art (`#FFFFFF`, 3-weight pen + hatching, locked `Primary` + 1 `Accent`, **ZERO text inside art**) via declarative `illustration_spec` (`6` scenes: `cover_duet`, `split_flow`, `trio_chain`, `balance_scale`, `stage_vignette`, `hub_orbit` × `28` motifs; run `python3 scripts/illustration_engine.py --list`). Gate 1 blocks invalid enums & `text`/`color`/`gradient`. Floors: `cover >= 4.5×5.5"`, `contrast >= 1.55"`, `process >= 1.40"`, `hub >= 2.10"`, `magazine chart >= 2.80"` (`figure_path` & 12 `schematic` aliases supported; see [visual_and_rendering_guide.md](./references/visual_and_rendering_guide.md)).
+     - **Pure-Python Generative Art & FMCG Engine (`v9.1.0` — 艺术风/快销风/丝网印/拓扑纹・零 API)**: Never ship 3+ text-only slides or tiny clipart icons. Set `art_style` (or `--art-style`) to **`bauhaus_gallery`** (Bauhaus massing + op-art sweeps), **`fmcg_pop_kinetic`** (FMCG diagonal cuts + halftone waves), **`editorial_risograph`** (duotone silkscreen offset), or **`topo_guilloche`** (parametric contours) with 6 poster scenes (`cover_poster`, `contrast_order`, `contrast_tension`, `stage_series` 1..4, `equilibrium_poster`, `orbital_matrix`). Zero gradients/shadows/text inside art; single-palette locked (`pen_and_ink`/`figure_path`/`schematic` supported; `--list`). Floors: `cover >= 4.5×5.5"`, `contrast >= 1.55"`, `process >= 1.40"`, `hub >= 2.10"`, `magazine >= 2.80"`.
      - **Logic × Native Direction B Structural Grammar**:
        - `research_report_synthesis`: `R1` title → flex `R2` `lead_bullets` → 2–3 sharp 90° Solid-Header white-hairline `zones` (or `table`/`chart_spec`) → optional `R8` Solid Primary bar.
        - `editorial_parallel`: `2` items (`versus`, dual framed modules), `3` items (horizontal banded research ledger), `4–6` items (`matrix`, sharp 90° grid).

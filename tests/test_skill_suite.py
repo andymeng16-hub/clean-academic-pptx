@@ -3155,8 +3155,9 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
         import illustration_engine
         from pptx import Presentation
 
-        # 1. All 6 scenes & all 28 motifs render valid, zero-text, zero-gradient, zero-shadow palette-locked SVGs
-        self.assertEqual(len(illustration_engine.VALID_SCENES), 6)
+        # 1. All 6 pen-and-ink + 6 generative art scenes (12 total) & all 28 motifs render valid, zero-text, zero-gradient, zero-shadow palette-locked SVGs
+        self.assertEqual(len(illustration_engine.PEN_AND_INK_SCENES), 6)
+        self.assertEqual(len(illustration_engine.VALID_SCENES), 12)
         self.assertEqual(len(illustration_engine.VALID_MOTIFS), 28)
         vs = design_tokens.get_visual_system("oxford_editorial", "editorial_serif_sans")
 
@@ -3336,6 +3337,136 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             for pic in s3_pics:
                 self.assertGreaterEqual(pic.height / 914400.0, 1.40)
             self.assertGreaterEqual(s4_pics[0].height / 914400.0, 2.05)
+            for s_i, sl in enumerate(prs.slides, 1):
+                for sh in sl.shapes:
+                    self.assertGreaterEqual(sh.left / 914400.0, 0.60, f"Slide {s_i} left bleed")
+                    self.assertLessEqual((sh.left + sh.width) / 914400.0, 12.72, f"Slide {s_i} right bleed")
+
+    def test_v91_generative_art_and_fmcg_kinetic_styles(self) -> None:
+        """v9.1.0: All 4 non-clipart generative art styles (bauhaus_gallery, fmcg_pop_kinetic, editorial_risograph, topo_guilloche) x 6 poster scenes render single-palette zero-text SVGs and compile end-to-end via --art-style."""
+        import subprocess
+        import generative_art_engine
+        import html_to_pptx
+        import illustration_engine
+        from pptx import Presentation
+
+        self.assertEqual(
+            generative_art_engine.GENERATIVE_ART_STYLES,
+            {"bauhaus_gallery", "fmcg_pop_kinetic", "editorial_risograph", "topo_guilloche"},
+        )
+        self.assertEqual(len(generative_art_engine.GENERATIVE_ART_SCENES), 6)
+        vs = design_tokens.get_visual_system("oxford_editorial", "editorial_serif_sans")
+
+        # 1. Every style x every scene (plus stages 1..4) renders crisp, unique-clipId, zero-text, zero-gradient, zero-shadow SVGs
+        clip_ids = set()
+        for style in sorted(generative_art_engine.GENERATIVE_ART_STYLES):
+            for sc in sorted(generative_art_engine.GENERATIVE_ART_SCENES):
+                specs = [{"scene": sc, "art_style": style, "stage": st_n} for st_n in (1, 2, 3, 4)] if sc == "stage_series" else [{"scene": sc, "art_style": style}]
+                for sp_i in specs:
+                    svg = illustration_engine.render_illustration_spec(sp_i, vs, w=460, h=180)
+                    self.assertIn('data-genuine-figure="1"', svg)
+                    self.assertNotIn("<text", svg)
+                    self.assertNotIn("linearGradient", svg)
+                    self.assertNotIn("feDropShadow", svg)
+                    import re as _re
+                    m = _re.search(r'clipPath id="(ga_clip_\d+)"', svg)
+                    self.assertIsNotNone(m, f"Missing unique clipPath id in {style}/{sc}")
+                    self.assertNotIn(m.group(1), clip_ids, "Duplicate clipPath id across inline SVGs")
+                    clip_ids.add(m.group(1))
+
+        # 2. Gate-1 validation rejects invalid top-level art_style and invalid stage
+        bad_art = {
+            "mode": "paper_seminar",
+            "palette": "classic_academic",
+            "font_pairing": "editorial_serif_sans",
+            "art_style": "neon_cyberpunk_slop",
+            "slides": [
+                {
+                    "layout": "cover_editorial",
+                    "title": "Bad Art Style Check",
+                    "illustration_spec": {"scene": "stage_series", "stage": 9},
+                }
+            ],
+        }
+        v_rep = validate_deck_spec.validate_deck_spec(bad_art)
+        self.assertFalse(v_rep.passed)
+        codes = {i.code for i in v_rep.issues}
+        self.assertIn("SCHEMA-ENUM", codes)
+        self.assertIn("SCHEMA-ILLUSTRATION-STAGE", codes)
+
+        if not html_to_pptx.playwright_html_available():
+            self.skipTest("Playwright Chrome not available")
+
+        # 3. End-to-end compile with --art-style fmcg_pop_kinetic using declarative poster scenes
+        art_deck = {
+            "mode": "paper_seminar",
+            "palette": "classic_academic",
+            "font_pairing": "editorial_serif_sans",
+            "art_style": "fmcg_pop_kinetic",
+            "short_title": "FMCG Kinetic Editorial Test",
+            "slides": [
+                {
+                    "layout": "cover_editorial",
+                    "kicker": "Working Paper Seminar",
+                    "title": "FMCG Kinetic Editorial Art Deck",
+                    "subtitle": "Zero-API Procedural Halftone And Geometric Poster Art",
+                    "illustration_spec": {"scene": "cover_poster"},
+                    "meta_phrases": ["Research Author", "Department Of Economics"],
+                    "meta_phrase": "December 2026",
+                },
+                {
+                    "layout": "research_report_synthesis",
+                    "title": "Contrast: Surface Order Versus Physical Tension",
+                    "lead_bullets": [
+                        {"lead_in": "Art Direction", "text": "Full-bleed halftone geometry replaces literal clipart icons."}
+                    ],
+                    "zones": [
+                        {
+                            "header": "Surface Order",
+                            "subhead": "Lookup Path",
+                            "illustration_spec": {"scene": "contrast_order"},
+                            "bullets": [{"lead_in": "Low Friction", "text": "Ordered halftone grid conveys rapid registry indexing."}],
+                        },
+                        {
+                            "header": "Physical Depth",
+                            "subhead": "Recompute Path",
+                            "focal": True,
+                            "illustration_spec": {"scene": "contrast_tension"},
+                            "bullets": [{"lead_in": "High Rigor", "text": "Sweeping halftone wave conveys physical measurement intensity."}],
+                        },
+                    ],
+                    "bottom_takeaway": "Hypothesis: Distinct visual massing clarifies asymmetric verification regimes immediately.",
+                    "source": "Source: Generative Editorial Art Verification.",
+                },
+                {
+                    "layout": "empirical_figure_dominant",
+                    "title": "Pipeline: Continuous Four-Stage Art Sequence",
+                    "chart_spec": {
+                        "type": "editorial_process",
+                        "steps": [
+                            {"code": "01", "phase": "Raw Field", "title": "Corpus Extraction", "illustration_spec": {"scene": "stage_series"}, "detail": "Screen candidate corpus.", "output": "N = 344,440"},
+                            {"code": "02", "phase": "Partition", "title": "Boundary Split", "illustration_spec": {"scene": "stage_series"}, "detail": "Separate structured claims.", "output": "AUC: 0.9941"},
+                            {"code": "03", "phase": "Gate", "title": "Schema Audit", "illustration_spec": {"scene": "stage_series"}, "detail": "Inspect borderline cases.", "output": "Band: 0.05-0.95"},
+                            {"code": "04", "phase": "Core", "title": "Focal Share", "illustration_spec": {"scene": "stage_series"}, "detail": "Distill physical measurements.", "output": "1.47%", "focal": True},
+                        ],
+                    },
+                    "source": "Source: Generative Stage Sequence Verification.",
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            sp = td_path / "fmcg_v91.json"
+            sp.write_text(json.dumps(art_deck, ensure_ascii=False), encoding="utf-8")
+            out_pptx = td_path / "fmcg_v91.pptx"
+            res = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_pptx), "--art-style", "bauhaus_gallery", "--no-ledger"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res.stdout)
+            prs = Presentation(str(out_pptx))
+            self.assertEqual(len(prs.slides), 3)
             for s_i, sl in enumerate(prs.slides, 1):
                 for sh in sl.shapes:
                     self.assertGreaterEqual(sh.left / 914400.0, 0.60, f"Slide {s_i} left bleed")

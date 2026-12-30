@@ -225,8 +225,10 @@ def _render_module_visual(
     h_px: int,
     base_dir: Path,
     wrap_cls: str = "db-mod-vis",
+    deck_art_style: str = "",
+    stage_hint: Optional[int] = None,
 ) -> str:
-    """Render an optional per-module editorial illustration (`figure_path`, pure-Python `illustration_spec`, or flat `schematic`)."""
+    """Render an optional per-module editorial artwork (`figure_path`, pure-Python `illustration_spec`, or flat `schematic`)."""
     if obj.get("figure_path"):
         fp = Path(obj["figure_path"])
         if not fp.is_absolute():
@@ -240,7 +242,10 @@ def _render_module_visual(
             )
             return f'<div class="{wrap_cls}" style="height:{h_px}px;">{img_tag}</div>'
     if isinstance(obj.get("illustration_spec"), dict):
-        svg_s = render_illustration_spec(obj["illustration_spec"], vs, w=w_px, h=h_px)
+        ispec = dict(obj["illustration_spec"])
+        if stage_hint is not None and "stage" not in ispec:
+            ispec["stage"] = stage_hint
+        svg_s = render_illustration_spec(ispec, vs, w=w_px, h=h_px, default_art_style=deck_art_style)
         return f'<div class="{wrap_cls}" style="height:{h_px}px;">{svg_s}</div>'
     if obj.get("schematic"):
         svg_s = svg_editorial_schematic(
@@ -251,7 +256,12 @@ def _render_module_visual(
 
 
 def _render_native_direction_b_structure(
-    cs: Dict[str, Any], vs: VisualSystem, w_px: int, h_px: int, base_dir: Optional[Path] = None
+    cs: Dict[str, Any],
+    vs: VisualSystem,
+    w_px: int,
+    h_px: int,
+    base_dir: Optional[Path] = None,
+    deck_art_style: str = "",
 ) -> str:
     """
     Direction B Structural Research-Report / Grant-Defense Native DOM Renderer (v8.0.0):
@@ -279,7 +289,7 @@ def _render_native_direction_b_structure(
                 tag_tok = str(it.get("stat") or it.get("kicker") or it.get("subtitle") or it.get("code") or f"{idx + 1:02d}")
                 title_s = str(it.get("title") or "")
                 inner_p: List[str] = []
-                vis_h = _render_module_visual(it, vs, 480, 168, bdir, wrap_cls="db-mod-vis")
+                vis_h = _render_module_visual(it, vs, 480, 168, bdir, wrap_cls="db-mod-vis", deck_art_style=deck_art_style)
                 if vis_h:
                     inner_p.append(vis_h)
                 if it.get("subtitle") and tag_tok != str(it.get("subtitle")):
@@ -357,7 +367,7 @@ def _render_native_direction_b_structure(
             txt_cls = "db-step-txt dense" if n >= 5 else "db-step-txt"
             vis_w = 224 if n >= 4 else 300
             vis_h_st = 144 if n >= 4 else 156
-            vis_s = _render_module_visual(st, vs, vis_w, vis_h_st, bdir, wrap_cls="db-step-vis")
+            vis_s = _render_module_visual(st, vs, vis_w, vis_h_st, bdir, wrap_cls="db-step-vis", deck_art_style=deck_art_style, stage_hint=idx + 1)
             out_html = f'<div class="db-step-out {"accent" if is_f else ""}">{_esc(out_s)}</div>' if out_s else ""
             row_parts.append(
                 f'<div class="{box_cls}" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
@@ -385,7 +395,7 @@ def _render_native_direction_b_structure(
         branches = [b for b in (cs.get("branches") or cs.get("items") or []) if isinstance(b, dict)][:5]
 
         hub_tag = str(hub.get("code") or hub.get("kicker") or ("CORE SYNTHESIS" if not is_div else "CORE ARCHITECTURE"))
-        hub_vis = _render_module_visual(hub, vs, 316, 216, bdir, wrap_cls="db-hub-vis")
+        hub_vis = _render_module_visual(hub, vs, 316, 216, bdir, wrap_cls="db-hub-vis", deck_art_style=deck_art_style)
         hub_cls = "db-hub-box has-vis" if hub_vis else "db-hub-box"
         hub_html = (
             f'<div class="{hub_cls}" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
@@ -486,12 +496,13 @@ def _figure_or_svg(
     base_dir: Path,
     *,
     deck_native_charts: bool = False,
+    deck_art_style: str = "",
 ) -> str:
     if sdata.get("chart_spec"):
         cs = sdata["chart_spec"]
         ctype = str(cs.get("type") or "")
         if ctype in NATIVE_STRUCTURAL_CHARTS:
-            return _render_native_direction_b_structure(cs, vs, w_px, h_px, base_dir=base_dir)
+            return _render_native_direction_b_structure(cs, vs, w_px, h_px, base_dir=base_dir, deck_art_style=deck_art_style)
         inner_svg = _mark_genuine_figure(render_chart_html_snippet(cs, vs, w_px, h_px))
         if is_native_chart_eligible(cs, deck_native_charts=deck_native_charts):
             b64_spec = base64.b64encode(json.dumps(cs, ensure_ascii=False).encode("utf-8")).decode("ascii")
@@ -507,7 +518,7 @@ def _figure_or_svg(
             alt = _esc(sdata.get("alt_text") or sdata.get("title") or fp.stem)
             return f'<img data-genuine-figure="1" src="data:{mime};base64,{b64}" style="display:block;max-width:{w_px}px;max-height:{h_px}px;width:auto;height:auto;margin:0 auto;object-fit:contain;" alt="{alt}"/>'
     if isinstance(sdata.get("illustration_spec"), dict):
-        return render_illustration_spec(sdata["illustration_spec"], vs, w=w_px, h=h_px)
+        return render_illustration_spec(sdata["illustration_spec"], vs, w=w_px, h=h_px, default_art_style=deck_art_style)
     if sdata.get("schematic"):
         return svg_editorial_schematic(str(sdata["schematic"]), vs, w=w_px, h=h_px, alt_text=str(sdata.get("alt_text") or sdata.get("title") or ""))
     return ""
@@ -1112,13 +1123,14 @@ def _render_slide_html(
 ) -> str:
     layout = str(sdata.get("layout", "empirical_figure_dominant"))
     deck_native_charts = bool((deck_spec or {}).get("native_charts", False))
+    deck_art_style = str((deck_spec or {}).get("art_style") or "").strip().lower()
     s_attrs = _slide_meta_attrs(sdata, deck_spec)
     e_cols = vs.palette.get_entity_colors()
     e_tints = vs.palette.get_entity_tints()
     body_parts: List[str] = []
 
     def _fig(obj: Dict[str, Any], w_px: int, h_px: int) -> str:
-        return _figure_or_svg(obj, vs, w_px, h_px, base_dir, deck_native_charts=deck_native_charts)
+        return _figure_or_svg(obj, vs, w_px, h_px, base_dir, deck_native_charts=deck_native_charts, deck_art_style=deck_art_style)
 
     if layout == "cover_editorial":
         has_plate = bool(sdata.get("chart_spec") or sdata.get("figure_path") or sdata.get("illustration_spec") or sdata.get("schematic"))
@@ -1155,7 +1167,7 @@ def _render_slide_html(
         if has_plate:
             plate_h = 540 if sdata.get("chart_spec") else 594
             plate_w = 432 if sdata.get("chart_spec") else 460
-            plate_svg = _figure_or_svg(sdata, vs, plate_w, plate_h, base_dir)
+            plate_svg = _figure_or_svg(sdata, vs, plate_w, plate_h, base_dir, deck_art_style=deck_art_style)
             if sdata.get("chart_spec"):
                 plate_cap = _esc((sdata.get("chart_spec") or {}).get("plate_title", "FIG. 01 — ARCHITECTURAL PLATE"))
                 plate_scale = _esc((sdata.get("chart_spec") or {}).get("plate_scale", "1 : 200"))
@@ -1434,7 +1446,7 @@ def _render_slide_html(
             "summary_arrow": sdata.get("bottom_takeaway") or "",
         }
         if str(cs.get("type") or "") in NATIVE_STRUCTURAL_CHARTS:
-            body_parts.append(f'<div class="emp-full">{_render_native_direction_b_structure(cs, vs, 1152, 520, base_dir=base_dir)}</div>')
+            body_parts.append(f'<div class="emp-full">{_render_native_direction_b_structure(cs, vs, 1152, 520, base_dir=base_dir, deck_art_style=deck_art_style)}</div>')
         else:
             body_parts.append(f'<div class="emp-full">{_mark_genuine_figure(render_chart_html_snippet(cs, vs, 1152, 480))}</div>')
 
@@ -1467,7 +1479,7 @@ def _render_slide_html(
                     has_vis = True
                 elif zn.get("figure_path") or zn.get("illustration_spec") or zn.get("schematic"):
                     vis_h_px = 162 if (zn.get("bullets") or zn.get("text")) else max(220, est_stage_h - 96)
-                    z_inner.append(_render_module_visual(zn, vs, max(220, z_w - 56), vis_h_px, base_dir, wrap_cls="db-mod-vis"))
+                    z_inner.append(_render_module_visual(zn, vs, max(220, z_w - 56), vis_h_px, base_dir, wrap_cls="db-mod-vis", deck_art_style=deck_art_style))
                     has_vis = True
                 if zn.get("table"):
                     z_inner.append(_render_booktabs_table_html(zn["table"], vs, compact=True))
@@ -1657,7 +1669,7 @@ def _render_slide_html(
                 if zn.get("chart_spec"):
                     parts_z.append(_fig(zn, in_w, max(140, fig_h)))
                 else:
-                    parts_z.append(_render_module_visual(zn, vs, in_w, max(120, min(180, fig_h)), base_dir, wrap_cls="db-mod-vis"))
+                    parts_z.append(_render_module_visual(zn, vs, in_w, max(120, min(180, fig_h)), base_dir, wrap_cls="db-mod-vis", deck_art_style=deck_art_style))
             if zn.get("table"):
                 parts_z.append(_render_booktabs_table_html(zn["table"], vs, compact=True))
             if zn.get("metrics"):

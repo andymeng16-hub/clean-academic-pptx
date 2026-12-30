@@ -18,9 +18,31 @@ Rather than memorizing or cloning fixed external slide templates, design **every
 
 ---
 
-## Part 0.5 — Pure-Python Editorial Pen-and-Ink Illustration Engine, Size Floors & Rules (`v9.0.0`)
+## Part 0.5 — Pure-Python Generative Art, FMCG Kinetic & Pen-and-Ink Engine (`v9.1.0`)
 
-Clean framing and alignment alone are NOT enough if conceptual, methodology, and mechanism slides remain walls of text-filled boxes. To guarantee that **ANY LLM** (including lightweight, offline, or text-only models with **ZERO external image-generation model**) produces crisp Monocle / Economist / Nature architectural line art with **ZERO raw SVG coordinate math**, `clean-academic-pptx` ships a pure-Python Compositional Pen-and-Ink Illustration Engine (`scripts/illustration_engine.py`).
+Clean framing and alignment alone are NOT enough if conceptual, methodology, and mechanism slides remain walls of text-filled boxes—or rely on tiny enlarged clipart icons. To guarantee that **ANY LLM** (including lightweight, offline, or text-only models with **ZERO external image-generation API**) produces gallery-grade art or high-energy FMCG brand visuals with **ZERO raw SVG coordinate math**, `clean-academic-pptx` ships `scripts/generative_art_engine.py` + `scripts/illustration_engine.py`.
+
+### 4 Zero-API Generative Art Directions (`deck.art_style` or `--art-style`)
+
+| Art Direction (`art_style`) | Visual Character & Craft Signature | Best Fit |
+|---|---|---|
+| **`bauhaus_gallery`** *(Default Art)* | Monumental quarter-circle arches, op-art variable line-width sweeps, cantilevered stepped blocks, negative-space cutouts, crisp single Accent sun | Modern monograph talks, architecture/design, strategy & policy keynotes |
+| **`fmcg_pop_kinetic`** | Full-bleed diagonal energy slashes, flowing variable-radius Pop-Art halftone dot waves, kinetic ribbon slices, slanted optical bursts | Fast-moving consumer / marketing / brand strategy / high-energy empirical launches |
+| **`editorial_risograph`** | Authentic 2-plate offset silkscreen registration (`+8px` duotone shift), variable-density halftone dot screening, Matisse/cut-paper eclipse shapes, 4-corner printmaker marks | Indie magazine essays, humanities, social sciences, ESG & cultural talks |
+| **`topo_guilloche`** | 24–30 mathematically interpolated topographic elevation contours, crimson peak ridges, precision Guilloché orbital eye & singularity | Nature/Science/Economist quantitative seminars, climate/energy, econometrics |
+| **`pen_and_ink`** *(Technical Legacy)* | 3-weight architectural technical pen lines + parallel hatching across 28 concrete domain motifs | Engineering diagrams & institutional/instrument schematics |
+
+### 6 Zero-Coordinate Generative Poster Scenes (`GENERATIVE_ART_SCENES`)
+
+Set `"art_style": "fmcg_pop_kinetic"` (or any of the 4 styles) once at top level, then drop a 1-line `illustration_spec` into any visual slot:
+- `{"scene": "cover_poster"}` — Full-bleed vertical cover hero poster (`460 × 594`)
+- `{"scene": "contrast_order"}` — Wide module plate expressing surface order / lookup / status quo (`504 × 162`)
+- `{"scene": "contrast_tension"}` — Wide module plate expressing depth / physical intensity / focal mechanism (`504 × 162`)
+- `{"scene": "stage_series", "stage": 1}` *(1..4)* — Continuous 4-poster progressive graphic sequence across multi-stage pipelines (`224 × 148`, auto-numbered `1..4` inside `editorial_process`!)
+- `{"scene": "equilibrium_poster", "tilt": "right_heavier"}` — Sculptural asymmetric cantilever equilibrium poster (`320 × 224`)
+- `{"scene": "orbital_matrix"}` — Concentric gravity field & radial convergence matrix (`420 × 260`)
+
+*(Reference pen-and-ink motif sheet below remains supported when `art_style: "pen_and_ink"` is chosen:)*
 
 ![Pure-Python Editorial Pen-and-Ink Illustration Engine Catalog](../assets/illustration_engine_catalog.png)
 

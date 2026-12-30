@@ -150,6 +150,7 @@ def main() -> int:
     parser.add_argument("--allow-custom-fonts", action="store_true", help="Unlock custom_fonts override")
     parser.add_argument("--no-manifest", action="store_true", help="Suppress data/citation verification manifest on approval")
     parser.add_argument("--palette", type=str, default=None, help="Override palette or color family (e.g. minimalist_monochrome, classic_academic, botanical_archival, tonal_azure, or any of the 19 palette presets)")
+    parser.add_argument("--art-style", type=str, default=None, help="Override generative editorial art direction (bauhaus_gallery, fmcg_pop_kinetic, editorial_risograph, topo_guilloche, pen_and_ink)")
     parser.add_argument("--mode", choices=("paper_seminar", "grant_proposal"), default="paper_seminar", help="Academic mode for .pptx redesign ingestion")
     parser.add_argument(
         "--renderer",
@@ -279,6 +280,8 @@ def main() -> int:
     active_spec = copy.deepcopy(spec)
     if args.palette:
         active_spec["palette"] = args.palette
+    if args.art_style:
+        active_spec["art_style"] = args.art_style
     if args.native_charts:
         active_spec["native_charts"] = True
     if args.reveal:

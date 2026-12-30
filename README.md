@@ -3,7 +3,7 @@
 **去 AI 味学术与研报 12×8 栅格 PPTX 生成与重排技能（中英双语幻灯片均适用）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-9.0.0-B83A2D.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-9.1.0-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/layout_and_chart_guide.md)
 
 > **智能体统一主入口**：[SKILL.md](./SKILL.md) ｜ **五阶段工程架构**：[ARCHITECTURE.md](./ARCHITECTURE.md) ｜ **AI 贡献披露**：[AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **完整法律与学术合规免责声明**：[DISCLAIMER.md](./DISCLAIMER.md)
@@ -100,7 +100,7 @@
 
 ---
 
-## 五阶段清晰工程架构与纯 Python 钢笔线稿插画引擎（`v9.0.0`）
+## 五阶段清晰工程架构与纯 Python 艺术 / 快销视觉引擎（`v9.1.0`）
 
 为彻底消除“脚本职责交叉、双引擎能力割裂、结构页退化为死图截屏、AI 卡片回潮以及依赖外部文生图接口”等问题，本仓库采用 **5 个职责单一的模块化流水线阶段**（完整架构图与模块映射见 [ARCHITECTURE.md](./ARCHITECTURE.md)），全部挂载在唯一命令 `scripts/run_strict_pipeline.py` 下：
 
@@ -109,7 +109,7 @@
 3. **Stage 3 · 窄桥底线与双轨规范**：将 6 条不可妥协的结果底线与执行手段解耦，强化字段白名单、去 AI 化与防备注泄露闸门。
 4. **Stage 4 · 研报级原生可编辑结构语法 ＋ 纯 Python 声明式插画引擎（`scripts/illustration_engine.py`）＋ 共享 OOXML 底座（`scripts/ooxml_kit.py`）**：
    - **100% 原生可编辑结构页（零整页死图、零粉底 AI 卡片）**：论点先行综合页（`research_report_synthesis`）、并列对比、多阶段流程、总分架构与金字塔全部以**纯白 `#FFFFFF` 画布 ＋ 实心直角主色抬头条 ＋ 细线直角白底模块 ＋ 原生 OOXML 矢量箭头**直接编译为可点击修改的 PowerPoint 对象；仅真正的实证/统计图与学术插画以高清矢量/300 DPI 嵌入。
-   - **零外部生图 API · 任意大模型通用的纯 Python 钢笔线稿插画引擎（`v9.0.0`）**：无需任何外部文生图模型，也不要求大模型手写原始矢量路径坐标——**任何推理或纯文本轻量模型**只需在 `deck.json` 中填写极简声明式 `illustration_spec`（**6 种专业构图场景 × 28 种跨学科建筑钢笔线稿母题**），即可由纯 Python 引擎按三级技术针管笔线宽、精细建筑平行排线、锁死单一色板（主色＋至多 1 处强调焦点）、纯白 `#FFFFFF` 底面与**严格零图内文字**的规则确定性生成醒目插画（封面 `>= 4.5×5.5 in`、双栏对比 `>= 1.55 in`、流程线稿 `>= 1.40 in`、综合框 `>= 2.10 in`），同时第一道白名单闸门自动校验场景/母题枚举并拦截任何非法文字或自定义杂色。如需接入作者自绘或外部纯白底线稿，仍兼容 `figure_path`（自动清除近白灰边融入纯白底）与 12 种内置 `schematic` 快捷别名。
+   - **零外部生图 API · 纯 Python 艺术风与快销动感视觉引擎（`v9.1.0`）**：彻底告别放大版小图标与 AI 剪贴画感，无需任何外部文生图模型，也不要求大模型手写原始矢量路径坐标——任意推理或轻量模型只需选定 1 种视觉风格（`art_style` 或 `--art-style`：**`bauhaus_gallery`** 包豪斯美术馆构成艺术风、**`fmcg_pop_kinetic`** 快销品牌高张力波普网点风、**`editorial_risograph`** 独立艺术刊丝网套色风、**`topo_guilloche`** 科学大刊拓扑等高线与精密纹饰风，另兼容 `pen_and_ink` 技术钢笔线稿）并搭配 6 种零坐标海报场景（`cover_poster`、`contrast_order`、`contrast_tension`、四阶段连续演进 `stage_series`、`equilibrium_poster`、`orbital_matrix`），即可由纯 Python 程序化生成满版高对比几何体量、波普渐变网点、丝网套色错位与参数化拓扑波纹；严格锁死单一色板、零渐变零阴影零图内文字，周边全部框体、文字与箭头保持 100% 原生可编辑。
    - **原生右键可改数据图表（`--native-charts`）**：对柱状图、折线图、分组对比图与堆叠柱图，直接写入原生 PowerPoint `<c:chart>` 与内嵌数据表（自动套用锁死单色板），合作者右键即可修改数值。
    - **跨引擎克制学术渐进显现（`--reveal --dim-after`）**：双引擎共享同一份 `<p:timing>` 生成器，支持点击逐条显现与前项柔和变灰聚焦。
 5. **Stage 5 · 编译后 OOXML 物理复检与离线彩排（`scripts/web_rehearsal.py`，`--web-deck`）**：补齐 HTML→PPTX 编译后物理门禁（校验 `13.333 × 7.500 in` 尺寸、全元素严锁 `0.67–12.67 in` 零右溢、实测字号底线、禁用细竖条卡片与整页死图），除交付 100% 原生可编辑 `.pptx` 外，可一键伴生单文件 100% 离线交互彩排页（键盘翻页、`S` 键演讲备注提词窗与单页倒计时）。
@@ -199,6 +199,7 @@ python3 scripts/run_strict_pipeline.py path/to/deck.json \
 #    常用可选参数：
 #      --list-palettes                 # 查看全部 4 大色系（19 套色板）与 3 种底面模式
 #      --palette <色系或色板ID>         # 一键切换色系（minimalist_monochrome / classic_academic / botanical_archival / tonal_azure）
+#      --art-style <艺术风格ID>         # 一键切换纯 Python 艺术/快销画风（bauhaus_gallery / fmcg_pop_kinetic / editorial_risograph / topo_guilloche / pen_and_ink）
 #      --native-charts                 # 将支持的数据图输出为 PowerPoint 右键可改数据的原生图表
 #      --reveal --dim-after            # 开启克制点击逐条显现（并柔和变灰已讲要点），双引擎均支持
 #      --web-deck /tmp/rehearsal.html  # 同步生成单文件 100% 离线交互彩排页（提词窗 + 单页倒计时）
@@ -237,7 +238,6 @@ clean-academic-pptx/
 ├── LICENSE                                # MIT 开源许可证与第三方致谢
 ├── assets/
 │   ├── palette_families_catalog.png       # 16:9 四大色系与十九套色板总览图
-│   ├── illustration_engine_catalog.png    # 纯 Python 钢笔线稿插画引擎（6 场景 × 28 母题）总览图
 │   └── grid_blueprints/                   # 9 张 16:9 栅格定位与几何作图蓝图
 ├── templates/
 │   ├── deck_spec_schema.json              # 严格声明式 deck.json 字段白名单模板
@@ -249,9 +249,9 @@ clean-academic-pptx/
 │   └── narrative_and_redesign_guide.md    #   评委视角叙事思考协议与存量 PPTX 重排诊断流程
 ├── examples/
 │   └── humanizer_slide_before_after.md    # 幻灯片去 AI 化改写前后对照示例
-├── scripts/                               # 22 个职责单一的五阶段构建、插画、盘点、探索、彩排与质检模块
+├── scripts/                               # 23 个职责单一的五阶段构建、艺术引擎、插画、盘点、探索、彩排与质检模块
 └── tests/
-    └── test_skill_suite.py                # 43 项端到端与对抗自动化测试套件
+    └── test_skill_suite.py                # 44 项端到端与对抗自动化测试套件
 ```
 
 ---
