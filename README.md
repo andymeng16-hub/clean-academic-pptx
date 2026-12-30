@@ -114,12 +114,6 @@
    - **跨引擎克制学术渐进显现（`--reveal --dim-after`）**：双引擎共享同一份 `<p:timing>` 生成器，支持点击逐条显现与前项柔和变灰聚焦。
 5. **Stage 5 · 编译后 OOXML 物理复检与离线彩排（`scripts/web_rehearsal.py`，`--web-deck`）**：补齐 HTML→PPTX 编译后物理门禁（校验 `13.333 × 7.500 in` 尺寸、全元素严锁 `0.67–12.67 in` 零右溢、实测字号底线、禁用细竖条卡片与整页死图），除交付 100% 原生可编辑 `.pptx` 外，可一键伴生单文件 100% 离线交互彩排页（键盘翻页、`S` 键演讲备注提词窗与单页倒计时）。
 
-### 纯 Python 钢笔线稿插画图库总览（6 构图场景 × 28 学科母题，零外部生图接口）
-
-![纯 Python 编辑级钢笔线稿插画引擎总览](./assets/illustration_engine_catalog.png)
-
-> 随时运行 `python3 scripts/illustration_engine.py --list` 查看全部 6 场景与 28 母题的可复制 JSON 模板，或运行 `python3 scripts/illustration_engine.py spec.json -o out.svg` 独立导出单张矢量线稿。
-
 ---
 
 ## 研报 / 答辩级直角结构语法与六大逻辑图形排版法
