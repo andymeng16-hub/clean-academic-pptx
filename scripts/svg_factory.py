@@ -85,7 +85,7 @@ def _wrap_svg_lines(text: str, max_units: float, max_lines: int = 5) -> List[str
             while j < len(s) and s[j].isascii() and (s[j].isalnum() or s[j] in ".,%+-"):
                 j += 1
             tok = s[i:j]
-            tu = len(tok) * 0.56
+            tu = sum(0.54 if (c.isupper() or c.isdigit()) else 0.45 for c in tok)
             if cur and cur_u + tu > max_units:
                 if cur[-1] in no_end:
                     brk = cur[-1]
@@ -99,7 +99,7 @@ def _wrap_svg_lines(text: str, max_units: float, max_lines: int = 5) -> List[str
                 cur_u += tu
             i = j
             continue
-        cu = 1.0 if (ord(ch) >= 0x3000) else (0.62 if not ch.isascii() else 0.54)
+        cu = 1.0 if (ord(ch) >= 0x3000) else (0.62 if not ch.isascii() else (0.28 if ch == " " else 0.46))
         if cur and cur_u + cu > max_units and ch not in no_start:
             if cur[-1] in no_end:
                 brk = cur[-1]
@@ -1379,19 +1379,21 @@ def svg_editorial_parallel(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152
                     b_txt = str(b.get("text") or "").strip() if isinstance(b, dict) else str(b).strip()
                     lead_pref = (f"{b_lead}：" if any("\u4e00" <= ch <= "\u9fff" for ch in b_lead) else f"{b_lead}: ") if b_lead else ""
                     full_b = f"{lead_pref}{b_txt}" if lead_pref else b_txt
-                    b_lines = _wrap_svg_lines(full_b, max_units=max(10.0, (tw - 22.0) / 18.8), max_lines=3)
-                    if b_lines and cur_y < y_bot - 16.0:
+                    b_lines = _wrap_svg_lines(full_b, max_units=max(10.0, (tw - 22.0) / 18.6), max_lines=5)
+                    if b_lines and cur_y < y_bot - 14.0:
                         parts.append(f'  <rect x="{tx:.1f}" y="{cur_y - 11:.1f}" width="6" height="6" fill="{bar_col}"/>')
                         for li, ln in enumerate(b_lines):
+                            if cur_y + li * 26.5 > y_bot - 8.0:
+                                break
                             if li == 0 and lead_pref and ln.startswith(lead_pref):
                                 rest_ln = ln[len(lead_pref):]
                                 parts.append(
-                                    f'  <text x="{tx + 18:.1f}" y="{cur_y + li * 27:.1f}" font-size="18.2" fill="{p.ink}">'
+                                    f'  <text x="{tx + 18:.1f}" y="{cur_y + li * 26.5:.1f}" font-size="18.0" fill="{p.ink}">'
                                     f'<tspan font-weight="700" fill="{p.primary}">{_esc(lead_pref)}</tspan>{_esc(rest_ln)}</text>'
                                 )
                             else:
-                                parts.append(f'  <text x="{tx + 18:.1f}" y="{cur_y + li * 27:.1f}" font-size="18.2" fill="{p.ink}">{_esc(ln)}</text>')
-                        cur_y += len(b_lines) * 27 + 14.0
+                                parts.append(f'  <text x="{tx + 18:.1f}" y="{cur_y + li * 26.5:.1f}" font-size="18.0" fill="{p.ink}">{_esc(ln)}</text>')
+                        cur_y += len(b_lines) * 26.5 + 14.0
             elif it.get("detail") or it.get("text"):
                 d_lines = _wrap_svg_lines(str(it.get("detail") or it.get("text") or ""), max_units=max(10.0, tw / 19.2), max_lines=8)
                 for li, ln in enumerate(d_lines):
@@ -1548,10 +1550,10 @@ def svg_editorial_hub(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152, h: 
     parts.append(f'  <line x1="{hx_t:.1f}" y1="{hy_cur:.1f}" x2="{hx_t + 54:.1f}" y2="{hy_cur:.1f}" stroke="{p.accent}" stroke-width="2.4"/>')
     hy_cur += 28.0
     if hub.get("detail") or hub.get("text"):
-        hd_lines = _wrap_svg_lines(str(hub.get("detail") or hub.get("text") or ""), max_units=max(8.0, htw / 17.5), max_lines=5)
+        hd_lines = _wrap_svg_lines(str(hub.get("detail") or hub.get("text") or ""), max_units=max(8.0, htw / 17.2), max_lines=7)
         for li, ln in enumerate(hd_lines):
-            if hy_cur + li * 25 < hub_y + hub_h - 14.0:
-                parts.append(f'  <text x="{hx_t:.1f}" y="{hy_cur + li * 25:.1f}" font-size="16.8" fill="{_blend(p.paper, p.primary, 0.88)}">{_esc(ln)}</text>')
+            if hy_cur + li * 24.5 < hub_y + hub_h - 14.0:
+                parts.append(f'  <text x="{hx_t:.1f}" y="{hy_cur + li * 24.5:.1f}" font-size="16.5" fill="{_blend(p.paper, p.primary, 0.88)}">{_esc(ln)}</text>')
 
     # Orthogonal Bus Lines
     hub_cy = hub_y + hub_h / 2.0
@@ -1681,7 +1683,8 @@ def svg_editorial_process(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152,
 
         px = x0 + (16.0 if is_f else 2.0)
         tw = cw - (32.0 if is_f else 8.0)
-        cur_y = col_top + (34.0 if is_f else 24.0)
+        # Lock ALL sibling station column titles on the EXACT same horizontal Y baseline (zero focal drop-down!)
+        cur_y = col_top + 30.0
         t_lines = _wrap_svg_lines(str(st.get("title") or st.get("label") or ""), max_units=max(6.0, tw / (t_fs * 1.04)), max_lines=3)
         for li, ln in enumerate(t_lines):
             parts.append(f'  <text x="{px:.1f}" y="{cur_y + li * t_lh:.1f}" font-size="{t_fs}" font-weight="700" fill="{p.primary}">{_esc(ln)}</text>')

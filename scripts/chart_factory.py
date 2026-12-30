@@ -1810,20 +1810,24 @@ def render_forest_robustness(
     models = spec["models"]  # [{"label": "Baseline CS-DiD", "est": 0.136, "ci_low": 0.089, "ci_high": 0.183, "focal": True}]
     decimals = int(spec.get("decimals", 3))
     ys = np.arange(len(models), dtype=float)
-    baseline_est = float(spec.get("baseline_ref", models[0]["est"]))
+    def _m_est(md: Dict[str, Any]) -> float:
+        return float(md.get("est", md.get("estimate", md.get("value", 0.0))))
 
-    ax.axvline(0.0, color=vs.palette.muted, linewidth=0.9, linestyle="-", zorder=1)
-    ax.axvline(baseline_est, color=vs.palette.accent, linewidth=0.9, linestyle="--", alpha=0.75, zorder=1)
+    ax.axvline(0.0, color=vs.palette.muted, linewidth=0.95, linestyle="-", zorder=1)
+    raw_ref = spec.get("baseline_ref", _m_est(models[0]))
+    if raw_ref is not False and raw_ref is not None:
+        ax.axvline(float(raw_ref), color=vs.palette.accent, linewidth=0.9, linestyle="--", alpha=0.75, zorder=1)
 
     max_x = max(float(m["ci_high"]) for m in models)
     min_x = min(0.0, min(float(m["ci_low"]) for m in models))
     span = max(0.05, max_x - min_x)
 
+    has_explicit_focal = any("focal" in m for m in models)
     for i, m in enumerate(models):
-        est = float(m["est"])
+        est = _m_est(m)
         lo = float(m["ci_low"])
         hi = float(m["ci_high"])
-        is_f = bool(m.get("focal", i == 0))
+        is_f = bool(m.get("focal", False)) if has_explicit_focal else (i == 0)
         col = vs.palette.accent if is_f else vs.palette.primary
         ax.errorbar(
             [est], [ys[i]], xerr=[[est - lo], [hi - est]],

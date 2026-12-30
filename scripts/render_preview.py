@@ -535,10 +535,16 @@ def render_with_pillow(
                     for bi, (cat, val) in enumerate(zip(cats, vals)):
                         cx = px0 + (bi + 0.5) * slot
                         bh = max(6.0, (abs(val) / (max_v * 1.15)) * ph)
-                        col = (196, 58, 50) if bi == 0 else (182, 188, 196)
+                        col = (182, 188, 196)
+                        try:
+                            pt_rgb = ch.series[0].points[bi].format.fill.fore_color.rgb
+                            if pt_rgb is not None:
+                                col = (pt_rgb[0], pt_rgb[1], pt_rgb[2])
+                        except Exception:
+                            pass
                         draw.rectangle([cx - bw / 2, py0 + ph - bh, cx + bw / 2, py0 + ph], fill=col)
-                        draw.text((cx - bw * 0.4, py0 + ph - bh - 18), f"{val:.1f}", fill=col, font=f_cb)
-                        draw.text((cx - bw * 0.45, py0 + ph + 6), cat[:8], fill=(34, 37, 42), font=f_c)
+                        draw.text((cx - bw * 0.4, py0 + ph - bh - 18), f"{val:.2f}", fill=col, font=f_cb)
+                        draw.text((cx - bw * 0.45, py0 + ph + 6), cat[:12], fill=(34, 37, 42), font=f_c)
                     draw.text((x + 6, y + 4), "[Native Editable PPTX Chart]", fill=(120, 126, 136), font=f_c)
                 except Exception:
                     draw.rectangle([x, y, x + w, y + h], outline=(180, 180, 180), width=1)
