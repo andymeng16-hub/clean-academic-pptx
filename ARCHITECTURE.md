@@ -1,4 +1,4 @@
-# `clean-academic-pptx` 工程架构说明（`v7.0.0`）
+# `clean-academic-pptx` 工程架构说明（`v8.0.0`）
 
 > **设计原则**：将“前期盘点、风格拍板、合同质检、双引擎编译、交付彩排”拆分为 **5 个职责单一、边界清晰的流水线阶段**，通过共享底层 `ooxml_kit.py` 消除双渲染引擎重复代码，所有能力统一挂载到唯一入口 `scripts/run_strict_pipeline.py`。
 
@@ -35,7 +35,8 @@
   │    ├─ apply_progressive_reveal()    克制学术 <p:timing> 逐条显现与变灰（--reveal / --dim-after）
   │    └─ set_slide_speaker_notes() / set_shape_alt_text()
   ├─ 主力引擎（默认）：deck_to_html.py + svg_factory.py + html_to_pptx.py
-  │    └─ 国际杂志字号体系 + 6 大编辑级逻辑图 SVG → Chromium 3× 实测防溢出 → 原生可编辑 .pptx
+  │    └─ 研报/答辩级原生可编辑直角结构（实心抬头条 + 纯白细线框 + 原生 OOXML 矢量箭头，零整页死图与粉底卡片）
+  │       + 精确 12×8 边界钳位（0.67–12.67 in）+ 编译后 Gate H5–H8 物理复检 → 100% 原生可编辑 .pptx
   └─ 纯 Python 零浏览器兜底引擎：build_academic_deck.py + chart_factory.py + backdrop_factory.py + redraw_illustration_lineart.py
        └─ 300 DPI 计量/think-cell/研报流程图 + 馆藏纸纹底图 + 插画描边重绘 → 原生可编辑 .pptx
   │

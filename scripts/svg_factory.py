@@ -1329,49 +1329,29 @@ def svg_editorial_parallel(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152
     parts.append(f'<g font-family="{sans}">')
 
     if variant == "versus" and n >= 2:
-        # 2-Pole Magazine Tension Spread with crisp vertical axis + rotated architectural Accent fulcrum
-        mid_x = vb_w / 2.0
-        gap_half = 48.0
-        col_w = mid_x - gap_half
-        y_top = 12.0
+        # Direction B Two-Module Structural Comparison (ZERO VS diamond, ZERO pastel card wash, ZERO short dashes!)
+        gap_mid = 36.0
+        col_w = (vb_w - gap_mid) / 2.0
+        y_top = 8.0
         y_bot = stage_h - 8.0
-        # Central hairline & sharp 45-deg geometric fulcrum
-        parts.append(f'  <line x1="{mid_x:.1f}" y1="{y_top + 6:.1f}" x2="{mid_x:.1f}" y2="{y_bot:.1f}" stroke="{p.hairline}" stroke-width="1.3"/>')
-        fy = y_top + (y_bot - y_top) * 0.44
-        r_d = 30.0
-        pts_d = f"{mid_x:.1f},{fy - r_d:.1f} {mid_x + r_d:.1f},{fy:.1f} {mid_x:.1f},{fy + r_d:.1f} {mid_x - r_d:.1f},{fy:.1f}"
-        parts.append(f'  <polygon points="{pts_d}" fill="{p.accent}"/>')
-        c_lbl = str(spec.get("center_label") or "VS")
-        c_fs = 15.5 if len(c_lbl) <= 3 else 13.0
-        parts.append(f'  <text x="{mid_x:.1f}" y="{fy + 5.5:.1f}" text-anchor="middle" font-size="{c_fs}" font-weight="700" fill="{p.paper}" letter-spacing="0.8">{_esc(c_lbl)}</text>')
+        hdr_h = 44.0
 
         for idx, it in enumerate(items[:2]):
-            x0 = 0.0 if idx == 0 else (mid_x + gap_half)
+            x0 = 0.0 if idx == 0 else (col_w + gap_mid)
             is_f = bool(it.get("focal", idx == 1))
-            pad_x = 28.0
-            bg_col = _blend(p.accent, p.paper, 0.055) if is_f else _blend(p.primary, p.paper, 0.04)
+            pad_x = 24.0
             bar_col = p.accent if is_f else p.primary
-            parts.append(f'  <rect x="{x0:.1f}" y="{y_top:.1f}" width="{col_w:.1f}" height="{y_bot - y_top:.1f}" fill="{bg_col}"/>')
-            parts.append(f'  <rect x="{x0:.1f}" y="{y_top:.1f}" width="{col_w:.1f}" height="4.5" fill="{bar_col}"/>')
+            parts.append(f'  <rect x="{x0:.1f}" y="{y_top:.1f}" width="{col_w:.1f}" height="{y_bot - y_top:.1f}" fill="{p.paper}" stroke="{bar_col}" stroke-width="1.4"/>')
+            parts.append(f'  <rect x="{x0:.1f}" y="{y_top:.1f}" width="{col_w:.1f}" height="{hdr_h:.1f}" fill="{bar_col}"/>')
 
             tx = x0 + pad_x
             tw = col_w - pad_x * 2
-            cur_y = y_top + 66.0
-            # Monumental Serif stat or ordinal numeral
-            big_tok = str(it.get("stat") or it.get("code") or f"{idx + 1:02d}")
-            parts.append(f'  <text x="{tx:.1f}" y="{cur_y:.1f}" font-family="{serif}" font-size="54" font-weight="700" fill="{bar_col}">{_esc(big_tok)}</text>')
-            if it.get("kicker") or it.get("subtitle"):
-                k_txt = str(it.get("kicker") or it.get("subtitle") or "")
-                parts.append(f'  <text x="{x0 + col_w - pad_x:.1f}" y="{cur_y - 10:.1f}" text-anchor="end" font-size="14.5" font-weight="700" fill="{p.muted}" letter-spacing="0.8">{_esc(k_txt)}</text>')
+            title_s = str(it.get("title") or "")
+            tag_tok = str(it.get("stat") or it.get("kicker") or it.get("code") or f"{idx + 1:02d}")
+            parts.append(f'  <text x="{tx:.1f}" y="{y_top + 29:.1f}" font-size="20" font-weight="700" fill="{p.paper}">{_esc(title_s)}</text>')
+            parts.append(f'  <text x="{x0 + col_w - pad_x:.1f}" y="{y_top + 28:.1f}" text-anchor="end" font-size="16" font-weight="700" fill="{p.paper}">{_esc(tag_tok)}</text>')
 
-            cur_y += 38.0
-            t_lines = _wrap_svg_lines(str(it.get("title") or ""), max_units=max(8.0, tw / 25.5), max_lines=2)
-            for li, ln in enumerate(t_lines):
-                parts.append(f'  <text x="{tx:.1f}" y="{cur_y + li * 34:.1f}" font-size="25" font-weight="700" fill="{p.primary}">{_esc(ln)}</text>')
-            cur_y += len(t_lines) * 34 + 14.0
-            parts.append(f'  <line x1="{tx:.1f}" y1="{cur_y:.1f}" x2="{tx + 54:.1f}" y2="{cur_y:.1f}" stroke="{bar_col}" stroke-width="2"/>')
-            cur_y += 32.0
-
+            cur_y = y_top + hdr_h + 34.0
             bullets = list(it.get("bullets") or [])
             if bullets:
                 for b in bullets[:4]:
@@ -1383,108 +1363,71 @@ def svg_editorial_parallel(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152
                     if b_lines and cur_y < y_bot - 14.0:
                         parts.append(f'  <rect x="{tx:.1f}" y="{cur_y - 11:.1f}" width="6" height="6" fill="{bar_col}"/>')
                         for li, ln in enumerate(b_lines):
-                            if cur_y + li * 26.5 > y_bot - 8.0:
+                            if cur_y + li * 27.0 > y_bot - 8.0:
                                 break
                             if li == 0 and lead_pref and ln.startswith(lead_pref):
                                 rest_ln = ln[len(lead_pref):]
                                 parts.append(
-                                    f'  <text x="{tx + 18:.1f}" y="{cur_y + li * 26.5:.1f}" font-size="18.0" fill="{p.ink}">'
+                                    f'  <text x="{tx + 18:.1f}" y="{cur_y + li * 27.0:.1f}" font-size="18.5" fill="{p.ink}">'
                                     f'<tspan font-weight="700" fill="{p.primary}">{_esc(lead_pref)}</tspan>{_esc(rest_ln)}</text>'
                                 )
                             else:
-                                parts.append(f'  <text x="{tx + 18:.1f}" y="{cur_y + li * 26.5:.1f}" font-size="18.0" fill="{p.ink}">{_esc(ln)}</text>')
-                        cur_y += len(b_lines) * 26.5 + 14.0
+                                parts.append(f'  <text x="{tx + 18:.1f}" y="{cur_y + li * 27.0:.1f}" font-size="18.5" fill="{p.ink}">{_esc(ln)}</text>')
+                        cur_y += len(b_lines) * 27.0 + 16.0
             elif it.get("detail") or it.get("text"):
                 d_lines = _wrap_svg_lines(str(it.get("detail") or it.get("text") or ""), max_units=max(10.0, tw / 19.2), max_lines=8)
                 for li, ln in enumerate(d_lines):
                     if cur_y + li * 30 < y_bot - 10.0:
-                        parts.append(f'  <text x="{tx:.1f}" y="{cur_y + li * 30:.1f}" font-size="18.8" fill="{p.ink}">{_esc(ln)}</text>')
+                        parts.append(f'  <text x="{tx:.1f}" y="{cur_y + li * 30:.1f}" font-size="19" fill="{p.ink}">{_esc(ln)}</text>')
 
     elif variant == "matrix" or n >= 6:
-        # Clean 2x2 or 3x2 Architectural Crosshair Editorial Matrix
+        # Direction B Crisp Sharp-90 Architectural Module Grid (ZERO tinted cards!)
         cols = 3 if n > 4 else 2
         rows = math.ceil(n / cols)
-        cw = vb_w / cols
-        rh = (stage_h - 14.0) / rows
-        y0_m = 10.0
-        parts.append(f'  <line x1="0" y1="{y0_m:.1f}" x2="{vb_w:.1f}" y2="{y0_m:.1f}" stroke="{p.primary}" stroke-width="2.2"/>')
-        for r in range(1, rows):
-            gy = y0_m + r * rh
-            parts.append(f'  <line x1="0" y1="{gy:.1f}" x2="{vb_w:.1f}" y2="{gy:.1f}" stroke="{p.hairline}" stroke-width="1.2"/>')
-        for c in range(1, cols):
-            gx = c * cw
-            parts.append(f'  <line x1="{gx:.1f}" y1="{y0_m:.1f}" x2="{gx:.1f}" y2="{y0_m + rows * rh:.1f}" stroke="{p.hairline}" stroke-width="1.2"/>')
+        gap_x, gap_y = 24.0, 18.0
+        cw = (vb_w - gap_x * (cols - 1)) / cols
+        rh = (stage_h - 14.0 - gap_y * (rows - 1)) / rows
+        y0_m = 8.0
+        hdr_h = 38.0
 
         for idx, it in enumerate(items):
             r, c = divmod(idx, cols)
-            x0, y0 = c * cw, y0_m + r * rh
-            is_f = bool(it.get("focal", False))
-            if is_f:
-                parts.append(f'  <rect x="{x0 + 1:.1f}" y="{y0 + 1:.1f}" width="{cw - 2:.1f}" height="{rh - 2:.1f}" fill="{_blend(p.accent, p.paper, 0.065)}"/>')
-                parts.append(f'  <rect x="{x0:.1f}" y="{y0:.1f}" width="{cw:.1f}" height="3.5" fill="{p.accent}"/>')
-            pad_l = 24.0 if c > 0 else 8.0
-            pad_r = 22.0
-            tw = cw - pad_l - pad_r
-            num_tok = str(it.get("code") or f"{idx + 1:02d}")
-            parts.append(f'  <text x="{x0 + pad_l:.1f}" y="{y0 + 44:.1f}" font-family="{serif}" font-size="34" font-weight="700" fill="{p.accent if is_f else p.primary}">{_esc(num_tok)}</text>')
-            if it.get("stat"):
-                parts.append(f'  <text x="{x0 + cw - pad_r:.1f}" y="{y0 + 42:.1f}" text-anchor="end" font-size="22" font-weight="700" fill="{p.accent}">{_esc(it["stat"])}</text>')
-            t_lines = _wrap_svg_lines(str(it.get("title") or ""), max_units=max(7.0, tw / 21.0), max_lines=2)
-            ty = y0 + 78.0
-            for li, ln in enumerate(t_lines):
-                parts.append(f'  <text x="{x0 + pad_l:.1f}" y="{ty + li * 28:.1f}" font-size="20.5" font-weight="700" fill="{p.primary}">{_esc(ln)}</text>')
-            dy = ty + len(t_lines) * 28 + 10.0
-            d_lines = _wrap_svg_lines(str(it.get("detail") or it.get("text") or ""), max_units=max(8.0, tw / 17.0), max_lines=max(2, int((y0 + rh - dy - 12.0) // 24.0)))
-            for li, ln in enumerate(d_lines):
-                parts.append(f'  <text x="{x0 + pad_l:.1f}" y="{dy + li * 24:.1f}" font-size="16.5" fill="{p.ink}">{_esc(ln)}</text>')
-
-    else:
-        # 3-5 Monumental-Numeral Magazine Columns (open, crisp vertical hairlines, zero cards!)
-        gap = 28.0 if n <= 4 else 20.0
-        cw = (vb_w - gap * (n - 1)) / n
-        y_top = 12.0
-        y_bot = stage_h - 8.0
-        num_fs = 62.0 if n <= 3 else (52.0 if n == 4 else 44.0)
-        t_fs = 23.0 if n <= 3 else (20.5 if n == 4 else 18.5)
-        t_lh = t_fs * 1.32
-        d_fs = 18.0 if n <= 3 else (16.5 if n == 4 else 15.2)
-        d_lh = d_fs * 1.50
-
-        for idx, it in enumerate(items):
-            x0 = idx * (cw + gap)
+            x0, y0 = c * (cw + gap_x), y0_m + r * (rh + gap_y)
             is_f = bool(it.get("focal", False))
             bar_col = p.accent if is_f else p.primary
-            if is_f:
-                parts.append(f'  <rect x="{x0:.1f}" y="{y_top:.1f}" width="{cw:.1f}" height="{y_bot - y_top:.1f}" fill="{_blend(p.accent, p.paper, 0.055)}"/>')
-            elif idx > 0:
-                parts.append(f'  <line x1="{x0 - gap / 2:.1f}" y1="{y_top + 10:.1f}" x2="{x0 - gap / 2:.1f}" y2="{y_bot - 10:.1f}" stroke="{p.hairline}" stroke-width="1.1"/>')
-            parts.append(f'  <rect x="{x0:.1f}" y="{y_top:.1f}" width="{cw:.1f}" height="{4.0 if is_f else 2.2}" fill="{bar_col}"/>')
+            parts.append(f'  <rect x="{x0:.1f}" y="{y0:.1f}" width="{cw:.1f}" height="{rh:.1f}" fill="{p.paper}" stroke="{bar_col}" stroke-width="1.3"/>')
+            parts.append(f'  <rect x="{x0:.1f}" y="{y0:.1f}" width="{cw:.1f}" height="{hdr_h:.1f}" fill="{bar_col}"/>')
+            pad_l, pad_r = 16.0, 16.0
+            tw = cw - pad_l - pad_r
+            num_tok = str(it.get("code") or f"{idx + 1:02d}")
+            hdr_t = f"{num_tok}  {it.get('title', '')}".strip()
+            parts.append(f'  <text x="{x0 + pad_l:.1f}" y="{y0 + 25:.1f}" font-size="18" font-weight="700" fill="{p.paper}">{_esc(hdr_t)}</text>')
+            if it.get("stat"):
+                parts.append(f'  <text x="{x0 + cw - pad_r:.1f}" y="{y0 + 25:.1f}" text-anchor="end" font-size="17" font-weight="700" fill="{p.paper}">{_esc(it["stat"])}</text>')
+            dy = y0 + hdr_h + 28.0
+            d_lines = _wrap_svg_lines(str(it.get("detail") or it.get("text") or ""), max_units=max(8.0, tw / 17.5), max_lines=max(2, int((y0 + rh - dy - 10.0) // 25.0)))
+            for li, ln in enumerate(d_lines):
+                parts.append(f'  <text x="{x0 + pad_l:.1f}" y="{dy + li * 25:.1f}" font-size="17.5" fill="{p.ink}">{_esc(ln)}</text>')
 
-            px = x0 + (18.0 if is_f else 4.0)
-            tw = cw - (36.0 if is_f else 10.0)
-            cur_y = y_top + num_fs + 16.0
+    else:
+        # Direction B Horizontal Banded Research Modules (ZERO banned 01/02/03 3-column pastel cards!)
+        gap = 16.0
+        rh = (stage_h - 14.0 - gap * (n - 1)) / n
+        tab_w = 270.0
+        for idx, it in enumerate(items):
+            y0 = 8.0 + idx * (rh + gap)
+            is_f = bool(it.get("focal", False))
+            bar_col = p.accent if is_f else p.primary
+            parts.append(f'  <rect x="0" y="{y0:.1f}" width="{vb_w:.1f}" height="{rh:.1f}" fill="{p.paper}" stroke="{bar_col}" stroke-width="1.3"/>')
+            parts.append(f'  <rect x="0" y="{y0:.1f}" width="{tab_w:.1f}" height="{rh:.1f}" fill="{bar_col}"/>')
             big_tok = str(it.get("stat") or it.get("code") or f"{idx + 1:02d}")
-            parts.append(f'  <text x="{px:.1f}" y="{cur_y:.1f}" font-family="{serif}" font-size="{num_fs}" font-weight="700" fill="{bar_col}">{_esc(big_tok)}</text>')
-            cur_y += 18.0
-            parts.append(f'  <line x1="{px:.1f}" y1="{cur_y:.1f}" x2="{px + 40:.1f}" y2="{cur_y:.1f}" stroke="{bar_col}" stroke-width="2"/>')
-            cur_y += 32.0
-
-            if it.get("subtitle") or it.get("kicker"):
-                k_txt = str(it.get("subtitle") or it.get("kicker") or "")
-                parts.append(f'  <text x="{px:.1f}" y="{cur_y - 4:.1f}" font-size="14" font-weight="700" fill="{p.accent if is_f else p.muted}" letter-spacing="0.6">{_esc(k_txt)}</text>')
-                cur_y += 26.0
-
-            t_lines = _wrap_svg_lines(str(it.get("title") or ""), max_units=max(6.0, tw / (t_fs * 1.04)), max_lines=3)
-            for li, ln in enumerate(t_lines):
-                parts.append(f'  <text x="{px:.1f}" y="{cur_y + li * t_lh:.1f}" font-size="{t_fs}" font-weight="700" fill="{p.primary}">{_esc(ln)}</text>')
-            cur_y += len(t_lines) * t_lh + 14.0
-
+            parts.append(f'  <text x="20" y="{y0 + rh * 0.40:.1f}" font-family="{serif}" font-size="26" font-weight="700" fill="{p.paper}">{_esc(big_tok)}</text>')
+            parts.append(f'  <text x="20" y="{y0 + rh * 0.72:.1f}" font-size="19.5" font-weight="700" fill="{p.paper}">{_esc(str(it.get("title") or ""))}</text>')
             d_str = str(it.get("detail") or it.get("text") or "")
-            if d_str:
-                max_dl = max(3, int((y_bot - cur_y - 10.0) // d_lh))
-                d_lines = _wrap_svg_lines(d_str, max_units=max(7.0, tw / (d_fs * 1.04)), max_lines=max_dl)
-                for li, ln in enumerate(d_lines):
-                    parts.append(f'  <text x="{px:.1f}" y="{cur_y + li * d_lh:.1f}" font-size="{d_fs}" fill="{p.ink}">{_esc(ln)}</text>')
+            d_lines = _wrap_svg_lines(d_str, max_units=max(14.0, (vb_w - tab_w - 48.0) / 19.0), max_lines=3)
+            sy = y0 + (rh - (len(d_lines) - 1) * 27.0) / 2.0 + 6.0
+            for li, ln in enumerate(d_lines):
+                parts.append(f'  <text x="{tab_w + 24:.1f}" y="{sy + li * 27:.1f}" font-size="19" fill="{p.ink}">{_esc(ln)}</text>')
 
     if bot_cap:
         parts.append(f'  <line x1="0" y1="{stage_h + 6:.1f}" x2="{vb_w:.1f}" y2="{stage_h + 6:.1f}" stroke="{p.primary}" stroke-width="1.4"/>')
@@ -1586,10 +1529,9 @@ def svg_editorial_hub(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152, h: 
             parts.append(f'  <rect x="{br_w + 2:.1f}" y="{rcy - 4:.1f}" width="8" height="8" fill="{col_b}"/>')
 
         if is_f:
-            parts.append(f'  <rect x="{br_x:.1f}" y="{ry0 + 5:.1f}" width="{br_w:.1f}" height="{row_h - 10:.1f}" fill="{_blend(p.accent, p.paper, 0.065)}"/>')
-            parts.append(f'  <rect x="{br_x:.1f}" y="{ry0 + 5:.1f}" width="4" height="{row_h - 10:.1f}" fill="{p.accent}"/>')
-        elif i > 0:
-            parts.append(f'  <line x1="{br_x:.1f}" y1="{ry0:.1f}" x2="{br_x + br_w:.1f}" y2="{ry0:.1f}" stroke="{_blend(p.hairline, p.paper, 0.85)}" stroke-width="1"/>')
+            parts.append(f'  <rect x="{br_x:.1f}" y="{ry0 + 5:.1f}" width="{br_w:.1f}" height="{row_h - 10:.1f}" fill="{p.paper}" stroke="{p.accent}" stroke-width="1.4"/>')
+        else:
+            parts.append(f'  <rect x="{br_x:.1f}" y="{ry0 + 5:.1f}" width="{br_w:.1f}" height="{row_h - 10:.1f}" fill="{p.paper}" stroke="{p.primary}" stroke-width="1.1"/>')
 
         pad_l = 22.0 if is_f else 12.0
         num_w = 50.0
@@ -1678,8 +1620,9 @@ def svg_editorial_process(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152,
         col_top = track_y + node_sz / 2.0 + 22.0
         parts.append(f'  <line x1="{x0 + 2:.1f}" y1="{track_y + node_sz / 2:.1f}" x2="{x0 + 2:.1f}" y2="{col_top - 4:.1f}" stroke="{col_s}" stroke-width="1.6"/>')
         if is_f:
-            parts.append(f'  <rect x="{x0:.1f}" y="{col_top:.1f}" width="{cw:.1f}" height="{bot_y - col_top:.1f}" fill="{_blend(p.accent, p.paper, 0.06)}"/>')
-            parts.append(f'  <rect x="{x0:.1f}" y="{col_top:.1f}" width="{cw:.1f}" height="3.5" fill="{p.accent}"/>')
+            parts.append(f'  <rect x="{x0:.1f}" y="{col_top:.1f}" width="{cw:.1f}" height="{bot_y - col_top:.1f}" fill="{p.paper}" stroke="{p.accent}" stroke-width="1.4"/>')
+        else:
+            parts.append(f'  <rect x="{x0:.1f}" y="{col_top:.1f}" width="{cw:.1f}" height="{bot_y - col_top:.1f}" fill="{p.paper}" stroke="{p.primary}" stroke-width="1.1"/>')
 
         px = x0 + (16.0 if is_f else 2.0)
         tw = cw - (32.0 if is_f else 8.0)
@@ -1797,8 +1740,7 @@ def svg_editorial_cycle(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152, h
             is_f = bool(nd.get("focal", False))
             col_n = p.accent if is_f else p.primary
             if is_f:
-                parts.append(f'  <rect x="{rx0:.1f}" y="{ry + 3:.1f}" width="{rw:.1f}" height="{rh - 6:.1f}" fill="{_blend(p.accent, p.paper, 0.065)}"/>')
-                parts.append(f'  <rect x="{rx0:.1f}" y="{ry + 3:.1f}" width="4" height="{rh - 6:.1f}" fill="{p.accent}"/>')
+                parts.append(f'  <rect x="{rx0:.1f}" y="{ry + 3:.1f}" width="{rw:.1f}" height="{rh - 6:.1f}" fill="{p.paper}" stroke="{p.accent}" stroke-width="1.4"/>')
             elif i > 0:
                 parts.append(f'  <line x1="{rx0:.1f}" y1="{ry:.1f}" x2="{vb_w:.1f}" y2="{ry:.1f}" stroke="{_blend(p.hairline, p.paper, 0.85)}" stroke-width="1"/>')
             code = str(nd.get("code") or f"{i + 1:02d}")
@@ -1847,9 +1789,7 @@ def svg_editorial_cycle(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152, h
             by = max(12.0, min(vb_h - blk_h - 10.0, ny - blk_h * 0.45))
 
             if is_f:
-                parts.append(f'  <rect x="{bx:.1f}" y="{by:.1f}" width="{bw_c:.1f}" height="{blk_h:.1f}" fill="{_blend(p.accent, p.paper, 0.065)}"/>')
-                bar_x = bx if is_right else (bx + bw_c - 4.0)
-                parts.append(f'  <rect x="{bar_x:.1f}" y="{by:.1f}" width="4" height="{blk_h:.1f}" fill="{p.accent}"/>')
+                parts.append(f'  <rect x="{bx:.1f}" y="{by:.1f}" width="{bw_c:.1f}" height="{blk_h:.1f}" fill="{p.paper}" stroke="{p.accent}" stroke-width="1.4"/>')
 
             tx = bx + pad_in
             ty = by + (30.0 if is_f else 22.0)
@@ -1947,8 +1887,7 @@ def svg_editorial_pyramid(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152,
 
         # Right-hand explanation band
         if is_f:
-            parts.append(f'  <rect x="{right_x:.1f}" y="{yt:.1f}" width="{right_w:.1f}" height="{tier_h:.1f}" fill="{_blend(p.accent, p.paper, 0.065)}"/>')
-            parts.append(f'  <rect x="{right_x:.1f}" y="{yt:.1f}" width="4" height="{tier_h:.1f}" fill="{p.accent}"/>')
+            parts.append(f'  <rect x="{right_x:.1f}" y="{yt:.1f}" width="{right_w:.1f}" height="{tier_h:.1f}" fill="{p.paper}" stroke="{p.accent}" stroke-width="1.4"/>')
         elif i > 0:
             parts.append(f'  <line x1="{right_x:.1f}" y1="{yt - kerf / 2:.1f}" x2="{vb_w:.1f}" y2="{yt - kerf / 2:.1f}" stroke="{_blend(p.hairline, p.paper, 0.85)}" stroke-width="1"/>')
 

@@ -61,8 +61,16 @@ HTML_NATIVE_LAYOUTS = {
     "regression_visual_split",
     "table_chart_diagnosis",
     "curve_minibar_dashboard",
+    "research_report_synthesis",
     "composed_grid",
     "magazine_spread",
+}
+
+NATIVE_STRUCTURAL_CHARTS = {
+    "editorial_parallel",
+    "editorial_process",
+    "editorial_hub",
+    "editorial_pyramid",
 }
 
 
@@ -163,6 +171,244 @@ def _render_booktabs_table_html(table_spec: Dict[str, Any], vs: VisualSystem, co
     return "".join(parts)
 
 
+def _pptx_arrow_html(direction: str, color: str, width_px: int = 34, height_px: int = 24, stroke_px: float = 2.2) -> str:
+    """
+    Emit a Direction B orthogonal connector arrow that:
+      - Renders crisply in Chromium 3x Retina previews (flat CSS stem + sharp CSS border triangle)
+      - Compiles via `data-pptx-arrow` in `html_to_pptx.py` into a 100% NATIVE editable PowerPoint
+        `MSO_CONNECTOR.STRAIGHT` with `<a:tailEnd type="triangle"/>` (ZERO PNG bitmap!).
+    """
+    d = direction.lower()
+    if d == "down":
+        inner = (
+            f'<div style="width:{stroke_px}px;height:{max(8, height_px - 10)}px;background:{color};margin:0 auto;"></div>'
+            f'<div style="width:0;height:0;margin:0 auto;border-left:5.5px solid transparent;border-right:5.5px solid transparent;border-top:9px solid {color};"></div>'
+        )
+        return f'<div class="db-arrow-v" style="width:{width_px}px;height:{height_px}px;" data-pptx-arrow="down" data-arrow-color="{color}" data-arrow-width="{stroke_px}">{inner}</div>'
+    inner = (
+        f'<div style="height:{stroke_px}px;flex:1;background:{color};"></div>'
+        f'<div style="width:0;height:0;border-top:5.5px solid transparent;border-bottom:5.5px solid transparent;border-left:9px solid {color};"></div>'
+    )
+    return f'<div class="db-arrow-h" style="width:{width_px}px;height:{height_px}px;" data-pptx-arrow="right" data-arrow-color="{color}" data-arrow-width="{stroke_px}">{inner}</div>'
+
+
+def _render_native_direction_b_structure(cs: Dict[str, Any], vs: VisualSystem, w_px: int, h_px: int) -> str:
+    """
+    Direction B Structural Research-Report / Grant-Defense Native DOM Renderer (v8.0.0):
+    Compiles `editorial_parallel`, `editorial_process`, `editorial_hub`, and `editorial_pyramid`
+    into 100% native clickable/editable PowerPoint rectangles, textboxes, and orthogonal arrows
+    (ZERO whole-slide PNG bitmaps, ZERO pastel slop cards, ZERO VS diamonds, ZERO side stripes!).
+    """
+    kind = str(cs.get("type") or "")
+    p = vs.palette
+
+    if kind == "editorial_parallel":
+        items = [it for it in (cs.get("items") or cs.get("columns") or []) if isinstance(it, dict)][:6]
+        n = max(1, len(items))
+        variant = str(cs.get("variant") or ("versus" if n <= 2 else ("columns" if n <= 5 else "matrix"))).lower()
+        bot_cap = str(cs.get("bottom_caption") or cs.get("summary_note") or "").strip()
+        cap_html = f'<div class="db-bot-cap">{_esc(bot_cap)}</div>' if bot_cap else ""
+
+        if variant == "versus" or n == 2:
+            cols_html: List[str] = []
+            for idx, it in enumerate(items[:2]):
+                is_f = bool(it.get("focal", idx == 1))
+                hdr_cls = "db-mod-hdr accent" if is_f else "db-mod-hdr"
+                box_cls = "db-mod accent" if is_f else "db-mod"
+                tag_tok = str(it.get("stat") or it.get("kicker") or it.get("subtitle") or it.get("code") or f"{idx + 1:02d}")
+                title_s = str(it.get("title") or "")
+                inner_p: List[str] = []
+                if it.get("subtitle") and tag_tok != str(it.get("subtitle")):
+                    inner_p.append(f'<div class="db-mod-sub">{_esc(it["subtitle"])}</div>')
+                if it.get("bullets"):
+                    inner_p.append(_render_bullets_html(it["bullets"][:4], vs, extra_cls="db-bullets"))
+                elif it.get("detail") or it.get("text"):
+                    inner_p.append(f'<div class="db-mod-txt">{_esc(it.get("detail") or it.get("text") or "")}</div>')
+                cols_html.append(
+                    f'<div class="{box_cls}" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
+                    f'<div class="{hdr_cls}" data-pptx-name="STRUCTURAL_SOLID_BAR">'
+                    f'<span>{_esc(title_s)}</span><span class="db-mod-tag">{_esc(tag_tok)}</span></div>'
+                    f'<div class="db-mod-body">{"".join(inner_p)}</div></div>'
+                )
+            return f'<div class="db-stage" style="width:{w_px}px;height:{h_px}px;"><div class="db-grid-2">{"".join(cols_html)}</div>{cap_html}</div>'
+
+        if variant == "matrix" or n >= 4:
+            cols = 3 if n > 4 else 2
+            grid_cls = "db-mat-3" if cols == 3 else "db-mat-2"
+            cells: List[str] = []
+            for idx, it in enumerate(items):
+                is_f = bool(it.get("focal", False))
+                box_cls = "db-mod accent" if is_f else "db-mod"
+                hdr_cls = "db-mod-hdr compact accent" if is_f else "db-mod-hdr compact"
+                code = str(it.get("code") or f"{idx + 1:02d}")
+                stat = str(it.get("stat") or "")
+                hdr_l = f"{code}  {it.get('title', '')}".strip()
+                body_s = str(it.get("detail") or it.get("text") or "")
+                inner_b = _render_bullets_html(it["bullets"][:3], vs, extra_cls="compact") if it.get("bullets") else f'<div class="db-mod-txt compact">{_esc(body_s)}</div>'
+                cells.append(
+                    f'<div class="{box_cls}" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
+                    f'<div class="{hdr_cls}" data-pptx-name="STRUCTURAL_SOLID_BAR">'
+                    f'<span>{_esc(hdr_l)}</span>'
+                    f'{f"<span class=db-mod-tag>{_esc(stat)}</span>" if stat else ""}</div>'
+                    f'<div class="db-mod-body compact">{inner_b}</div></div>'
+                )
+            return f'<div class="db-stage" style="width:{w_px}px;height:{h_px}px;"><div class="{grid_cls}">{"".join(cells)}</div>{cap_html}</div>'
+
+        # 3-item structured horizontal banded research ledger (ZERO banned 01/02/03 3-column AI cards!)
+        bands: List[str] = []
+        for idx, it in enumerate(items):
+            is_f = bool(it.get("focal", False))
+            row_cls = "db-band accent" if is_f else "db-band"
+            tab_cls = "db-band-tab accent" if is_f else "db-band-tab"
+            code = str(it.get("stat") or it.get("code") or f"{idx + 1:02d}")
+            sub = str(it.get("subtitle") or it.get("kicker") or "")
+            title_s = str(it.get("title") or "")
+            detail_s = str(it.get("detail") or it.get("text") or "")
+            bands.append(
+                f'<div class="{row_cls}" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
+                f'<div class="{tab_cls}" data-pptx-name="STRUCTURAL_SOLID_BAR">'
+                f'<div class="db-band-code">{_esc(code)}</div>'
+                f'<div class="db-band-title">{_esc(title_s)}</div>'
+                f'{f"<div class=db-band-sub>{_esc(sub)}</div>" if sub else ""}</div>'
+                f'<div class="db-band-body">{_render_bullets_html(it["bullets"][:3], vs, extra_cls="compact") if it.get("bullets") else f"<div class=db-mod-txt>{_esc(detail_s)}</div>"}</div>'
+                f"</div>"
+            )
+        return f'<div class="db-stage" style="width:{w_px}px;height:{h_px}px;"><div class="db-band-stack">{"".join(bands)}</div>{cap_html}</div>'
+
+    if kind == "editorial_process":
+        steps = [s for s in (cs.get("steps") or cs.get("milestones") or []) if isinstance(s, dict)][:5]
+        n = max(1, len(steps))
+        summary_bar = str(cs.get("summary_arrow") or cs.get("bottom_takeaway") or "").strip()
+        row_parts: List[str] = []
+        for idx, st in enumerate(steps):
+            is_f = bool(st.get("focal", idx == n - 1))
+            box_cls = "db-step accent" if is_f else "db-step"
+            hdr_cls = "db-step-hdr accent" if is_f else "db-step-hdr"
+            phase = str(st.get("phase") or st.get("period") or f"Stage {idx + 1}")
+            code = str(st.get("code") or f"{idx + 1:02d}")
+            hdr_txt = phase if code in phase else f"{code}  {phase}"
+            title_s = str(st.get("title") or st.get("label") or "")
+            detail_s = str(st.get("detail") or st.get("text") or "")
+            out_s = str(st.get("output") or st.get("metric") or st.get("stat") or "").strip()
+            txt_cls = "db-step-txt dense" if n >= 5 else "db-step-txt"
+            out_html = f'<div class="db-step-out {"accent" if is_f else ""}">{_esc(out_s)}</div>' if out_s else ""
+            row_parts.append(
+                f'<div class="{box_cls}" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
+                f'<div class="{hdr_cls}" data-pptx-name="STRUCTURAL_SOLID_BAR">{_esc(hdr_txt)}</div>'
+                f'<div class="db-step-body">'
+                f'<div><div class="db-step-title">{_esc(title_s)}</div>'
+                f'<div class="db-step-rule" style="margin:10px 0 12px 0;"></div>'
+                f'<div class="{txt_cls}">{_esc(detail_s)}</div></div>'
+                f"{out_html}</div></div>"
+            )
+            if idx < n - 1:
+                arr_c = p.accent if is_f else p.primary
+                row_parts.append(_pptx_arrow_html("right", arr_c, width_px=28 if n >= 4 else 36, height_px=24, stroke_px=2.2))
+        bot_html = (
+            f'<div class="db-proc-bar" data-pptx-name="STRUCTURAL_SOLID_BAR">{_esc(summary_bar)}</div>'
+            if summary_bar
+            else ""
+        )
+        return f'<div class="db-stage" style="width:{w_px}px;height:{h_px}px;"><div class="db-proc-row">{"".join(row_parts)}</div>{bot_html}</div>'
+
+    if kind == "editorial_hub":
+        direction = str(cs.get("direction") or "diverge").lower()
+        is_div = direction != "converge"
+        hub = cs.get("hub") if isinstance(cs.get("hub"), dict) else {"title": str(cs.get("hub") or cs.get("title") or "")}
+        branches = [b for b in (cs.get("branches") or cs.get("items") or []) if isinstance(b, dict)][:5]
+
+        hub_tag = str(hub.get("code") or hub.get("kicker") or ("CORE SYNTHESIS" if not is_div else "CORE ARCHITECTURE"))
+        hub_html = (
+            f'<div class="db-hub-box" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
+            f'<div class="db-hub-hdr" data-pptx-name="STRUCTURAL_SOLID_BAR">{_esc(hub_tag)}</div>'
+            f'<div class="db-hub-body">'
+            f'<div class="db-hub-title">{_esc(str(hub.get("title") or ""))}</div>'
+            f'<div class="db-step-rule"></div>'
+            f'<div class="db-hub-txt">{_esc(str(hub.get("detail") or hub.get("text") or ""))}</div>'
+            f"</div></div>"
+        )
+
+        br_rows: List[str] = []
+        dense_br = len(branches) >= 5
+        for idx, br in enumerate(branches):
+            is_f = bool(br.get("focal", False))
+            r_cls = "db-br accent" if is_f else "db-br"
+            c_cls = "db-br-code accent" if is_f else "db-br-code"
+            code = str(br.get("code") or f"{idx + 1:02d}")
+            title_s = str(br.get("title") or "")
+            metric_s = str(br.get("metric") or br.get("stat") or "")
+            detail_s = str(br.get("detail") or br.get("text") or "")
+            m_html = f'<span class="db-br-metric">{_esc(metric_s)}</span>' if metric_s else ""
+            br_rows.append(
+                f'<div class="{r_cls}" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
+                f'<div class="{c_cls}" data-pptx-name="STRUCTURAL_SOLID_BAR">{_esc(code)}</div>'
+                f'<div class="db-br-body {"dense" if dense_br else ""}">'
+                f'<div class="db-br-top"><span class="db-br-title">{_esc(title_s)}</span>{m_html}</div>'
+                f'<div class="db-br-txt {"dense" if dense_br else ""}">{_esc(detail_s)}</div>'
+                f"</div></div>"
+            )
+        br_col = f'<div class="db-br-stack">{"".join(br_rows)}</div>'
+        # Clean orthogonal converging/diverging bracket bus (100% native OOXML hairlines + native arrow!)
+        bus_bracket = '<div class="db-bus-bracket"></div>' if len(branches) >= 2 else ""
+        if is_div:
+            arrow_col = (
+                f'<div class="db-hub-bus">'
+                f'{_pptx_arrow_html("right", p.primary, width_px=42, height_px=26, stroke_px=2.2)}'
+                f"{bus_bracket}</div>"
+            )
+            inner_lr = f"{hub_html}{arrow_col}{br_col}"
+        else:
+            arrow_col = (
+                f'<div class="db-hub-bus">{bus_bracket}'
+                f'{_pptx_arrow_html("right", p.accent, width_px=44, height_px=26, stroke_px=2.4)}'
+                f"</div>"
+            )
+            inner_lr = f"{br_col}{arrow_col}{hub_html}"
+        return f'<div class="db-stage" style="width:{w_px}px;height:{h_px}px;"><div class="db-hub-wrap {"diverge" if is_div else "converge"}">{inner_lr}</div></div>'
+
+    # editorial_pyramid -> Direction B Stepped Native Hierarchy / Screening Funnel
+    direction = str(cs.get("direction") or "up").lower()
+    is_down = direction == "down"
+    layers = [ly for ly in (cs.get("layers") or cs.get("tiers") or cs.get("steps") or []) if isinstance(ly, dict)][:5]
+    n = max(2, len(layers))
+    has_f = any(bool(ly.get("focal")) for ly in layers)
+    default_f = (n - 1) if is_down else 0
+    alphas = (0.28, 0.48, 0.68, 0.86, 1.0) if is_down else (1.0, 0.82, 0.64, 0.46, 0.30)
+    rows_p: List[str] = []
+    for i, ly in enumerate(layers):
+        frac = i / max(1, n - 1)
+        bar_w = int(round((390 - frac * 170) if is_down else (220 + frac * 170)))
+        is_f = bool(ly.get("focal")) if has_f else (i == default_f)
+        if is_f:
+            bg, fg, bdr = p.accent, p.paper, p.accent
+        else:
+            a = alphas[min(i, len(alphas) - 1)]
+            bg = _blend(p.primary, p.paper, a)
+            fg = p.paper if a >= 0.48 else p.primary
+            bdr = p.primary
+        in_lbl = str(ly.get("label") or ly.get("stat") or ly.get("code") or f"L{i + 1}")
+        title_s = str(ly.get("title") or "")
+        detail_s = str(ly.get("detail") or ly.get("text") or "")
+        rows_p.append(
+            f'<div class="db-pyr-row">'
+            f'<div class="db-pyr-bar-wrap"><div class="db-pyr-bar" style="width:{bar_w}px;background:{bg};color:{fg};" data-pptx-name="STRUCTURAL_SOLID_BAR">{_esc(in_lbl)}</div></div>'
+            f'{_pptx_arrow_html("right", bdr, width_px=38, height_px=22, stroke_px=1.8)}'
+            f'<div class="db-pyr-desc" style="border-color:{bdr};" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
+            f'<div class="db-pyr-title" style="color:{bdr};">{_esc(title_s)}</div>'
+            f'<div class="db-pyr-txt">{_esc(detail_s)}</div></div></div>'
+        )
+    return f'<div class="db-stage" style="width:{w_px}px;height:{h_px}px;"><div class="db-pyr-stack">{"".join(rows_p)}</div></div>'
+
+
+def _mark_genuine_figure(snippet: str) -> str:
+    """Tag true data/scientific SVG or <img> outputs so Gate H8 distinguishes genuine plots from text-slide bitmaps."""
+    if snippet.startswith("<svg"):
+        return snippet.replace("<svg", '<svg data-genuine-figure="1"', 1)
+    if snippet.startswith("<img"):
+        return snippet.replace("<img", '<img data-genuine-figure="1"', 1)
+    return snippet
+
+
 def _figure_or_svg(
     sdata: Dict[str, Any],
     vs: VisualSystem,
@@ -174,7 +420,10 @@ def _figure_or_svg(
 ) -> str:
     if sdata.get("chart_spec"):
         cs = sdata["chart_spec"]
-        inner_svg = render_chart_html_snippet(cs, vs, w_px, h_px)
+        ctype = str(cs.get("type") or "")
+        if ctype in NATIVE_STRUCTURAL_CHARTS:
+            return _render_native_direction_b_structure(cs, vs, w_px, h_px)
+        inner_svg = _mark_genuine_figure(render_chart_html_snippet(cs, vs, w_px, h_px))
         if is_native_chart_eligible(cs, deck_native_charts=deck_native_charts):
             b64_spec = base64.b64encode(json.dumps(cs, ensure_ascii=False).encode("utf-8")).decode("ascii")
             alt = _esc(cs.get("alt_text") or cs.get("title") or cs.get("type") or "chart")
@@ -188,7 +437,7 @@ def _figure_or_svg(
             mime = "image/png" if fp.suffix.lower() == ".png" else "image/jpeg"
             b64 = base64.b64encode(fp.read_bytes()).decode("ascii")
             alt = _esc(sdata.get("alt_text") or sdata.get("title") or fp.stem)
-            return f'<img src="data:{mime};base64,{b64}" width="{w_px}" height="{h_px}" style="display:block;width:{w_px}px;height:{h_px}px;object-fit:contain;" alt="{alt}"/>'
+            return f'<img data-genuine-figure="1" src="data:{mime};base64,{b64}" width="{w_px}" height="{h_px}" style="display:block;width:{w_px}px;height:{h_px}px;object-fit:contain;" alt="{alt}"/>'
     return ""
 
 
@@ -247,25 +496,27 @@ def _build_css(vs: VisualSystem) -> str:
     margin: 24px auto;
   }}
   .slide-title {{
-    position: absolute; left: 64px; right: 64px; top: 36px; height: 58px;
+    position: absolute; left: 64px; right: 64px; top: 48px; height: 63px;
     display: flex; align-items: center;
     font-family: var(--font-display);
-    font-size: 38px; font-weight: 700; line-height: 1.14; letter-spacing: -0.4px;
+    font-size: 40px; font-weight: 700; line-height: 1.14; letter-spacing: -0.4px;
     color: var(--primary);
   }}
   .slide-footer {{
-    position: absolute; left: 64px; right: 64px; top: 676px; height: 24px;
+    position: absolute; left: 64px; right: 64px; top: 675px; height: 24px;
     display: flex; align-items: center; justify-content: space-between;
   }}
-  .slide-source {{ font-size: 14.5px; line-height: 1.22; color: var(--muted); max-width: 1030px; }}
+  .slide-source {{ font-size: 15px; line-height: 1.22; color: var(--muted); max-width: 1030px; }}
   .slide-source strong {{ font-weight: 700; color: var(--ink); }}
   .slide-folio {{ font-size: 15px; font-weight: 600; letter-spacing: 1.2px; color: var(--muted); text-align: right; }}
 
-  /* Native-synced Beamer Bullets — International Editorial Magazine Scale (14-15.5 pt real PPTX!) */
-  ul.beamer-list {{ list-style: none; display: flex; flex-direction: column; gap: 16px; }}
+  /* Native-synced Beamer Bullets — Direction B High-Readability Scale (14.6-16.1 pt real PPTX!) */
+  ul.beamer-list {{ list-style: none; display: flex; flex-direction: column; gap: 15px; }}
   ul.beamer-list.compact {{ gap: 11px; }}
-  ul.beamer-list li {{ position: relative; padding-left: 20px; font-size: 20.5px; line-height: 1.50; color: var(--ink); }}
-  ul.beamer-list.compact li {{ font-size: 18.5px; line-height: 1.44; }}
+  ul.beamer-list.db-bullets {{ gap: 14px; }}
+  ul.beamer-list li {{ position: relative; padding-left: 20px; font-size: 21.5px; line-height: 1.46; color: var(--ink); }}
+  ul.beamer-list.compact li {{ font-size: 19.5px; line-height: 1.42; }}
+  ul.beamer-list.db-bullets li {{ font-size: 20px; line-height: 1.44; }}
   ul.beamer-list li strong {{ color: var(--primary); font-weight: 700; }}
   ul.beamer-list li[data-bullet]::before {{
     content: attr(data-bullet); position: absolute; left: 0; top: 0; color: var(--accent); font-weight: 700;
@@ -274,16 +525,16 @@ def _build_css(vs: VisualSystem) -> str:
   .mp-grid22 ul.beamer-list.compact li,
   .smg-top ul.beamer-list.compact li,
   .smg-grid ul.beamer-list.compact li,
-  .reg-notes ul.beamer-list.compact li {{ font-size: 15.5px; line-height: 1.40; }}
+  .reg-notes ul.beamer-list.compact li {{ font-size: 16px; line-height: 1.38; }}
   .mp-grid22 ul.beamer-list.compact,
   .smg-top ul.beamer-list.compact,
   .reg-notes ul.beamer-list.compact {{ gap: 8px; }}
 
-  /* Booktabs Table — Magazine Legibility (13.1-13.9 pt real PPTX!) */
-  table.booktabs-tbl {{ width: 100%; border-collapse: collapse; font-size: 18.5px; }}
-  table.booktabs-tbl.compact {{ font-size: 17.5px; }}
+  /* Booktabs Table — High-Readability Scale (13.9-15.0 pt real PPTX!) */
+  table.booktabs-tbl {{ width: 100%; border-collapse: collapse; font-size: 20px; }}
+  table.booktabs-tbl.compact {{ font-size: 18.5px; }}
   .tcd-table table.booktabs-tbl.compact,
-  .mp-grid22 table.booktabs-tbl.compact {{ font-size: 14.5px; }}
+  .mp-grid22 table.booktabs-tbl.compact {{ font-size: 15px; }}
   table.booktabs-tbl th {{
     border-top: 2.2px solid var(--primary); border-bottom: 1.2px solid var(--primary);
     padding: 10px 14px; font-weight: 700; color: var(--primary);
@@ -295,126 +546,278 @@ def _build_css(vs: VisualSystem) -> str:
   table.booktabs-tbl tbody tr:first-child td {{ border-top: 1.2px solid var(--primary); }}
   table.booktabs-tbl tr:last-child td {{ border-bottom: 2.2px solid var(--primary); }}
 
-  /* Cover Editorial — Monumental Magazine Masthead Scale */
+  /* Cover Editorial — Authoritative Direction B Masthead (45pt H1, 18pt Sub, 15pt Meta, ZERO micro-labels/dashes!) */
   .cov-left {{ position: absolute; left: 64px; top: 64px; width: 656px; height: 588px; }}
-  .cov-left.wide {{ width: 960px; }}
-  .cov-kicker {{ font-size: 15px; font-weight: 700; letter-spacing: 2.4px; color: var(--accent); margin-bottom: 24px; }}
-  .cov-h1 {{ font-family: var(--font-cover); font-size: 54px; font-weight: 700; line-height: 1.22; color: var(--primary); margin-bottom: 26px; text-wrap: balance; }}
-  .cov-left.wide .cov-h1 {{ max-width: 780px; }}
-  .cov-rule {{ width: 64px; height: 3px; background: var(--accent); margin-bottom: 26px; }}
-  .cov-sub {{ font-size: 21.5px; line-height: 1.56; color: var(--muted); max-width: 630px; }}
-  .cov-left.wide .cov-sub {{ max-width: 820px; }}
+  .cov-left.wide {{ width: 1152px; }}
+  .cov-kicker {{ font-size: 18.5px; font-weight: 700; letter-spacing: 2.0px; color: var(--accent); margin-bottom: 20px; }}
+  .cov-h1 {{ font-family: var(--font-cover); font-size: 60px; font-weight: 700; line-height: 1.18; color: var(--primary); margin-bottom: 24px; text-wrap: balance; }}
+  .cov-left.wide .cov-h1 {{ max-width: 1040px; }}
+  .cov-sub {{ font-size: 24px; line-height: 1.48; color: var(--muted); max-width: 640px; }}
+  .cov-left.wide .cov-sub {{ max-width: 960px; }}
   .cov-meta {{
     position: absolute; left: 0; right: 0; bottom: 0;
-    border-top: 1px solid var(--hairline); padding-top: 18px;
-    display: flex; justify-content: space-between; align-items: flex-end;
+    border-top: 1.5px solid var(--primary); padding-top: 18px;
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 32px;
   }}
-  .cov-meta-col {{ display: flex; flex-direction: column; gap: 4px; }}
-  .cov-meta-k {{ font-size: 13px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); }}
-  .cov-meta-v {{ font-size: 17px; font-weight: 700; color: var(--primary); }}
-  .cov-meta-s {{ font-size: 15px; color: var(--muted); }}
+  .cov-meta-col {{ display: flex; flex-direction: column; gap: 6px; }}
+  .cov-meta-v {{ font-size: 20px; font-weight: 700; color: var(--primary); }}
+  .cov-meta-s {{ font-size: 18.5px; color: var(--muted); }}
   .cov-art {{
     position: absolute; left: 756px; top: 56px; width: 460px; height: 596px;
     border-left: 1px solid var(--hairline); padding-left: 28px;
     display: flex; flex-direction: column; justify-content: space-between;
   }}
   .cov-plate-hdr {{
-    font-size: 13px; font-weight: 700; letter-spacing: 1.8px; color: var(--muted);
+    font-size: 14.5px; font-weight: 700; letter-spacing: 1.4px; color: var(--muted);
     display: flex; justify-content: space-between;
     border-bottom: 1px solid var(--hairline); padding-bottom: 8px;
   }}
 
-  /* Empirical Figure Dominant + Optional Bottom KPI Strip */
-  .emp-full {{ position: absolute; left: 64px; top: 112px; width: 1152px; height: 536px; }}
-  .emp-full.with-kpis {{ height: 432px; }}
-  .emp-split-fig {{ position: absolute; left: 64px; top: 116px; width: 742px; height: 532px; }}
-  .emp-split-rail {{ position: absolute; left: 844px; top: 116px; width: 372px; height: 532px; display: flex; flex-direction: column; gap: 22px; }}
-  .side-blk {{ padding-bottom: 16px; border-bottom: 1px solid var(--rule-soft); }}
+  /* Empirical Figure Dominant + Optional Bottom KPI Strip (Locked to R2=125px .. R8=653px) */
+  .emp-full {{ position: absolute; left: 64px; top: 125px; width: 1152px; height: 528px; }}
+  .emp-full.with-kpis {{ height: 424px; }}
+  .emp-split-fig {{ position: absolute; left: 64px; top: 125px; width: 736px; height: 528px; }}
+  .emp-split-rail {{ position: absolute; left: 836px; top: 125px; width: 380px; height: 528px; display: flex; flex-direction: column; gap: 20px; }}
+  .side-blk {{ padding-bottom: 14px; border-bottom: 1px solid var(--rule-soft); }}
   .side-blk:last-child {{ border-bottom: none; }}
-  .side-blk-h {{ font-size: 22px; font-weight: 700; color: var(--primary); margin-bottom: 5px; }}
-  .side-blk-sub {{ font-size: 14.5px; font-weight: 700; letter-spacing: 0.8px; color: var(--accent); margin-bottom: 8px; }}
-  .side-blk-p {{ font-size: 18px; line-height: 1.5; color: var(--ink); }}
+  .side-blk-h {{ font-size: 22.5px; font-weight: 700; color: var(--primary); margin-bottom: 5px; }}
+  .side-blk-sub {{ font-size: 18px; font-weight: 700; letter-spacing: 0.4px; color: var(--accent); margin-bottom: 6px; }}
+  .side-blk-p {{ font-size: 19.5px; line-height: 1.44; color: var(--ink); }}
 
   .bot-kpi-strip {{
-    position: absolute; left: 64px; right: 64px; top: 558px; height: 100px;
-    border-top: 1.2px solid var(--hairline); display: flex; justify-content: space-between; padding-top: 16px;
+    position: absolute; left: 64px; right: 64px; top: 558px; height: 96px;
+    border-top: 1.2px solid var(--hairline); display: flex; justify-content: space-between; padding-top: 14px;
   }}
   .bot-kpi-item {{ width: 360px; display: flex; align-items: flex-start; gap: 16px; }}
   .bot-kpi-num {{ font-size: 42px; font-weight: 700; line-height: 1.05; color: var(--primary); white-space: nowrap; }}
   .bot-kpi-num.accent {{ color: var(--accent); }}
-  .bot-kpi-head {{ font-size: 17px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }}
-  .bot-kpi-desc {{ font-size: 15px; line-height: 1.38; color: var(--muted); }}
+  .bot-kpi-head {{ font-size: 18px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }}
+  .bot-kpi-desc {{ font-size: 16.5px; line-height: 1.36; color: var(--muted); }}
 
   /* Multi-Panel 2x2 Institutional Grid */
   .mp-grid22 {{
-    position: absolute; left: 64px; top: 110px; width: 1152px; height: 486px;
+    position: absolute; left: 64px; top: 125px; width: 1152px; height: 472px;
     border-top: 2px solid var(--primary);
-    display: grid; grid-template-columns: 520px 632px; grid-template-rows: 244px 242px;
+    display: grid; grid-template-columns: 520px 632px; grid-template-rows: 236px 236px;
   }}
-  .mp-grid22.tall {{ height: 540px; grid-template-rows: 270px 270px; }}
-  .mp-cell {{ position: relative; padding: 14px 18px 10px 18px; }}
+  .mp-grid22.tall {{ height: 528px; grid-template-rows: 264px 264px; }}
+  .mp-cell {{ position: relative; padding: 12px 18px 8px 18px; }}
   .mp-tl {{ border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); padding-left: 0; }}
   .mp-tr {{ border-bottom: 1px solid var(--hairline); padding-right: 0; }}
   .mp-bl {{ border-right: 1px solid var(--hairline); padding-left: 0; }}
   .mp-br {{ padding-right: 0; }}
-  .mp-hdr {{ font-size: 14px; font-weight: 700; letter-spacing: 0.4px; color: var(--primary); margin-bottom: 8px; }}
+  .mp-hdr {{ font-size: 15px; font-weight: 700; letter-spacing: 0.3px; color: var(--primary); margin-bottom: 6px; }}
   .bottom-bar-solid {{
-    position: absolute; left: 64px; right: 64px; top: 612px; height: 46px;
-    background: var(--primary); display: flex; align-items: center; padding: 0 20px;
-    font-size: 15.5px; color: var(--paper);
+    position: absolute; left: 64px; right: 64px; top: 607px; height: 46px;
+    background: var(--primary); display: flex; align-items: center; padding: 0 22px;
+    font-size: 18.5px; font-weight: 600; color: var(--paper);
   }}
   .bottom-bar-solid strong {{ color: {_blend(p.accent, "#FFFFFF", 0.35)}; font-weight: 700; }}
   .bottom-bar-outlined {{
-    position: absolute; left: 64px; right: 64px; top: 612px; height: 46px;
-    background: var(--mist); border: 1px solid var(--primary); display: flex; align-items: center; padding: 0 20px;
-    font-size: 15.5px; color: var(--primary); font-weight: 600;
+    position: absolute; left: 64px; right: 64px; top: 607px; height: 46px;
+    background: var(--paper); border: 1.4px solid var(--primary); display: flex; align-items: center; padding: 0 22px;
+    font-size: 18.5px; color: var(--primary); font-weight: 600;
   }}
 
   /* Table + Chart + 2x2 Diagnosis Compound Slide */
-  .tcd-table {{ position: absolute; left: 64px; top: 108px; width: 1152px; }}
-  .tcd-chart {{ position: absolute; left: 64px; top: 318px; width: 696px; height: 336px; }}
+  .tcd-table {{ position: absolute; left: 64px; top: 122px; width: 1152px; }}
+  .tcd-chart {{ position: absolute; left: 64px; top: 326px; width: 696px; height: 326px; }}
   .tcd-diag {{
-    position: absolute; left: 786px; top: 318px; width: 430px; height: 336px;
+    position: absolute; left: 786px; top: 326px; width: 430px; height: 326px;
     display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px;
   }}
   .diag-tile {{ display: flex; flex-direction: column; }}
-  .diag-hdr {{ height: 34px; display: flex; align-items: center; padding: 0 12px; font-size: 13.5px; font-weight: 700; color: var(--paper); }}
-  .diag-body {{ flex: 1; display: flex; align-items: center; padding: 10px 12px; font-size: 14.5px; font-weight: 600; line-height: 1.48; color: var(--ink); }}
+  .diag-hdr {{ height: 34px; display: flex; align-items: center; padding: 0 12px; font-size: 14.5px; font-weight: 700; color: var(--paper); }}
+  .diag-body {{ flex: 1; display: flex; align-items: center; padding: 10px 12px; font-size: 15px; font-weight: 600; line-height: 1.44; color: var(--ink); }}
 
   /* Regression Visual Split */
   .reg-split {{
-    position: absolute; left: 64px; top: 118px; width: 1152px; height: 536px;
+    position: absolute; left: 64px; top: 125px; width: 1152px; height: 528px;
     border-top: 1px solid var(--hairline);
     display: grid; grid-template-columns: 564px 588px;
   }}
-  .reg-left {{ border-right: 1px solid var(--hairline); padding: 18px 28px 0 0; display: flex; flex-direction: column; }}
-  .reg-right {{ padding: 18px 0 0 32px; display: flex; flex-direction: column; }}
-  .reg-tag {{ font-size: 12.5px; font-weight: 700; letter-spacing: 1.8px; color: var(--muted); margin-bottom: 18px; }}
-  .reg-kpis {{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--rule-soft); margin-bottom: 14px; }}
-  .reg-val {{ font-size: 40px; font-weight: 700; color: var(--primary); line-height: 1.05; margin-bottom: 8px; }}
-  .reg-lbl {{ font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }}
-  .reg-note {{ font-size: 13.5px; line-height: 1.42; color: var(--muted); }}
-  .reg-notes {{ margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule-soft); }}
+  .reg-left {{ border-right: 1px solid var(--hairline); padding: 16px 28px 0 0; display: flex; flex-direction: column; }}
+  .reg-right {{ padding: 16px 0 0 32px; display: flex; flex-direction: column; }}
+  .reg-tag {{ font-size: 14.5px; font-weight: 700; letter-spacing: 1.2px; color: var(--muted); margin-bottom: 14px; }}
+  .reg-kpis {{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--rule-soft); margin-bottom: 12px; }}
+  .reg-val {{ font-size: 40px; font-weight: 700; color: var(--primary); line-height: 1.05; margin-bottom: 6px; }}
+  .reg-lbl {{ font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }}
+  .reg-note {{ font-size: 14.5px; line-height: 1.40; color: var(--muted); }}
+  .reg-notes {{ margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule-soft); }}
 
   /* Curve + Minibar 3-Column Dashboard */
-  .cmd-hdrs {{ position: absolute; left: 64px; top: 118px; width: 1152px; display: grid; grid-template-columns: 564px 274px 274px; gap: 20px; }}
-  .cmd-hdr {{ height: 38px; background: var(--mist); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: var(--primary); }}
-  .cmd-body {{ position: absolute; left: 64px; top: 170px; width: 1152px; height: 482px; display: grid; grid-template-columns: 564px 274px 274px; gap: 20px; }}
+  .cmd-hdrs {{ position: absolute; left: 64px; top: 125px; width: 1152px; display: grid; grid-template-columns: 564px 274px 274px; gap: 20px; }}
+  .cmd-hdr {{ height: 38px; background: var(--mist); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: var(--primary); }}
+  .cmd-body {{ position: absolute; left: 64px; top: 176px; width: 1152px; height: 476px; display: grid; grid-template-columns: 564px 274px 274px; gap: 20px; }}
   .cmd-cards {{ display: flex; flex-direction: column; gap: 16px; }}
-  .cmd-card {{ flex: 1; padding: 18px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }}
-  .cmd-code {{ font-size: 13px; font-weight: 700; }}
+  .cmd-card {{ flex: 1; padding: 16px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }}
+  .cmd-code {{ font-size: 14.5px; font-weight: 700; }}
   .cmd-ctitle {{ font-size: 18px; font-weight: 700; color: var(--primary); }}
-  .cmd-ctext {{ font-size: 14.5px; line-height: 1.48; color: var(--ink); }}
+  .cmd-ctext {{ font-size: 15px; line-height: 1.44; color: var(--ink); }}
 
-  /* Two-Column Contrast (Content-Hugging Framed OR Open!) */
-  .tcc-grid {{ position: absolute; left: 64px; top: 120px; width: 1152px; display: grid; grid-template-columns: 540px 560px; gap: 52px; align-items: start; }}
-  .tcc-box {{ border: 1.2px solid var(--primary); background: var(--paper); }}
+  /* Two-Column Contrast (Direction B Sharp-90 Framed OR Open) */
+  .tcc-grid {{ position: absolute; left: 64px; top: 125px; width: 1152px; display: grid; grid-template-columns: 552px 552px; gap: 48px; align-items: start; }}
+  .tcc-box {{ border: 1.4px solid var(--primary); background: var(--paper); }}
   .tcc-box.accent {{ border-color: var(--accent); }}
-  .tcc-hdr {{ padding: 13px 20px; background: var(--primary); color: var(--paper); font-size: 20px; font-weight: 700; }}
+  .tcc-hdr {{ padding: 12px 20px; background: var(--primary); color: var(--paper); font-size: 20.5px; font-weight: 700; }}
   .tcc-hdr.accent {{ background: var(--accent); }}
   .tcc-open-hdr {{ font-size: 24px; font-weight: 700; color: var(--primary); margin-bottom: 16px; }}
   .tcc-open-hdr.accent {{ color: var(--accent); }}
   .tcc-body {{ padding: 20px 22px 22px 22px; }}
+
+  /* Direction B Research-Report / Grant-Defense Native Structural Grammar (v8.0.0 — 100% Native Editable!) */
+  .db-stage {{ display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }}
+  .db-grid-2 {{ flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: stretch; }}
+  .db-mat-2 {{ flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 18px 28px; }}
+  .db-mat-3 {{ flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 16px 22px; }}
+  .db-mod {{
+    border: 1.4px solid var(--primary); background: var(--paper);
+    display: flex; flex-direction: column;
+  }}
+  .db-mod.accent {{ border-color: var(--accent); }}
+  .db-mod-hdr {{
+    height: 46px; padding: 0 20px; background: var(--primary); color: var(--paper);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    font-size: 20px; font-weight: 700; flex-shrink: 0; white-space: nowrap;
+  }}
+  .db-mod-hdr.compact {{ height: 40px; padding: 0 16px; font-size: 18.5px; }}
+  .db-mod-hdr.accent {{ background: var(--accent); }}
+  .db-mod-tag {{ font-size: 16.5px; font-weight: 700; color: {_blend(p.paper, p.primary, 0.85)}; white-space: nowrap; }}
+  .db-mod-hdr.accent .db-mod-tag {{ color: var(--paper); }}
+  .db-mod-body {{ flex: 1; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; background: var(--paper); }}
+  .db-mod-body.compact {{ padding: 14px 16px; gap: 8px; }}
+  .db-mod-sub {{ font-size: 18px; font-weight: 700; color: var(--muted); }}
+  .db-mod-txt {{ font-size: 19.5px; line-height: 1.46; color: var(--ink); }}
+  .db-mod-txt.compact {{ font-size: 18px; line-height: 1.42; }}
+  .db-bot-cap {{
+    border-top: 1.4px solid var(--primary); padding-top: 10px;
+    font-size: 19px; font-weight: 700; color: var(--primary); flex-shrink: 0;
+  }}
+  .db-band-stack {{ flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }}
+  .db-band {{
+    flex: 1; border: 1.3px solid var(--primary); background: var(--paper);
+    display: grid; grid-template-columns: 276px 1fr; align-items: stretch;
+  }}
+  .db-band.accent {{ border-color: var(--accent); }}
+  .db-band-tab {{
+    background: var(--primary); color: var(--paper); padding: 16px 20px;
+    display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  }}
+  .db-band-tab.accent {{ background: var(--accent); }}
+  .db-band-code {{ font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.05; color: var(--paper); }}
+  .db-band-title {{ font-size: 20px; font-weight: 700; line-height: 1.26; color: var(--paper); }}
+  .db-band-sub {{ font-size: 16px; color: {_blend(p.paper, p.primary, 0.82)}; }}
+  .db-band-body {{ padding: 16px 24px; display: flex; align-items: center; background: var(--paper); }}
+
+  /* Direction B Native Process Flowchart (100% Native Boxes + Native OOXML Arrows) */
+  .db-proc-row {{ flex: 1; display: flex; align-items: stretch; gap: 0; }}
+  .db-step {{
+    flex: 1; border: 1.4px solid var(--primary); background: var(--paper);
+    display: flex; flex-direction: column;
+  }}
+  .db-step.accent {{ border-color: var(--accent); }}
+  .db-step-hdr {{
+    height: 44px; padding: 0 16px; background: var(--primary); color: var(--paper);
+    display: flex; align-items: center; font-size: 18.5px; font-weight: 700; flex-shrink: 0;
+  }}
+  .db-step-hdr.accent {{ background: var(--accent); }}
+  .db-step-body {{ flex: 1; padding: 18px 18px 16px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; background: var(--paper); }}
+  .db-step-title {{ font-size: 20.5px; font-weight: 700; line-height: 1.28; color: var(--primary); }}
+  .db-step.accent .db-step-title {{ color: var(--accent); }}
+  .db-step-rule {{ height: 1px; background: var(--hairline); flex-shrink: 0; }}
+  .db-step-txt {{ font-size: 19px; line-height: 1.46; color: var(--ink); }}
+  .db-step-txt.dense {{ font-size: 17px; line-height: 1.40; }}
+  .db-step-out {{
+    border-top: 1.2px solid var(--primary); padding-top: 10px;
+    font-size: 17px; font-weight: 700; color: var(--primary);
+  }}
+  .db-step-out.accent {{ border-top-color: var(--accent); color: var(--accent); }}
+  .db-proc-bar {{
+    height: 46px; padding: 0 22px; background: var(--primary); color: var(--paper);
+    display: flex; align-items: center; font-size: 18.5px; font-weight: 600; flex-shrink: 0;
+  }}
+  .db-arrow-h {{ display: flex; align-items: center; align-self: center; flex-shrink: 0; padding: 0 3px; }}
+  .db-arrow-v {{ display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }}
+
+  /* Direction B Native Hub Architecture (Converge / Diverge — ZERO side-accent slop cards!) */
+  .db-hub-wrap {{ flex: 1; display: flex; align-items: stretch; gap: 0; }}
+  .db-hub-box {{
+    width: 344px; flex-shrink: 0; border: 1.8px solid var(--primary); background: var(--paper);
+    display: flex; flex-direction: column; align-self: center; min-height: 332px;
+  }}
+  .db-hub-hdr {{
+    height: 46px; padding: 0 20px; background: var(--primary); color: var(--paper);
+    display: flex; align-items: center; font-size: 18.5px; font-weight: 700; letter-spacing: 0.6px; flex-shrink: 0;
+  }}
+  .db-hub-body {{ flex: 1; padding: 22px 22px 24px 22px; display: flex; flex-direction: column; gap: 14px; background: var(--paper); }}
+  .db-hub-title {{ font-family: var(--font-display); font-size: 25px; font-weight: 700; line-height: 1.26; color: var(--primary); }}
+  .db-hub-txt {{ font-size: 19px; line-height: 1.48; color: var(--ink); }}
+  .db-hub-bus {{ width: 68px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 0; }}
+  .db-bus-bracket {{ width: 16px; height: 74%; border-top: 1.6px solid var(--primary); border-bottom: 1.6px solid var(--primary); border-right: 1.6px solid var(--primary); flex-shrink: 0; }}
+  .db-hub-wrap.diverge .db-bus-bracket {{ border-right: none; border-left: 1.6px solid var(--primary); }}
+  .db-br-stack {{ flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }}
+  .db-br {{
+    flex: 1; border: 1.3px solid var(--primary); background: var(--paper);
+    display: grid; grid-template-columns: 62px 1fr; align-items: stretch;
+  }}
+  .db-br.accent {{ border-color: var(--accent); }}
+  .db-br-code {{
+    background: var(--primary); color: var(--paper);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 22px; font-weight: 700;
+  }}
+  .db-br-code.accent {{ background: var(--accent); }}
+  .db-br-body {{ padding: 12px 18px; display: flex; flex-direction: column; justify-content: center; gap: 5px; background: var(--paper); }}
+  .db-br-body.dense {{ padding: 8px 14px; gap: 3px; }}
+  .db-br-top {{ display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }}
+  .db-br-title {{ font-size: 20px; font-weight: 700; color: var(--primary); }}
+  .db-br.accent .db-br-title {{ color: var(--accent); }}
+  .db-br-metric {{ font-size: 19px; font-weight: 700; color: var(--accent); white-space: nowrap; }}
+  .db-br-txt {{ font-size: 18.5px; line-height: 1.40; color: var(--ink); }}
+  .db-br-txt.dense {{ font-size: 16.5px; line-height: 1.34; }}
+
+  /* Direction B Native Pyramid / Screening Funnel */
+  .db-pyr-stack {{ flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }}
+  .db-pyr-row {{ flex: 1; display: flex; align-items: center; gap: 10px; }}
+  .db-pyr-bar-wrap {{ width: 400px; flex-shrink: 0; display: flex; justify-content: center; align-items: stretch; height: 100%; }}
+  .db-pyr-bar {{
+    height: 100%; display: flex; align-items: center; justify-content: center; padding: 0 14px;
+    font-family: var(--font-display); font-size: 21px; font-weight: 700; text-align: center;
+  }}
+  .db-pyr-desc {{
+    flex: 1; height: 100%; border: 1.3px solid var(--primary); background: var(--paper);
+    padding: 10px 18px; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  }}
+  .db-pyr-title {{ font-size: 19.5px; font-weight: 700; color: var(--primary); }}
+  .db-pyr-txt {{ font-size: 18px; line-height: 1.38; color: var(--ink); }}
+
+  /* Direction B Research Report Synthesis (`research_report_synthesis` — Pure Flex Column: ZERO overlap possible!) */
+  .rrs-wrap {{
+    position: absolute; left: 64px; top: 125px; width: 1152px; height: 528px;
+    display: flex; flex-direction: column; gap: 14px;
+  }}
+  .rrs-lead {{
+    flex-shrink: 0; border-bottom: 1.2px solid var(--hairline); padding-bottom: 10px;
+  }}
+  .rrs-lead ul.beamer-list {{ gap: 7px; }}
+  .rrs-lead ul.beamer-list li {{ font-size: 19.5px; line-height: 1.38; }}
+  .rrs-stage {{ flex: 1; min-height: 0; }}
+  .rrs-bot-solid {{
+    flex-shrink: 0; height: 46px; background: var(--primary); color: var(--paper);
+    display: flex; align-items: center; padding: 0 22px; font-size: 18px; font-weight: 600;
+  }}
+  .rrs-bot-solid strong {{ color: {_blend(p.accent, "#FFFFFF", 0.35)}; font-weight: 700; }}
+  .rrs-bot-outlined {{
+    flex-shrink: 0; height: 46px; background: var(--paper); border: 1.4px solid var(--primary);
+    color: var(--primary); display: flex; align-items: center; padding: 0 22px; font-size: 18px; font-weight: 600;
+  }}
+  .rrs-bot-hair {{
+    flex-shrink: 0; height: 44px; border-top: 1.5px solid var(--primary);
+    color: var(--primary); display: flex; align-items: center; font-size: 18px; font-weight: 600;
+  }}
+  .rrs-zones-2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 32px; height: 100%; align-items: stretch; }}
+  .rrs-zones-3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; height: 100%; align-items: stretch; }}
+  .rrs-zones-65-35 {{ display: grid; grid-template-columns: 726px 394px; gap: 32px; height: 100%; align-items: stretch; }}
 
   /* Dark Primary Sidebar Split (`dark_sidebar_split`) */
   .dsb-left {{
@@ -454,97 +857,96 @@ def _build_css(vs: VisualSystem) -> str:
   .sec-right {{ padding: 36px 0 20px 52px; display: grid; grid-template-columns: 1fr 208px; gap: 36px; align-content: start; }}
   .sec-right.no-marg {{ grid-template-columns: 1fr; }}
   .sec-marg {{ border-left: 1px solid var(--rule-soft); padding-left: 18px; display: flex; flex-direction: column; gap: 22px; }}
-  .sec-marg-k {{ font-size: 14px; font-weight: 700; letter-spacing: 0.8px; color: var(--accent); margin-bottom: 4px; }}
-  .sec-marg-v {{ font-size: 14.5px; line-height: 1.52; color: var(--muted); }}
+  .sec-marg-k {{ font-size: 15px; font-weight: 700; letter-spacing: 0.6px; color: var(--accent); margin-bottom: 4px; }}
+  .sec-marg-v {{ font-size: 15.5px; line-height: 1.50; color: var(--muted); }}
 
-  /* XHS 3 — 铁人张进喜 Small Multiples + Solid Key Takeaway Anchor (`small_multiples_grid`) */
-  .smg-top {{ position: absolute; left: 64px; top: 110px; width: 1152px; min-height: 102px; display: grid; grid-template-columns: 136px 1fr; gap: 24px; align-items: stretch; }}
+  /* Small Multiples + Solid Key Takeaway Anchor (`small_multiples_grid`) */
+  .smg-top {{ position: absolute; left: 64px; top: 125px; width: 1152px; min-height: 98px; display: grid; grid-template-columns: 142px 1fr; gap: 24px; align-items: stretch; }}
   .smg-anchor {{ background: var(--primary); color: var(--paper); padding: 14px 16px; display: flex; flex-direction: column; justify-content: center; font-size: 18px; font-weight: 700; line-height: 1.25; }}
   .smg-lead {{ border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); padding: 10px 0; display: flex; align-items: center; }}
-  .smg-grid {{ position: absolute; left: 64px; top: 230px; width: 1152px; height: 424px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 18px 26px; }}
-  .smg-grid.tall {{ top: 116px; height: 538px; }}
+  .smg-grid {{ position: absolute; left: 64px; top: 238px; width: 1152px; height: 414px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px 26px; }}
+  .smg-grid.tall {{ top: 125px; height: 528px; }}
   .smg-panel {{ display: flex; flex-direction: column; border: 1px solid var(--rule-soft); }}
-  .smg-phdr {{ height: 32px; background: var(--mist); padding: 0 14px; display: flex; align-items: center; font-size: 13.5px; font-weight: 700; color: var(--primary); }}
-  .smg-phdr.focal {{ background: {_blend(p.accent, p.paper, 0.13)}; color: var(--accent); }}
+  .smg-phdr {{ height: 32px; background: var(--mist); padding: 0 14px; display: flex; align-items: center; font-size: 14.5px; font-weight: 700; color: var(--primary); }}
+  .smg-phdr.focal {{ background: var(--accent); color: var(--paper); }}
   .smg-pbody {{ flex: 1; padding: 8px 10px 4px 10px; display: flex; align-items: center; justify-content: center; }}
 
-  /* XHS 4 — Red.coco KPI -> Arrow -> Dashed Layered Architecture (`kpi_architecture_split`) */
-  .kas-wrap {{ position: absolute; left: 64px; top: 122px; width: 1152px; height: 528px; display: grid; grid-template-columns: 360px 64px 728px; align-items: center; }}
+  /* KPI -> Arrow -> Dashed Layered Architecture (`kpi_architecture_split`) */
+  .kas-wrap {{ position: absolute; left: 64px; top: 125px; width: 1152px; height: 528px; display: grid; grid-template-columns: 360px 64px 728px; align-items: center; }}
   .kas-kpis {{ display: flex; flex-direction: column; gap: 20px; }}
   .kas-kpi-row {{ display: grid; grid-template-columns: 122px 1fr; gap: 14px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--rule-soft); }}
   .kas-kpi-row:last-child {{ border-bottom: none; }}
   .kas-num {{ font-family: var(--font-display); font-size: 32px; font-weight: 700; color: var(--accent); line-height: 1.05; }}
-  .kas-desc-h {{ font-size: 15px; font-weight: 700; color: var(--primary); margin-bottom: 3px; }}
-  .kas-desc-p {{ font-size: 13.5px; line-height: 1.38; color: var(--muted); }}
+  .kas-desc-h {{ font-size: 16.5px; font-weight: 700; color: var(--primary); margin-bottom: 3px; }}
+  .kas-desc-p {{ font-size: 15px; line-height: 1.38; color: var(--muted); }}
   .kas-arch {{ border: 1.4px dashed var(--accent); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }}
-  .kas-arch-title {{ font-size: 16px; font-weight: 700; color: var(--primary); text-align: center; }}
-  .kas-layer {{ border: 1px solid var(--primary); padding: 14px 18px; background: var(--paper); }}
+  .kas-arch-title {{ font-size: 18px; font-weight: 700; color: var(--primary); text-align: center; }}
+  .kas-layer {{ border: 1.2px solid var(--primary); padding: 14px 18px; background: var(--paper); }}
   .kas-layer.solid {{ background: var(--primary); color: var(--paper); border-color: var(--primary); }}
-  .kas-layer.tint {{ background: var(--mist); border-color: var(--hairline); }}
-  .kas-layer-h {{ font-size: 15px; font-weight: 700; margin-bottom: 4px; color: var(--primary); }}
+  .kas-layer.tint {{ background: var(--paper); border-color: var(--hairline); }}
+  .kas-layer-h {{ font-size: 17px; font-weight: 700; margin-bottom: 4px; color: var(--primary); }}
   .kas-layer.solid .kas-layer-h {{ color: var(--paper); }}
-  .kas-layer-d {{ font-size: 13.5px; line-height: 1.42; color: var(--ink); }}
+  .kas-layer-d {{ font-size: 15px; line-height: 1.42; color: var(--ink); }}
   .kas-layer.solid .kas-layer-d {{ color: {_blend(p.paper, p.primary, 0.84)}; }}
 
-  /* XHS 5 — Strategy / Table + Radar Evidence Split (`strategy_evidence_split`) */
-  .ses-wrap {{ position: absolute; left: 64px; top: 122px; width: 1152px; height: 526px; display: grid; grid-template-columns: 580px 524px; gap: 48px; align-items: start; }}
-  .ses-sub {{ font-size: 14px; font-weight: 700; letter-spacing: 0.8px; color: var(--accent); margin-bottom: 12px; }}
+  /* Strategy / Table + Radar Evidence Split (`strategy_evidence_split`) */
+  .ses-wrap {{ position: absolute; left: 64px; top: 125px; width: 1152px; height: 528px; display: grid; grid-template-columns: 580px 524px; gap: 48px; align-items: start; }}
+  .ses-sub {{ font-size: 16px; font-weight: 700; letter-spacing: 0.6px; color: var(--accent); margin-bottom: 12px; }}
 
   /* Clean Asymmetric Thesis, Booktabs Table Spread & Conclusion Synthesis */
-  .th-wrap {{ position: absolute; left: 64px; top: 120px; width: 1152px; height: 526px; display: grid; grid-template-columns: 380px 716px; gap: 56px; }}
+  .th-wrap {{ position: absolute; left: 64px; top: 125px; width: 1152px; height: 528px; display: grid; grid-template-columns: 380px 716px; gap: 56px; }}
   .th-left {{ border-right: 1px solid var(--hairline); padding-right: 36px; display: flex; flex-direction: column; justify-content: space-between; }}
-  .th-q {{ font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.36; color: var(--primary); }}
-  .bts-wrap {{ position: absolute; left: 64px; top: 118px; width: 1152px; display: grid; grid-template-columns: 760px 344px; gap: 48px; align-items: start; }}
+  .th-q {{ font-family: var(--font-display); font-size: 29px; font-weight: 700; line-height: 1.36; color: var(--primary); }}
+  .bts-wrap {{ position: absolute; left: 64px; top: 125px; width: 1152px; display: grid; grid-template-columns: 760px 344px; gap: 48px; align-items: start; }}
   .bts-wrap.full {{ grid-template-columns: 1fr; }}
-  .con-wrap {{ position: absolute; left: 64px; top: 118px; width: 1152px; height: 528px; display: grid; grid-template-columns: 730px 366px; gap: 56px; }}
+  .con-wrap {{ position: absolute; left: 64px; top: 125px; width: 1152px; height: 528px; display: grid; grid-template-columns: 730px 366px; gap: 56px; }}
   .con-item {{ display: grid; grid-template-columns: 56px 1fr; gap: 16px; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--rule-soft); }}
   .con-item:last-child {{ border-bottom: none; }}
   .con-idx {{ font-family: var(--font-display); font-size: 38px; font-weight: 700; color: var(--accent); line-height: 1.04; }}
   .con-side {{ border-left: 1px solid var(--hairline); padding-left: 30px; }}
 
-  /* International Magazine Spread (`magazine_spread` — Monocle / Cereal / FT Weekend) */
+  /* Magazine Spread (`magazine_spread`) — Exact R2..R8 Bounds & Readable 13.5-15pt Metadata */
   .mag-wrap {{
-    position: absolute; left: 64px; top: 112px; width: 1152px; height: 526px;
-    display: grid; grid-template-columns: 500px 604px; gap: 48px; align-items: stretch;
+    position: absolute; left: 64px; top: 125px; width: 1152px; height: 528px;
+    display: grid; grid-template-columns: 492px 612px; gap: 48px; align-items: stretch;
   }}
   .mag-left {{
-    border-right: 1px solid var(--hairline); padding: 4px 42px 6px 0;
+    border-right: 1px solid var(--hairline); padding: 4px 40px 6px 0;
     display: flex; flex-direction: column; justify-content: space-between;
   }}
   .mag-hero-val {{
     font-family: var(--font-cover); font-size: 92px; font-weight: 700; line-height: 0.96;
-    letter-spacing: -2.0px; color: var(--accent); margin-bottom: 16px;
+    letter-spacing: -2.0px; color: var(--accent); margin-bottom: 14px;
   }}
-  .mag-hero-rule {{ width: 58px; height: 3px; background: var(--primary); margin-bottom: 16px; }}
-  .mag-hero-lbl {{ font-size: 24px; font-weight: 700; line-height: 1.30; color: var(--primary); margin-bottom: 10px; }}
-  .mag-hero-cap {{ font-size: 18px; line-height: 1.50; color: var(--ink); }}
+  .mag-hero-lbl {{ font-size: 24px; font-weight: 700; line-height: 1.28; color: var(--primary); margin-bottom: 10px; }}
+  .mag-hero-cap {{ font-size: 19.5px; line-height: 1.46; color: var(--ink); }}
   .mag-quote-box {{
-    border-left: 4px solid var(--accent); padding-left: 26px; margin-top: 6px;
+    border-left: 3.5px solid var(--accent); padding-left: 24px; margin-top: 6px;
   }}
   .mag-quote {{
     font-family: var(--font-cover); font-size: 30px; font-weight: 700; line-height: 1.36;
     color: var(--primary); margin-bottom: 16px;
   }}
-  .mag-qattr {{ font-size: 16px; font-weight: 700; letter-spacing: 0.6px; color: var(--accent); }}
+  .mag-qattr {{ font-size: 17.5px; font-weight: 700; letter-spacing: 0.4px; color: var(--accent); }}
   .mag-submetrics {{
-    border-top: 1px solid var(--hairline); padding-top: 14px;
+    border-top: 1.2px solid var(--primary); padding-top: 14px;
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;
   }}
-  .mag-sm-val {{ font-family: var(--font-display); font-size: 32px; font-weight: 700; line-height: 1.04; color: var(--primary); }}
-  .mag-sm-lbl {{ font-size: 15px; font-weight: 700; color: var(--ink); margin-top: 4px; }}
-  .mag-sm-note {{ font-size: 13.5px; line-height: 1.36; color: var(--muted); margin-top: 3px; }}
+  .mag-sm-val {{ font-family: var(--font-display); font-size: 34px; font-weight: 700; line-height: 1.04; color: var(--primary); }}
+  .mag-sm-lbl {{ font-size: 18px; font-weight: 700; color: var(--ink); margin-top: 4px; }}
+  .mag-sm-note {{ font-size: 16.5px; line-height: 1.36; color: var(--muted); margin-top: 3px; }}
   .mag-right {{
     padding-top: 4px; display: flex; flex-direction: column; justify-content: flex-start; gap: 14px;
   }}
-  .mag-right table.booktabs-tbl.compact {{ font-size: 16.5px; }}
+  .mag-right table.booktabs-tbl.compact {{ font-size: 17.5px; }}
   .mag-right table.booktabs-tbl.compact th,
   .mag-right table.booktabs-tbl.compact td {{ padding: 7px 12px; }}
-  .mag-rhdr {{ font-size: 20.5px; font-weight: 700; color: var(--primary); letter-spacing: 0.3px; }}
+  .mag-rhdr {{ font-size: 21px; font-weight: 700; color: var(--primary); letter-spacing: 0.2px; }}
 
-  /* Compositional Visual Design Paradigm (`composed_grid` — 4 Orthogonal Axes, ZERO Template Cloning!) */
-  .cg-stage {{ position: absolute; left: 64px; top: 114px; width: 1152px; height: 538px; }}
-  .cg-stage.with-strip {{ height: 472px; }}
-  .cg-stage.div-hairline {{ padding-top: 8px; }}
+  /* Compositional Visual Design Paradigm (`composed_grid` — Locked R2=125px .. R8=653px) */
+  .cg-stage {{ position: absolute; left: 64px; top: 125px; width: 1152px; height: 528px; }}
+  .cg-stage.with-strip {{ height: 468px; }}
+  .cg-stage.div-hairline {{ padding-top: 6px; }}
   .cg-split-65-35 {{ display: grid; grid-template-columns: 726px 386px; gap: 40px; height: 100%; align-items: start; }}
   .cg-split-35-65 {{ display: grid; grid-template-columns: 386px 726px; gap: 40px; height: 100%; align-items: start; }}
   .cg-split-50-50 {{ display: grid; grid-template-columns: 556px 556px; gap: 40px; height: 100%; align-items: start; }}
@@ -560,17 +962,19 @@ def _build_css(vs: VisualSystem) -> str:
   .cg-col3-first {{ padding-right: 12px; }}
   .cg-zone {{ display: flex; flex-direction: column; gap: 14px; }}
   .cg-zone.cg-align-pad {{ padding-top: 20px; padding-bottom: 20px; }}
-  .cg-zone.s-tinted {{ background: var(--mist); padding: 20px 22px; }}
-  .cg-zone.s-tinted.focal {{ background: {_blend(p.accent, p.paper, 0.10)}; }}
-  .cg-zone.s-outlined {{ background: var(--paper); border: 1.2px solid var(--primary); padding: 20px 22px; }}
+  .cg-zone.s-tinted {{ background: var(--paper); border: 1.3px solid var(--primary); padding: 20px 22px; }}
+  .cg-zone.s-tinted.focal {{ background: var(--paper); border: 1.5px solid var(--accent); }}
+  .cg-zone.s-outlined {{ background: var(--paper); border: 1.3px solid var(--primary); padding: 20px 22px; }}
   .cg-zone.s-outlined.focal {{ border-color: var(--accent); }}
+  .cg-zone.s-framed {{ background: var(--paper); border: 1.4px solid var(--primary); padding: 0; gap: 0; }}
+  .cg-zone.s-framed.focal {{ border-color: var(--accent); }}
   .cg-zone.s-dashed {{ background: var(--paper); border: 1.4px dashed var(--accent); padding: 20px 22px; }}
   .cg-zone.s-solid {{ background: var(--primary); color: var(--paper); padding: 20px 22px; }}
-  .cg-zhdr {{ font-size: 20px; font-weight: 700; letter-spacing: 0.3px; color: var(--primary); }}
+  .cg-zhdr {{ font-size: 21px; font-weight: 700; letter-spacing: 0.2px; color: var(--primary); }}
   .cg-zhdr.focal {{ color: var(--accent); }}
-  .cg-zone.s-solid .cg-zhdr {{ color: {_blend(p.paper, p.primary, 0.84)}; }}
-  .cg-zsub {{ font-size: 15.5px; font-weight: 700; letter-spacing: 0.5px; color: var(--accent); margin-top: -6px; }}
-  .cg-ztxt {{ font-size: 19.5px; line-height: 1.54; color: var(--ink); }}
+  .cg-zone.s-solid .cg-zhdr {{ color: var(--paper); }}
+  .cg-zsub {{ font-size: 18px; font-weight: 700; letter-spacing: 0.3px; color: var(--accent); margin-top: -6px; }}
+  .cg-ztxt {{ font-size: 19.5px; line-height: 1.48; color: var(--ink); }}
   .cg-zone.s-solid .cg-ztxt {{ color: var(--paper); }}
   .cg-mstack {{ display: flex; flex-direction: column; gap: 16px; }}
   .cg-mitem {{ border-top: 1px solid var(--rule-soft); padding-top: 14px; }}
@@ -578,14 +982,14 @@ def _build_css(vs: VisualSystem) -> str:
   .cg-zone.s-solid .cg-mitem {{ border-top-color: {_blend(p.paper, p.primary, 0.24)}; }}
   .cg-mval {{ font-family: var(--font-display); font-size: 46px; font-weight: 700; line-height: 1.04; color: var(--accent); }}
   .cg-zone.s-solid .cg-mval {{ color: var(--paper); }}
-  .cg-mlbl {{ font-size: 17px; font-weight: 700; color: var(--primary); margin-top: 5px; }}
-  .cg-zone.s-solid .cg-mlbl {{ color: {_blend(p.paper, p.primary, 0.82)}; }}
-  .cg-mnote {{ font-size: 15px; line-height: 1.44; color: var(--muted); margin-top: 3px; }}
-  .cg-zone.s-solid .cg-mnote {{ color: {_blend(p.paper, p.primary, 0.72)}; }}
+  .cg-mlbl {{ font-size: 18.5px; font-weight: 700; color: var(--primary); margin-top: 5px; }}
+  .cg-zone.s-solid .cg-mlbl {{ color: {_blend(p.paper, p.primary, 0.88)}; }}
+  .cg-mnote {{ font-size: 17px; line-height: 1.40; color: var(--muted); margin-top: 3px; }}
+  .cg-zone.s-solid .cg-mnote {{ color: {_blend(p.paper, p.primary, 0.78)}; }}
   .cg-strip-hair {{
-    position: absolute; left: 64px; right: 64px; top: 604px; height: 50px;
+    position: absolute; left: 64px; right: 64px; top: 605px; height: 48px;
     border-top: 1.5px solid var(--primary); display: flex; align-items: center;
-    font-size: 17.5px; font-weight: 600; color: var(--primary);
+    font-size: 18.5px; font-weight: 600; color: var(--primary);
   }}
   .cg-strip-hair strong {{ color: var(--accent); font-weight: 700; }}
 """
@@ -645,16 +1049,20 @@ def _render_slide_html(
         m_left_s = _esc(metas[1]) if len(metas) > 1 else ""
         m_right_v = _esc(sdata.get("meta_phrase", ""))
         m_right_s = _esc(metas[2]) if len(metas) > 2 else ""
-        is_zh_cov = spec_has_cjk(sdata)
-        k_left = "研究团队" if is_zh_cov else "RESEARCH TEAM"
-        k_right = "汇报场次" if is_zh_cov else "SEMINAR EDITION"
-        meta_html = (
-            '<div class="cov-meta">'
-            f'<div class="cov-meta-col"><div class="cov-meta-k">{k_left}</div><div class="cov-meta-v">{m_left_v}</div><div class="cov-meta-s">{m_left_s}</div></div>'
-            f'<div class="cov-meta-col" style="text-align:right;"><div class="cov-meta-k">{k_right}</div><div class="cov-meta-v">{m_right_v}</div><div class="cov-meta-s">{m_right_s}</div></div>'
-            "</div>"
+        left_col = (
+            f'<div class="cov-meta-col">'
+            f'{f"<div class=cov-meta-v>{m_left_v}</div>" if m_left_v else ""}'
+            f'{f"<div class=cov-meta-s>{m_left_s}</div>" if m_left_s else ""}'
+            f"</div>"
         )
-        body_parts.append(f'<div class="{left_cls}">{kicker_html}<h1 class="cov-h1">{title_html}</h1><div class="cov-rule"></div>{sub_html}{meta_html}</div>')
+        right_col = (
+            f'<div class="cov-meta-col" style="text-align:right;">'
+            f'{f"<div class=cov-meta-v>{m_right_v}</div>" if m_right_v else ""}'
+            f'{f"<div class=cov-meta-s>{m_right_s}</div>" if m_right_s else ""}'
+            f"</div>"
+        )
+        meta_html = f'<div class="cov-meta">{left_col}{right_col}</div>' if (m_left_v or m_left_s or m_right_v or m_right_s) else ""
+        body_parts.append(f'<div class="{left_cls}">{kicker_html}<h1 class="cov-h1">{title_html}</h1>{sub_html}{meta_html}</div>')
         if has_plate:
             plate_svg = _figure_or_svg(sdata, vs, 432, 540, base_dir)
             plate_cap = _esc((sdata.get("chart_spec") or {}).get("plate_title", "FIG. 01 — ARCHITECTURAL PLATE"))
@@ -715,7 +1123,8 @@ def _render_slide_html(
         if bottom_take:
             bt_style = str(sdata.get("bottom_takeaway_style") or "solid")
             m_lead = re.match(r"^([^：:]{2,12}[：:])\s*(.*)$", bottom_take)
-            bt_inner = f"<strong>{_esc(m_lead.group(1))}</strong>{_esc(m_lead.group(2))}" if m_lead else _esc(bottom_take)
+            sep_bt = "" if m_lead and m_lead.group(1).endswith("：") else " "
+            bt_inner = f"<span><strong>{_esc(m_lead.group(1))}{sep_bt}</strong>{_esc(m_lead.group(2))}</span>" if m_lead else f"<span>{_esc(bottom_take)}</span>"
             bar_cls = "bottom-bar-outlined" if bt_style == "outlined" else "bottom-bar-solid"
             body_parts.append(f'<div class="{bar_cls}">{bt_inner}</div>')
 
@@ -748,11 +1157,11 @@ def _render_slide_html(
                 for m in l_ms
             ]
             kpis_html = f'<div class="reg-kpis">{"".join(ks)}</div>'
-        l_fig = render_chart_html_snippet(sdata["left_chart_spec"], vs, 536, 308) if sdata.get("left_chart_spec") else ""
+        l_fig = _mark_genuine_figure(render_chart_html_snippet(sdata["left_chart_spec"], vs, 536, 308)) if sdata.get("left_chart_spec") else ""
 
         r_tag = f'<div class="reg-tag">{_esc(str(sdata.get("right_title", "")).upper())}</div>' if sdata.get("right_title") else ""
         r_cs = sdata.get("right_chart_spec") or sdata.get("chart_spec")
-        r_fig = render_chart_html_snippet(r_cs, vs, 556, 316) if r_cs else ""
+        r_fig = _mark_genuine_figure(render_chart_html_snippet(r_cs, vs, 556, 316)) if r_cs else ""
         r_notes = list(sdata.get("takeaways") or sdata.get("bullets") or [])[:2]
         r_notes_html = f'<div class="reg-notes">{_render_bullets_html(r_notes, vs, extra_cls="compact")}</div>' if r_notes else ""
         body_parts.append(
@@ -771,8 +1180,8 @@ def _render_slide_html(
             f'<div class="cmd-hdr">{_esc(sdata.get("right_title", "Key Pattern"))}</div>'
             "</div>"
         )
-        l_fig = render_chart_html_snippet(sdata["left_chart_spec"], vs, 564, 476) if sdata.get("left_chart_spec") else ""
-        m_fig = render_chart_html_snippet(sdata["mid_chart_spec"], vs, 274, 476) if sdata.get("mid_chart_spec") else ""
+        l_fig = _mark_genuine_figure(render_chart_html_snippet(sdata["left_chart_spec"], vs, 564, 476)) if sdata.get("left_chart_spec") else ""
+        m_fig = _mark_genuine_figure(render_chart_html_snippet(sdata["mid_chart_spec"], vs, 274, 476)) if sdata.get("mid_chart_spec") else ""
         cards = []
         for it, tb in enumerate((sdata.get("takeaway_blocks") or [])[:3]):
             ei = int(tb.get("entity", it)) % len(e_cols)
@@ -869,7 +1278,7 @@ def _render_slide_html(
             marg_html = f'<div class="sec-marg">{"".join(m_items)}</div>'
         body_parts.append(
             '<div class="sec-spread">'
-            f'<div class="sec-left"><div><div class="sec-num">{_esc(sec_num)}</div><div class="sec-rule"></div>'
+            f'<div class="sec-left"><div><div class="sec-num">{_esc(sec_num)}</div>'
             f'<h1 class="sec-h1">{_esc(sdata.get("title", ""))}</h1>{sub_h}</div>'
             f'<div class="sec-seal">{_esc(seal_txt)}</div></div>'
             f'<div class="sec-right {"no-marg" if not marg_html else ""}">'
@@ -906,11 +1315,7 @@ def _render_slide_html(
             note = _esc(m.get("note", ""))
             note_h = f'<div class="kas-desc-p">{note}</div>' if note else ""
             k_rows.append(f'<div class="kas-kpi-row"><div class="kas-num">{_esc(m.get("value", ""))}</div><div><div class="kas-desc-h">{lbl}</div>{note_h}</div></div>')
-        arrow_svg = (
-            f'<svg viewBox="0 0 64 48" width="64" height="48" aria-label="架构传导箭头">'
-            f'<line x1="6" y1="24" x2="46" y2="24" stroke="{vs.palette.accent}" stroke-width="2.4"/>'
-            f'<polygon points="58,24 44,16 44,32" fill="{vs.palette.accent}"/></svg>'
-        )
+        arrow_svg = _pptx_arrow_html("right", vs.palette.accent, width_px=52, height_px=28, stroke_px=2.4)
         layers = list(sdata.get("layers") or [])[:4]
         l_html = []
         for li, ly in enumerate(layers):
@@ -930,11 +1335,78 @@ def _render_slide_html(
     elif layout == "timeline_process":
         body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
         cs = sdata.get("chart_spec") or {
-            "type": "tonal_chevron_flow",
+            "type": "editorial_process",
             "steps": list(sdata.get("milestones") or sdata.get("stages") or []),
             "summary_arrow": sdata.get("bottom_takeaway") or "",
         }
-        body_parts.append(f'<div class="emp-full">{render_chart_html_snippet(cs, vs, 1152, 480)}</div>')
+        if str(cs.get("type") or "") in NATIVE_STRUCTURAL_CHARTS:
+            body_parts.append(f'<div class="emp-full">{_render_native_direction_b_structure(cs, vs, 1152, 520)}</div>')
+        else:
+            body_parts.append(f'<div class="emp-full">{_mark_genuine_figure(render_chart_html_snippet(cs, vs, 1152, 480))}</div>')
+
+    elif layout == "research_report_synthesis":
+        body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
+        lead_bs = list(sdata.get("lead_bullets") or [])[:2]
+        bottom_take = str(sdata.get("bottom_takeaway") or "").strip()
+        rrs_parts: List[str] = []
+        if lead_bs:
+            rrs_parts.append(f'<div class="rrs-lead">{_render_bullets_html(lead_bs, vs, extra_cls="compact")}</div>')
+        est_stage_h = 528 - (96 if len(lead_bs) >= 2 else (56 if len(lead_bs) == 1 else 0)) - (60 if bottom_take else 0)
+
+        zones_rrs = [z for z in (sdata.get("zones") or []) if isinstance(z, dict)][:3]
+        if zones_rrs:
+            n_z = len(zones_rrs)
+            comp_r = str(sdata.get("composition") or "").lower()
+            z_grid_cls = "rrs-zones-65-35" if (n_z == 2 and comp_r == "split_65_35") else ("rrs-zones-3" if n_z >= 3 else "rrs-zones-2")
+            z_cards: List[str] = []
+            for zi, zn in enumerate(zones_rrs):
+                is_f = bool(zn.get("focal", False))
+                box_c = "db-mod accent" if is_f else "db-mod"
+                hdr_c = "db-mod-hdr accent" if is_f else "db-mod-hdr"
+                z_w = (726 if zi == 0 else 394) if z_grid_cls == "rrs-zones-65-35" else (368 if n_z >= 3 else 560)
+                hdr_txt = str(zn.get("header") or zn.get("title") or "")
+                sub_tag = str(zn.get("subhead") or "")
+                z_inner: List[str] = []
+                if zn.get("chart_spec") or zn.get("figure_path"):
+                    z_inner.append(_fig(zn, max(200, z_w - 44), max(160, est_stage_h - 96)))
+                if zn.get("table"):
+                    z_inner.append(_render_booktabs_table_html(zn["table"], vs, compact=True))
+                if zn.get("metrics"):
+                    ms_h = []
+                    for m in list(zn["metrics"])[:3]:
+                        nt = f'<div class="cg-mnote">{_esc(m["note"])}</div>' if m.get("note") else ""
+                        ms_h.append(f'<div class="cg-mitem"><div class="cg-mval">{_esc(m.get("value", ""))}</div><div class="cg-mlbl">{_esc(m.get("label", ""))}</div>{nt}</div>')
+                    z_inner.append(f'<div class="cg-mstack">{"".join(ms_h)}</div>')
+                if zn.get("bullets"):
+                    z_inner.append(_render_bullets_html(zn["bullets"], vs, extra_cls="db-bullets" if n_z <= 2 else "compact"))
+                if zn.get("text"):
+                    z_inner.append(f'<div class="db-mod-txt">{_esc(zn["text"])}</div>')
+                hdr_html = (
+                    f'<div class="{hdr_c}" data-pptx-name="STRUCTURAL_SOLID_BAR">'
+                    f'<span>{_esc(hdr_txt)}</span>'
+                    f'{f"<span class=db-mod-tag>{_esc(sub_tag)}</span>" if sub_tag else ""}</div>'
+                ) if hdr_txt else ""
+                z_cards.append(
+                    f'<div class="{box_c}" data-pptx-name="STRUCTURAL_OUTLINE_BOX">{hdr_html}'
+                    f'<div class="db-mod-body">{"".join(z_inner)}</div></div>'
+                )
+            rrs_parts.append(f'<div class="rrs-stage"><div class="{z_grid_cls}">{"".join(z_cards)}</div></div>')
+        elif sdata.get("chart_spec") or sdata.get("figure_path"):
+            rrs_parts.append(f'<div class="rrs-stage">{_fig(sdata, 1152, max(240, est_stage_h))}</div>')
+        elif sdata.get("table"):
+            rrs_parts.append(f'<div class="rrs-stage">{_render_booktabs_table_html(sdata["table"], vs)}</div>')
+
+        if bottom_take:
+            bt_style = str(sdata.get("bottom_takeaway_style") or "solid").lower()
+            m_lead = re.match(r"^([^：:]{2,22}[：:])\s*(.*)$", bottom_take)
+            bt_inner = f"<span><strong>{_esc(m_lead.group(1))} </strong>{_esc(m_lead.group(2))}</span>" if m_lead else f"<span>{_esc(bottom_take)}</span>"
+            if bt_style == "hairline":
+                rrs_parts.append(f'<div class="rrs-bot-hair">{bt_inner}</div>')
+            elif bt_style == "outlined":
+                rrs_parts.append(f'<div class="rrs-bot-outlined" data-pptx-name="STRUCTURAL_OUTLINE_BOX">{bt_inner}</div>')
+            else:
+                rrs_parts.append(f'<div class="rrs-bot-solid" data-pptx-name="STRUCTURAL_SOLID_BAR">{bt_inner}</div>')
+        body_parts.append(f'<div class="rrs-wrap">{"".join(rrs_parts)}</div>')
 
     elif layout == "strategy_evidence_split":
         body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
@@ -949,7 +1421,7 @@ def _render_slide_html(
         if sdata.get("chart_spec") or sdata.get("figure_path"):
             r_in = _figure_or_svg(sdata, vs, 524, 460, base_dir)
         elif sdata.get("right_chart_spec"):
-            r_in = render_chart_html_snippet(sdata["right_chart_spec"], vs, 524, 460)
+            r_in = _mark_genuine_figure(render_chart_html_snippet(sdata["right_chart_spec"], vs, 524, 460))
         else:
             r_in = _render_bullets_html(sdata.get("right_bullets") or sdata.get("takeaways") or [], vs)
         body_parts.append(f'<div class="ses-wrap"><div>{l_hdr}{l_in}</div><div>{r_hdr}{r_in}</div></div>')
@@ -1005,7 +1477,7 @@ def _render_slide_html(
             hl = str(sdata.get("hero_label") or sdata.get("kpi_label") or "")
             hc = str(sdata.get("hero_caption") or "")
             hv_fs = "84px" if len(hv) >= 6 else "98px"
-            left_top_parts.append(f'<div class="mag-hero-val" style="font-size:{hv_fs};">{_esc(hv)}</div><div class="mag-hero-rule"></div>')
+            left_top_parts.append(f'<div class="mag-hero-val" style="font-size:{hv_fs};">{_esc(hv)}</div>')
             if hl:
                 left_top_parts.append(f'<div class="mag-hero-lbl">{_esc(hl)}</div>')
             if hc:
@@ -1061,16 +1533,25 @@ def _render_slide_html(
         def render_zone(zn: Dict[str, Any], zw: int, zh: int, extra_cls: str = "", force_solid: bool = False) -> str:
             surf = "solid_primary" if force_solid else str(zn.get("surface") or "open").lower()
             is_f = bool(zn.get("focal", False))
-            s_cls = {"tinted": "s-tinted", "outlined": "s-outlined", "dashed": "s-dashed", "solid_primary": "s-solid"}.get(surf, "")
+            s_cls = {"tinted": "s-tinted", "outlined": "s-outlined", "framed": "s-framed", "dashed": "s-dashed", "solid_primary": "s-solid"}.get(surf, "")
             f_cls = "focal" if is_f else ""
-            pptx_attr = ' data-pptx-name="STRUCTURAL_OUTLINE_BOX"' if surf in ("outlined", "dashed") else (' data-pptx-name="STRUCTURAL_SOLID_BAR"' if surf == "solid_primary" else "")
-            pad_sub = 40 if s_cls else 0
-            in_w, in_h = max(180, zw - pad_sub), max(120, zh - pad_sub - (30 if zn.get("header") else 0))
+            pptx_attr = ' data-pptx-name="STRUCTURAL_OUTLINE_BOX"' if surf in ("outlined", "framed", "dashed", "tinted") else (' data-pptx-name="STRUCTURAL_SOLID_BAR"' if surf == "solid_primary" else "")
+            pad_sub = 44 if s_cls else 0
+            in_w, in_h = max(180, zw - pad_sub), max(120, zh - pad_sub - (44 if zn.get("header") else 0))
             parts_z: List[str] = []
-            if zn.get("header"):
-                parts_z.append(f'<div class="cg-zhdr {f_cls}">{_esc(zn["header"])}</div>')
-            if zn.get("subhead"):
-                parts_z.append(f'<div class="cg-zsub">{_esc(zn["subhead"])}</div>')
+            framed_hdr_html = ""
+            if surf == "framed" and zn.get("header"):
+                sub_t = str(zn.get("subhead") or "")
+                framed_hdr_html = (
+                    f'<div class="db-mod-hdr {"accent" if is_f else ""}" data-pptx-name="STRUCTURAL_SOLID_BAR">'
+                    f'<span>{_esc(zn["header"])}</span>'
+                    f'{f"<span class=db-mod-tag>{_esc(sub_t)}</span>" if sub_t else ""}</div>'
+                )
+            else:
+                if zn.get("header"):
+                    parts_z.append(f'<div class="cg-zhdr {f_cls}">{_esc(zn["header"])}</div>')
+                if zn.get("subhead"):
+                    parts_z.append(f'<div class="cg-zsub">{_esc(zn["subhead"])}</div>')
             if zn.get("chart_spec") or zn.get("figure_path"):
                 fig_h = in_h - (80 if (zn.get("bullets") or zn.get("text")) else 0)
                 parts_z.append(_fig(zn, in_w, max(140, fig_h)))
@@ -1101,6 +1582,8 @@ def _render_slide_html(
             if zn.get("text"):
                 parts_z.append(f'<div class="cg-ztxt">{_esc(zn["text"])}</div>')
             cls_all = f"cg-zone {s_cls} {f_cls} {extra_cls}".strip()
+            if framed_hdr_html:
+                return f'<div class="{cls_all}"{pptx_attr}>{framed_hdr_html}<div class="db-mod-body">{"".join(parts_z)}</div></div>'
             return f'<div class="{cls_all}"{pptx_attr}>{"".join(parts_z)}</div>'
 
         if div == "sidebar_solid" and comp in ("split_35_65", "split_30_70") and len(zones) >= 2:

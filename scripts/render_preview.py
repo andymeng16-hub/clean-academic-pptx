@@ -507,6 +507,20 @@ def render_with_pillow(
                 lw_px = max(1, int(round(lw_pt * dpi / 72.0)))
                 # Connectors span from (left, top) to (left+width, top+height)
                 draw.line([(x, y), (x + w, y + h)], fill=col, width=lw_px)
+                sp_pr = shape._element.find(qn("p:spPr"))
+                ln_el = sp_pr.find(qn("a:ln")) if sp_pr is not None else None
+                tail = ln_el.find(qn("a:tailEnd")) if ln_el is not None else None
+                if tail is not None and tail.get("type") in ("triangle", "arrow", "stealth"):
+                    dx, dy = w, h
+                    dist = max(1e-6, math.hypot(dx, dy))
+                    ux, uy = dx / dist, dy / dist
+                    nx, ny = -uy, ux
+                    ah_len = max(8.0, lw_px * 4.2)
+                    ah_hw = max(4.5, lw_px * 2.4)
+                    tip = (x + w, y + h)
+                    b1 = (tip[0] - ux * ah_len + nx * ah_hw, tip[1] - uy * ah_len + ny * ah_hw)
+                    b2 = (tip[0] - ux * ah_len - nx * ah_hw, tip[1] - uy * ah_len - ny * ah_hw)
+                    draw.polygon([tip, b1, b2], fill=col)
             elif shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
                 try:
                     blob = shape.image.blob
@@ -578,7 +592,8 @@ def render_with_pillow(
                             if ln_rgb_el is not None and ln_rgb_el.get("val"):
                                 o_col = _hex_to_rgba(ln_rgb_el.get("val"))[:3]
                                 o_w = max(1, int(round((int(ln.get("w", "11430")) / 12700.0) * dpi / 72.0)))
-                                is_dash = ln.find(qn("a:prstDash")) is not None
+                                dash_el = ln.find(qn("a:prstDash"))
+                                is_dash = dash_el is not None and dash_el.get("val", "solid") != "solid"
                                 if is_dash:
                                     dash_len, gap_len = max(6, int(8 * dpi / 120.0)), max(4, int(6 * dpi / 120.0))
                                     step = dash_len + gap_len

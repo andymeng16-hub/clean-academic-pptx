@@ -288,7 +288,7 @@ LAYOUT_REQUIRED_ANY: Dict[str, List[Tuple[str, ...]]] = {
     "stage_gate": [("title",), ("stages",)],
     "multi_panel_charts": [("title",), ("panels",)],
     "kpi_architecture_split": [("title",), ("layers",)],
-    "research_report_synthesis": [("title",), ("chart_spec", "figure_path", "panels", "image_placeholder")],
+    "research_report_synthesis": [("title",), ("chart_spec", "figure_path", "panels", "zones", "table", "image_placeholder")],
     "team_platform_grid": [("title",), ("members",)],
     "regression_visual_split": [("title",), ("left_metrics", "left_chart_spec", "right_chart_spec", "chart_spec")],
     "table_chart_diagnosis": [("title",), ("table",), ("chart_spec", "figure_path")],

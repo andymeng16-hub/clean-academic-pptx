@@ -461,6 +461,21 @@ DOM_EXTRACT_JS = r"""
       return;
     }
 
+    if (el.hasAttribute('data-pptx-arrow')) {
+      const dir = (el.getAttribute('data-pptx-arrow') || 'right').toLowerCase();
+      const col = el.getAttribute('data-arrow-color') || st.color || st.borderTopColor || '#162B49';
+      const sw = parseFloat(el.getAttribute('data-arrow-width') || '2.0') || 2.0;
+      observedColors.add(col);
+      items.push({
+        kind: 'arrow',
+        dir,
+        x: relX, y: relY, w: r.width, h: r.height,
+        c: col,
+        strokeW: sw,
+      });
+      return;
+    }
+
     if (tag === 'SVG' || tag === 'CANVAS' || tag === 'IMG' || el.getAttribute('data-pptx-raster') === 'true') {
       const rid = `s${slideIndex}_r${rasterCounter++}`;
       el.setAttribute('data-export-rid', rid);
@@ -475,7 +490,8 @@ DOM_EXTRACT_JS = r"""
       }
       const titleNode = tag === 'SVG' ? el.querySelector('title') : null;
       const altText = el.getAttribute('aria-label') || el.getAttribute('alt') || el.getAttribute('data-alt') || (titleNode ? titleNode.textContent : '') || '';
-      items.push({ kind: 'raster', rid, tag: tag.toLowerCase(), x: relX, y: relY, w: r.width, h: r.height, altText: altText.trim() });
+      const genuineFigure = el.getAttribute('data-genuine-figure') === '1' || tag === 'IMG';
+      items.push({ kind: 'raster', rid, tag: tag.toLowerCase(), x: relX, y: relY, w: r.width, h: r.height, altText: altText.trim(), genuineFigure });
       return;
     }
 
@@ -614,25 +630,37 @@ def _render_contact_sheet(png_paths: Sequence[Path], out_path: Path, title_bar: 
 
 
 def _add_native_text(slide, item: Dict[str, Any], bg_rgb: Tuple[int, int, int]) -> None:
+    paragraphs = item.get("paragraphs") or []
+    if not any((r.get("text") or "").strip() for para in paragraphs for r in para):
+        return
+
     x_px = float(item["x"])
     y_px = float(item["y"])
     w_px = float(item["w"])
     h_px = float(item["h"])
     align_str = str(item.get("textAlign", "left")).lower()
 
+    # Strictly clamp text boxes inside the 12x8 printable frame [64px .. 1216px] (0.667 .. 12.667 in)
+    # whenever the source DOM element lives inside the printable canvas, eliminating right-margin bleed!
+    in_printable = x_px >= 56.0 and (x_px + w_px) <= 1222.0
+    min_left_px = 64.0 if (in_printable and x_px >= 63.0) else 0.0
+    max_right_px = 1216.0 if in_printable else SLIDE_W_PX
+
     if item.get("isSingleLine"):
-        extra_px = max(6.0, w_px * 0.04)
-        if align_str == "center":
-            x_px = max(0.0, x_px - extra_px * 0.5)
-            w_px += extra_px
-        elif align_str == "right":
-            x_px = max(0.0, x_px - extra_px)
-            w_px += extra_px
+        extra_px = min(14.0, max(4.0, w_px * 0.018))
+        if align_str in ("center", "-webkit-center"):
+            new_x = max(min_left_px, x_px - extra_px * 0.5)
+            new_r = min(max_right_px, x_px + w_px + extra_px * 0.5)
+            x_px, w_px = new_x, max(w_px, new_r - new_x)
+        elif align_str in ("right", "end"):
+            new_x = max(min_left_px, x_px - extra_px)
+            w_px = min(max_right_px - new_x, (x_px + w_px) - new_x)
+            x_px = new_x
         else:
-            w_px = min(SLIDE_W_PX - x_px, w_px + extra_px)
+            w_px = min(max_right_px - x_px, w_px + extra_px)
     else:
-        w_px = min(SLIDE_W_PX - x_px, w_px + 4.0)
-    h_px = min(SLIDE_H_PX - y_px, h_px + 4.0)
+        w_px = min(max_right_px - x_px, w_px + 2.0)
+    h_px = min(SLIDE_H_PX - y_px, h_px + 3.0)
 
     tb = slide.shapes.add_textbox(
         Inches(x_px * PX_TO_IN),
@@ -649,7 +677,6 @@ def _add_native_text(slide, item: Dict[str, Any], bg_rgb: Tuple[int, int, int]) 
     )
     pp_align = PP_ALIGN.CENTER if align_str in ("center", "-webkit-center") else (PP_ALIGN.RIGHT if align_str in ("right", "end") else PP_ALIGN.LEFT)
 
-    paragraphs = item.get("paragraphs") or []
     line_sp = float(item.get("lineSpacing", 1.2))
     bullet_char = item.get("bulletChar")
     bullet_col_str = item.get("bulletColor")
@@ -908,6 +935,30 @@ def compile_html_to_pptx(
                             sh.line.fill.background()
                         _disable_shadow(sh)
                         counts["shape"] += 1
+                    elif kind == "arrow":
+                        d_dir = str(item.get("dir") or "right")
+                        ax, ay, aw, ah = float(item["x"]), float(item["y"]), float(item["w"]), float(item["h"])
+                        if d_dir == "down":
+                            x1, y1, x2, y2 = ax + aw * 0.5, ay + 2.0, ax + aw * 0.5, ay + ah - 2.0
+                        elif d_dir == "up":
+                            x1, y1, x2, y2 = ax + aw * 0.5, ay + ah - 2.0, ax + aw * 0.5, ay + 2.0
+                        elif d_dir == "left":
+                            x1, y1, x2, y2 = ax + aw - 2.0, ay + ah * 0.5, ax + 2.0, ay + ah * 0.5
+                        else:
+                            x1, y1, x2, y2 = ax + 2.0, ay + ah * 0.5, ax + aw - 2.0, ay + ah * 0.5
+                        conn = slide.shapes.add_connector(
+                            MSO_CONNECTOR.STRAIGHT,
+                            Inches(x1 * PX_TO_IN), Inches(y1 * PX_TO_IN),
+                            Inches(x2 * PX_TO_IN), Inches(y2 * PX_TO_IN),
+                        )
+                        conn.line.color.rgb = RGBColor(*_blend_on_bg(_parse_rgba(item["c"]), bg_rgb))
+                        conn.line.width = Pt(max(1.0, float(item.get("strokeW", 2.0)) * PX_TO_PT))
+                        ln_el = conn.line._get_or_add_ln()
+                        for old in list(ln_el.findall(qn("a:tailEnd"))):
+                            ln_el.remove(old)
+                        etree.SubElement(ln_el, qn("a:tailEnd"), type="triangle", w="med", len="med")
+                        _disable_shadow(conn)
+                        counts["line"] += 1
                     elif kind == "line":
                         conn = slide.shapes.add_connector(
                             MSO_CONNECTOR.STRAIGHT,
@@ -936,6 +987,8 @@ def compile_html_to_pptx(
                         _disable_shadow(pic)
                         if item.get("altText"):
                             _set_picture_alt_text(pic, item["altText"])
+                        if item.get("genuineFigure"):
+                            pic.name = "GENUINE_DATA_FIGURE"
                         counts["svg_img"] += 1
                     elif kind == "table":
                         _add_native_table(slide, item, bg_rgb)
@@ -981,11 +1034,79 @@ def compile_html_to_pptx(
                 report["chrome_contact_sheet"] = str(sheet)
                 report["chrome_pngs"] = [str(p) for p in chrome_pngs]
 
+    # Gate H5-H8: Post-Build Compiled OOXML Verification (closes Gate 4 HTML bypass permanently!)
+    pptx_gate_issues: List[str] = []
+    sw_in = prs.slide_width / 914400.0
+    sh_in = prs.slide_height / 914400.0
+    if abs(sw_in - SLIDE_W_IN) > 0.02 or abs(sh_in - SLIDE_H_IN) > 0.02:
+        pptx_gate_issues.append(f"[R03-HTML-CANVAS] Slide canvas {sw_in:.3f}x{sh_in:.3f} in != 13.333x7.500 in (16:9).")
+
+    for s_i, sl in enumerate(prs.slides, start=1):
+        body_text_boxes = 0
+        large_non_figure_pics = 0
+        has_left_sidebar = any(
+            (getattr(s, "name", "") or "").strip() in ("DARK_SIDEBAR_MONOLITH", "STRUCTURAL_SOLID_BAR")
+            and (float(s.left or 0) / 914400.0) <= 0.06
+            and (float(s.height or 0) / 914400.0) >= 6.90
+            for s in sl.shapes
+        )
+        for sh in sl.shapes:
+            l_in = float(sh.left or 0) / 914400.0
+            t_in = float(sh.top or 0) / 914400.0
+            w_in = float(sh.width or 0) / 914400.0
+            h_in = float(sh.height or 0) / 914400.0
+            r_in = l_in + w_in
+            b_in = t_in + h_in
+            sh_name = (getattr(sh, "name", "") or "").strip()
+            is_full_bleed = (
+                sh_name in ("DARK_SIDEBAR_MONOLITH", "STRUCTURAL_SOLID_BAR")
+                and l_in <= 0.06
+                and h_in >= 6.90
+            )
+            in_left_sidebar = has_left_sidebar and r_in <= 4.30
+            # Bounds lock: no shape may bleed past the 12x8 printable margin C1..C12 (0.667..12.667 in)
+            if not is_full_bleed and not in_left_sidebar and (l_in < 0.54 or r_in > 12.76 or t_in < 0.25 or b_in > 7.46):
+                pptx_gate_issues.append(
+                    f"[R03-HTML-BOUNDS] Slide {s_i}: Shape '{sh_name or sh.shape_type}' at ({l_in:.2f}..{r_in:.2f}, {t_in:.2f}..{b_in:.2f}) in bleeds outside 12x8 printable bounds (0.67..12.67 in)."
+                )
+            # Zero narrow side-accent stripe slop rectangles (0.032 < width <= 0.14 in and height >= 0.55 in)
+            if sh.shape_type == 1:  # AUTO_SHAPE
+                has_txt = sh.has_text_frame and bool(sh.text_frame.text.strip())
+                if not has_txt and 0.032 < w_in <= 0.14 and h_in >= 0.55:
+                    pptx_gate_issues.append(
+                        f"[R01-HTML-ACCENT-STRIPE] Slide {s_i}: Narrow vertical accent-stripe bar ({w_in:.2f}x{h_in:.2f} in) detected; side-accent slop cards are banned."
+                    )
+            if sh.shape_type == 13:  # PICTURE
+                if (w_in * h_in) >= 40.0 and sh_name != "GENUINE_DATA_FIGURE":
+                    large_non_figure_pics += 1
+            if sh.has_text_frame and sh.text_frame.text.strip():
+                if 1.10 <= t_in <= 6.85:
+                    body_text_boxes += 1
+                # Real PowerPoint font-size readability floor on all non-footer content
+                if t_in < 6.95:
+                    for par in sh.text_frame.paragraphs:
+                        ptxt = par.text.strip()
+                        if not ptxt:
+                            continue
+                        for rn in par.runs:
+                            if rn.font.size is not None and rn.text.strip():
+                                pt_sz = rn.font.size.pt
+                                if pt_sz < 10.2:
+                                    pptx_gate_issues.append(
+                                        f"[R03-HTML-MIN-FONT] Slide {s_i}: Sub-floor micro-text ({pt_sz:.1f} pt < 10.2 pt) in '{ptxt[:32]}'."
+                                    )
+        if large_non_figure_pics > 0 and body_text_boxes == 0:
+            pptx_gate_issues.append(
+                f"[R03-HTML-DEAD-BITMAP] Slide {s_i}: Whole-slide raster PNG ({large_non_figure_pics}) with 0 native body textboxes; structural layouts must compile to native editable PowerPoint shapes."
+            )
+
+    report["pptx_gate_issues"] = pptx_gate_issues
     total_blockers = (
         report["total_overflows"]
         + report["total_slop"]
         + len(report["color_drift"])
         + len(report["text_issues"])
+        + len(pptx_gate_issues)
     )
     if strict_audit and total_blockers > 0:
         raise RuntimeError(
@@ -996,6 +1117,7 @@ def compile_html_to_pptx(
                     "slop": [m for s in report["slides"] for m in s["slop"]],
                     "color_drift": report["color_drift"],
                     "text_issues": report["text_issues"],
+                    "pptx_gate_issues": pptx_gate_issues,
                 },
                 ensure_ascii=False,
             )

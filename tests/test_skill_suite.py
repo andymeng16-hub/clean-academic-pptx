@@ -2906,6 +2906,137 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             self.assertIn("重点讲解 12.5% 主效应与 0.04 误差边界。", html_txt)
             self.assertNotIn("https://cdn.", html_txt, "Offline rehearsal deck must have zero CDN dependencies")
 
+    def test_v80_direction_b_native_editability_exact_grid_bounds_and_zero_ai_slop(self) -> None:
+        """v8.0.0 Direction B: structural slides compile to 100% native editable shapes + OOXML arrows (pics==0), exact [0.67..12.67in] bounds, readable >=12pt real fonts, and Gate H5-H8 blocks dead bitmaps/bleed."""
+        import subprocess
+        import zipfile
+        import html_to_pptx
+        from pptx import Presentation
+
+        if not html_to_pptx.playwright_html_available():
+            self.skipTest("Playwright Chrome not available")
+
+        spec = {
+            "mode": "paper_seminar",
+            "palette": "classic_academic",
+            "font_pairing": "editorial_serif_sans",
+            "short_title": "Direction B Native Editability Verification",
+            "slides": [
+                {
+                    "layout": "cover_editorial",
+                    "kicker": "Working Paper Seminar",
+                    "title": "Direction B Structural Precision Test",
+                    "subtitle": "Native Editable Research Report Modules On Pure White Canvas",
+                    "meta_phrases": ["Research Author", "Department Of Economics"],
+                    "meta_phrase": "December 2026",
+                },
+                {
+                    "layout": "research_report_synthesis",
+                    "title": "Argument Synthesis: Two Distinct Verification Regimes",
+                    "lead_bullets": [
+                        {"lead_in": "Core Claim", "text": "Lookup citations and physical measurements impose asymmetric verification costs."}
+                    ],
+                    "zones": [
+                        {
+                            "header": "Citation Anchors",
+                            "subhead": "Lookup",
+                            "bullets": [{"lead_in": "Registry Check", "text": "Readers verify external certificate titles directly in public registries."}],
+                        },
+                        {
+                            "header": "Measurement Anchors",
+                            "subhead": "Recompute",
+                            "focal": True,
+                            "bullets": [{"lead_in": "Physical Audit", "text": "Auditors must reconcile denominators, units, and reporting boundaries."}],
+                        },
+                    ],
+                    "bottom_takeaway": "Asymmetric verification costs separate certification citations from discharge measurements.",
+                    "source": "Source: Synthetic Verification Deck.",
+                },
+                {
+                    "layout": "empirical_figure_dominant",
+                    "title": "Methodology: Three-Stage Native Process Pipeline",
+                    "chart_spec": {
+                        "type": "editorial_process",
+                        "steps": [
+                            {"code": "01", "phase": "Extract", "title": "Corpus Screening", "detail": "Extract candidate sentences from filings.", "output": "N = 344,440"},
+                            {"code": "02", "phase": "Classify", "title": "GBDT Scoring", "detail": "Score embeddings with firm grouping.", "output": "AUC: 0.9941"},
+                            {"code": "03", "phase": "Validate", "title": "Final Taxonomy", "detail": "Separate citations from measurements.", "output": "Share: 1.47%", "focal": True},
+                        ],
+                        "summary_arrow": "All Stages Compile To Native Editable Shapes And Native OOXML Arrows",
+                    },
+                    "source": "Source: Synthetic Pipeline Spec.",
+                },
+                {
+                    "layout": "empirical_figure_dominant",
+                    "title": "Mechanism: Converging Institutional Drivers",
+                    "chart_spec": {
+                        "type": "editorial_hub",
+                        "direction": "converge",
+                        "hub": {"code": "SYNTHESIS", "title": "Dual Verification Split", "detail": "Mandatory monitoring drives measurement reporting."},
+                        "branches": [
+                            {"code": "01", "title": "Statutory Mandate", "metric": "2014 Law", "detail": "Compels key pollutant emitters to disclose physical data."},
+                            {"code": "02", "title": "Certification Audit", "metric": "+0.514***", "detail": "Third-party certification drives named-certificate citations.", "focal": True},
+                        ],
+                    },
+                    "source": "Source: Synthetic Hub Spec.",
+                },
+            ],
+        }
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            sp = td_path / "dir_b.json"
+            sp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            out_pptx = td_path / "dir_b.pptx"
+            res = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_pptx), "--no-ledger"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res.stdout)
+
+            prs = Presentation(str(out_pptx))
+            self.assertAlmostEqual(prs.slide_width / 914400.0, 13.3333, places=2)
+            self.assertAlmostEqual(prs.slide_height / 914400.0, 7.5000, places=2)
+            self.assertEqual(len(prs.slides), 4)
+
+            for s_idx, sl in enumerate(prs.slides, start=1):
+                pics = [sh for sh in sl.shapes if sh.shape_type == 13]
+                self.assertEqual(len(pics), 0, f"Slide {s_idx} must be 100% native editable (pics == 0), got {len(pics)}")
+                for sh in sl.shapes:
+                    l_in = sh.left / 914400.0
+                    r_in = (sh.left + sh.width) / 914400.0
+                    self.assertGreaterEqual(l_in, 0.60, f"Slide {s_idx} left bleed: {l_in:.2f} in")
+                    self.assertLessEqual(r_in, 12.72, f"Slide {s_idx} right bleed past C12: {r_in:.2f} in")
+                    if sh.has_text_frame and (sh.top / 914400.0) < 6.95:
+                        for par in sh.text_frame.paragraphs:
+                            for rn in par.runs:
+                                if rn.text.strip() and rn.font.size is not None:
+                                    self.assertGreaterEqual(rn.font.size.pt, 12.0, f"Slide {s_idx} micro-text {rn.font.size.pt}pt in '{rn.text}'")
+
+            # Verify native OOXML connector triangle arrowheads exist on process & hub slides (slides 3 & 4)
+            with zipfile.ZipFile(out_pptx, "r") as zf:
+                s3_xml = zf.read("ppt/slides/slide3.xml")
+                s4_xml = zf.read("ppt/slides/slide4.xml")
+                self.assertIn(b'tailEnd type="triangle"', s3_xml)
+                self.assertIn(b'tailEnd type="triangle"', s4_xml)
+
+            # Verify Gate H7 + H8 catch adversarial micro-text & whole-slide dead bitmap in raw HTML compilation!
+            bad_html = td_path / "bad_bitmap.html"
+            bad_html.write_text(
+                """<!DOCTYPE html><html><body data-palette="oxford_editorial">
+                <section class="slide" style="width:1280px;height:720px;position:relative;background:#FFFFFF;">
+                  <div style="position:absolute;left:64px;top:48px;width:1152px;font-size:38px;color:#162B49;">Bad Whole-Slide Bitmap</div>
+                  <svg style="position:absolute;left:64px;top:125px;width:1152px;height:520px;" viewBox="0 0 1152 520">
+                    <rect x="0" y="0" width="1152" height="520" fill="#FFFFFF" stroke="#162B49"/>
+                  </svg>
+                </section></body></html>""",
+                encoding="utf-8",
+            )
+            with self.assertRaises(RuntimeError) as ctx:
+                html_to_pptx.compile_html_to_pptx(bad_html, td_path / "bad.pptx", palette_name="oxford_editorial", strict_audit=True)
+            self.assertIn("R03-HTML-DEAD-BITMAP", str(ctx.exception))
+
     @staticmethod
     def grid_ref_r1() -> float:
         return grid_engine.EditorialGrid().row_top(1)

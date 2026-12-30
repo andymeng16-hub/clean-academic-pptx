@@ -1807,7 +1807,7 @@ def render_forest_robustness(
     fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
     _clean_axes(ax, vs, y_grid=False, x_grid=True)
 
-    models = spec["models"]  # [{"label": "Baseline CS-DiD", "est": 0.136, "ci_low": 0.089, "ci_high": 0.183, "focal": True}]
+    models = spec.get("models") or spec.get("estimates") or []  # [{"label": "Baseline CS-DiD", "est": 0.136, "ci_low": 0.089, "ci_high": 0.183, "focal": True}]
     decimals = int(spec.get("decimals", 3))
     ys = np.arange(len(models), dtype=float)
     def _m_est(md: Dict[str, Any]) -> float:
