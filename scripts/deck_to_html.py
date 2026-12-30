@@ -27,6 +27,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from design_tokens import VisualSystem, resolve_visual_system_for_spec, spec_has_cjk  # noqa: E402
+from illustration_engine import render_illustration_spec  # noqa: E402
 from ooxml_kit import is_native_chart_eligible  # noqa: E402
 from svg_factory import _blend, render_chart_html_snippet, svg_editorial_schematic  # noqa: E402
 
@@ -225,7 +226,7 @@ def _render_module_visual(
     base_dir: Path,
     wrap_cls: str = "db-mod-vis",
 ) -> str:
-    """Render an optional per-module bespoke editorial illustration (`figure_path`) OR built-in flat vector `schematic`."""
+    """Render an optional per-module editorial illustration (`figure_path`, pure-Python `illustration_spec`, or flat `schematic`)."""
     if obj.get("figure_path"):
         fp = Path(obj["figure_path"])
         if not fp.is_absolute():
@@ -238,6 +239,9 @@ def _render_module_visual(
                 f'style="display:block;max-width:{w_px}px;max-height:{h_px}px;width:auto;height:auto;object-fit:contain;" alt="{alt}"/>'
             )
             return f'<div class="{wrap_cls}" style="height:{h_px}px;">{img_tag}</div>'
+    if isinstance(obj.get("illustration_spec"), dict):
+        svg_s = render_illustration_spec(obj["illustration_spec"], vs, w=w_px, h=h_px)
+        return f'<div class="{wrap_cls}" style="height:{h_px}px;">{svg_s}</div>'
     if obj.get("schematic"):
         svg_s = svg_editorial_schematic(
             str(obj["schematic"]), vs, w=w_px, h=h_px, alt_text=str(obj.get("alt_text") or obj.get("title") or "")
@@ -502,6 +506,8 @@ def _figure_or_svg(
             mime, b64 = _img_data_uri_pure_white(fp) if fp.suffix.lower() in (".jpg", ".jpeg", ".png") else ("image/png", base64.b64encode(fp.read_bytes()).decode("ascii"))
             alt = _esc(sdata.get("alt_text") or sdata.get("title") or fp.stem)
             return f'<img data-genuine-figure="1" src="data:{mime};base64,{b64}" style="display:block;max-width:{w_px}px;max-height:{h_px}px;width:auto;height:auto;margin:0 auto;object-fit:contain;" alt="{alt}"/>'
+    if isinstance(sdata.get("illustration_spec"), dict):
+        return render_illustration_spec(sdata["illustration_spec"], vs, w=w_px, h=h_px)
     if sdata.get("schematic"):
         return svg_editorial_schematic(str(sdata["schematic"]), vs, w=w_px, h=h_px, alt_text=str(sdata.get("alt_text") or sdata.get("title") or ""))
     return ""
@@ -738,7 +744,7 @@ def _build_css(vs: VisualSystem) -> str:
   .db-mat-3 {{ flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 16px 22px; }}
   .db-mod {{
     border: 1.4px solid var(--primary); background: var(--paper);
-    display: flex; flex-direction: column;
+    display: flex; flex-direction: column; min-width: 0;
   }}
   .db-mod.accent {{ border-color: var(--accent); }}
   .db-mod-hdr {{
@@ -794,7 +800,7 @@ def _build_css(vs: VisualSystem) -> str:
   /* Direction B Native Process Flowchart (100% Native Boxes + Native OOXML Arrows) */
   .db-proc-row {{ flex: 1; display: flex; align-items: stretch; gap: 0; }}
   .db-step {{
-    flex: 1; border: 1.4px solid var(--primary); background: var(--paper);
+    flex: 1; min-width: 0; border: 1.4px solid var(--primary); background: var(--paper);
     display: flex; flex-direction: column;
   }}
   .db-step.accent {{ border-color: var(--accent); }}
@@ -1115,7 +1121,7 @@ def _render_slide_html(
         return _figure_or_svg(obj, vs, w_px, h_px, base_dir, deck_native_charts=deck_native_charts)
 
     if layout == "cover_editorial":
-        has_plate = bool(sdata.get("chart_spec") or sdata.get("figure_path") or sdata.get("schematic"))
+        has_plate = bool(sdata.get("chart_spec") or sdata.get("figure_path") or sdata.get("illustration_spec") or sdata.get("schematic"))
         left_cls = "cov-left" if has_plate else "cov-left wide"
         kicker_html = f'<div class="cov-kicker">{_esc(sdata["kicker"].upper())}</div>' if sdata.get("kicker") else ""
         raw_title = str(sdata.get("title", ""))
@@ -1198,7 +1204,7 @@ def _render_slide_html(
         cells_html: List[str] = []
         for idx_p, (pan, (c_cls, pw, ph)) in enumerate(zip(panels, slot_meta)):
             hdr = f'<div class="mp-hdr">{_esc(pan.get("title", ""))}</div>' if pan.get("title") else ""
-            if pan.get("chart_spec") or pan.get("figure_path"):
+            if pan.get("chart_spec") or pan.get("figure_path") or pan.get("illustration_spec") or pan.get("schematic"):
                 inner = _figure_or_svg(pan, vs, pw, ph, base_dir)
             elif pan.get("bullets"):
                 inner = _render_bullets_html(pan["bullets"], vs, extra_cls="compact")
@@ -1322,7 +1328,7 @@ def _render_slide_html(
         imp = str(sdata.get("implication") or sdata.get("bottom_takeaway") or "").strip()
         has_bot = bool(bm or imp)
         ex_h = 432 if has_bot else 586
-        if sdata.get("chart_spec") or sdata.get("figure_path"):
+        if sdata.get("chart_spec") or sdata.get("figure_path") or sdata.get("illustration_spec") or sdata.get("schematic"):
             ex_inner = _fig(sdata, 780, ex_h)
         elif sdata.get("table"):
             ex_inner = _render_booktabs_table_html(sdata["table"], vs, compact=True)
@@ -1390,7 +1396,7 @@ def _render_slide_html(
         for pan in panels:
             is_f = bool(pan.get("focal", False))
             hdr = _esc(pan.get("title", ""))
-            inner = _figure_or_svg(pan, vs, 536, ph, base_dir) if (pan.get("chart_spec") or pan.get("figure_path")) else _render_bullets_html(pan.get("bullets") or [], vs, extra_cls="compact")
+            inner = _figure_or_svg(pan, vs, 536, ph, base_dir) if (pan.get("chart_spec") or pan.get("figure_path") or pan.get("illustration_spec") or pan.get("schematic")) else _render_bullets_html(pan.get("bullets") or [], vs, extra_cls="compact")
             p_html.append(f'<div class="smg-panel"><div class="smg-phdr {"focal" if is_f else ""}">{hdr}</div><div class="smg-pbody">{inner}</div></div>')
         body_parts.append(f'<div class="smg-grid {"tall" if not has_kt else ""}">{"".join(p_html)}</div>')
 
@@ -1428,7 +1434,7 @@ def _render_slide_html(
             "summary_arrow": sdata.get("bottom_takeaway") or "",
         }
         if str(cs.get("type") or "") in NATIVE_STRUCTURAL_CHARTS:
-            body_parts.append(f'<div class="emp-full">{_render_native_direction_b_structure(cs, vs, 1152, 520)}</div>')
+            body_parts.append(f'<div class="emp-full">{_render_native_direction_b_structure(cs, vs, 1152, 520, base_dir=base_dir)}</div>')
         else:
             body_parts.append(f'<div class="emp-full">{_mark_genuine_figure(render_chart_html_snippet(cs, vs, 1152, 480))}</div>')
 
@@ -1459,9 +1465,9 @@ def _render_slide_html(
                 if zn.get("chart_spec"):
                     z_inner.append(_fig(zn, max(200, z_w - 44), max(140, est_stage_h - (180 if zn.get("bullets") else 96))))
                     has_vis = True
-                elif zn.get("figure_path") or zn.get("schematic"):
+                elif zn.get("figure_path") or zn.get("illustration_spec") or zn.get("schematic"):
                     vis_h_px = 162 if (zn.get("bullets") or zn.get("text")) else max(220, est_stage_h - 96)
-                    z_inner.append(_render_module_visual(zn, vs, max(240, z_w - 40), vis_h_px, base_dir, wrap_cls="db-mod-vis"))
+                    z_inner.append(_render_module_visual(zn, vs, max(220, z_w - 56), vis_h_px, base_dir, wrap_cls="db-mod-vis"))
                     has_vis = True
                 if zn.get("table"):
                     z_inner.append(_render_booktabs_table_html(zn["table"], vs, compact=True))
@@ -1485,7 +1491,7 @@ def _render_slide_html(
                     f'<div class="db-mod-body {"has-vis" if has_vis else ""}">{"".join(z_inner)}</div></div>'
                 )
             rrs_parts.append(f'<div class="rrs-stage"><div class="{z_grid_cls}">{"".join(z_cards)}</div></div>')
-        elif sdata.get("chart_spec") or sdata.get("figure_path"):
+        elif sdata.get("chart_spec") or sdata.get("figure_path") or sdata.get("illustration_spec") or sdata.get("schematic"):
             rrs_parts.append(f'<div class="rrs-stage">{_fig(sdata, 1152, max(240, est_stage_h))}</div>')
         elif sdata.get("table"):
             rrs_parts.append(f'<div class="rrs-stage">{_render_booktabs_table_html(sdata["table"], vs)}</div>')
@@ -1512,7 +1518,7 @@ def _render_slide_html(
             l_in = _render_booktabs_table_html(sdata["left_top_table"], vs, compact=True)
         else:
             l_in = _render_bullets_html(sdata.get("left_bullets") or sdata.get("bullets") or [], vs)
-        if sdata.get("chart_spec") or sdata.get("figure_path"):
+        if sdata.get("chart_spec") or sdata.get("figure_path") or sdata.get("illustration_spec") or sdata.get("schematic"):
             r_in = _figure_or_svg(sdata, vs, 524, 460, base_dir)
         elif sdata.get("right_chart_spec"):
             r_in = _mark_genuine_figure(render_chart_html_snippet(sdata["right_chart_spec"], vs, 524, 460))
@@ -1597,7 +1603,7 @@ def _render_slide_html(
         right_parts: List[str] = []
         if sdata.get("right_title"):
             right_parts.append(f'<div class="mag-rhdr">{_esc(sdata["right_title"])}</div>')
-        has_fig = bool(sdata.get("chart_spec") or sdata.get("figure_path"))
+        has_fig = bool(sdata.get("chart_spec") or sdata.get("figure_path") or sdata.get("illustration_spec") or sdata.get("schematic"))
         has_tbl = bool(sdata.get("table"))
         r_bullets = list(sdata.get("bullets") or sdata.get("takeaways") or sdata.get("right_bullets") or [])
         if has_fig:
@@ -1646,7 +1652,7 @@ def _render_slide_html(
                     parts_z.append(f'<div class="cg-zhdr {f_cls}">{_esc(zn["header"])}</div>')
                 if zn.get("subhead"):
                     parts_z.append(f'<div class="cg-zsub">{_esc(zn["subhead"])}</div>')
-            if zn.get("chart_spec") or zn.get("figure_path") or zn.get("schematic"):
+            if zn.get("chart_spec") or zn.get("figure_path") or zn.get("illustration_spec") or zn.get("schematic"):
                 fig_h = in_h - (110 if (zn.get("bullets") or zn.get("text")) else 0)
                 if zn.get("chart_spec"):
                     parts_z.append(_fig(zn, in_w, max(140, fig_h)))
@@ -1800,7 +1806,7 @@ def _render_slide_html(
         inner: List[str] = []
         if sdata.get("table"):
             inner.append(_render_booktabs_table_html(sdata["table"], vs))
-        if sdata.get("chart_spec") or sdata.get("figure_path"):
+        if sdata.get("chart_spec") or sdata.get("figure_path") or sdata.get("illustration_spec") or sdata.get("schematic"):
             inner.append(_figure_or_svg(sdata, vs, 1152, 420, base_dir))
         bs = sdata.get("bullets") or sdata.get("takeaways") or sdata.get("lead_bullets") or []
         if bs:

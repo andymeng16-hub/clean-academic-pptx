@@ -34,6 +34,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from audit_slide_text import OMITTED_LEADING_ZERO_RE, auto_capitalize_phrase  # noqa: E402
 from design_tokens import FONT_PAIRINGS, PALETTE_FAMILIES, PALETTES, is_valid_palette_or_family  # noqa: E402
+from illustration_engine import validate_illustration_spec  # noqa: E402
 
 
 VALID_MODES: Set[str] = {"paper_seminar", "grant_proposal"}
@@ -171,6 +172,7 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "side_figure_path",
     "figure_style",
     "schematic",
+    "illustration_spec",
     "image_placeholder",
     "figure_caption",
     "alt_text",
@@ -273,7 +275,7 @@ LAYOUT_REQUIRED_ANY: Dict[str, List[Tuple[str, ...]]] = {
     "cover_editorial": [("title",)],
     "section_monolith": [("title",)],
     "thesis_asymmetric_split": [("title",), ("bullets",)],
-    "empirical_figure_dominant": [("title",), ("chart_spec", "figure_path", "image_placeholder")],
+    "empirical_figure_dominant": [("title",), ("chart_spec", "figure_path", "illustration_spec", "schematic", "image_placeholder")],
     "booktabs_table_spread": [("title",), ("table",)],
     "equation_derivation": [("title",), ("equation_latex", "equation_text")],
     "two_column_contrast": [("title",), ("left_bullets",), ("right_bullets",)],
@@ -289,7 +291,7 @@ LAYOUT_REQUIRED_ANY: Dict[str, List[Tuple[str, ...]]] = {
     "stage_gate": [("title",), ("stages",)],
     "multi_panel_charts": [("title",), ("panels",)],
     "kpi_architecture_split": [("title",), ("layers",)],
-    "research_report_synthesis": [("title",), ("chart_spec", "figure_path", "panels", "zones", "table", "image_placeholder")],
+    "research_report_synthesis": [("title",), ("chart_spec", "figure_path", "illustration_spec", "schematic", "panels", "zones", "table", "image_placeholder")],
     "team_platform_grid": [("title",), ("members",)],
     "regression_visual_split": [("title",), ("left_metrics", "left_chart_spec", "right_chart_spec", "chart_spec")],
     "table_chart_diagnosis": [("title",), ("table",), ("chart_spec", "figure_path")],
@@ -298,7 +300,7 @@ LAYOUT_REQUIRED_ANY: Dict[str, List[Tuple[str, ...]]] = {
     "executive_matrix_summary": [("title",), ("top_columns",), ("pillars",)],
     "strategy_evidence_split": [("title",), ("table", "left_top_table", "left_bottom_table", "right_top_table")],
     "swimlane_strategy_matrix": [("title",), ("swimlanes",)],
-    "dark_sidebar_split": [("title",), ("chart_spec", "figure_path", "table", "bullets")],
+    "dark_sidebar_split": [("title",), ("chart_spec", "figure_path", "illustration_spec", "schematic", "table", "bullets")],
     "composed_grid": [("title",), ("zones",)],
     "magazine_spread": [("title",), ("hero_stat", "kpi_value", "pull_quote")],
 }
@@ -669,6 +671,33 @@ def validate_deck_spec(
         for z_idx, zn in enumerate(slide.get("zones") or [], start=1):
             if isinstance(zn, dict) and zn.get("chart_spec") is not None:
                 check_chart_obj(zn["chart_spec"], f"{sloc}.zones[{z_idx}].chart_spec")
+
+        # Pure-Python Compositional Editorial Illustration (`illustration_spec`) enum validation
+        def check_illus_obj(iobj: Any, iloc: str) -> None:
+            for code, err_loc, msg in validate_illustration_spec(iobj, iloc):
+                report.issues.append(
+                    ValidationIssue("ERROR", code, err_loc, msg, "Use `python3 scripts/illustration_engine.py --list` for the 6 Scenes x 28 Motifs catalog.")
+                )
+
+        if slide.get("illustration_spec") is not None:
+            check_illus_obj(slide["illustration_spec"], f"{sloc}.illustration_spec")
+        for z_idx, zn in enumerate(slide.get("zones") or [], start=1):
+            if isinstance(zn, dict) and zn.get("illustration_spec") is not None:
+                check_illus_obj(zn["illustration_spec"], f"{sloc}.zones[{z_idx}].illustration_spec")
+        for p_idx, p in enumerate(slide.get("panels") or [], start=1):
+            if isinstance(p, dict) and p.get("illustration_spec") is not None:
+                check_illus_obj(p["illustration_spec"], f"{sloc}.panels[{p_idx}].illustration_spec")
+        if isinstance(slide.get("chart_spec"), dict):
+            cs_i = slide["chart_spec"]
+            for list_k in ("items", "columns", "steps", "milestones", "branches"):
+                for l_idx, l_item in enumerate(cs_i.get(list_k) or [], start=1):
+                    if isinstance(l_item, dict) and l_item.get("illustration_spec") is not None:
+                        check_illus_obj(l_item["illustration_spec"], f"{sloc}.chart_spec.{list_k}[{l_idx}].illustration_spec")
+            if isinstance(cs_i.get("hub"), dict) and cs_i["hub"].get("illustration_spec") is not None:
+                check_illus_obj(cs_i["hub"]["illustration_spec"], f"{sloc}.chart_spec.hub.illustration_spec")
+        for m_idx, ms in enumerate(slide.get("milestones") or [], start=1):
+            if isinstance(ms, dict) and ms.get("illustration_spec") is not None:
+                check_illus_obj(ms["illustration_spec"], f"{sloc}.milestones[{m_idx}].illustration_spec")
 
         # --- HARD PER-SLOT DENSITY BUDGETS (Prevents weak-model text cramming & overflow!) ---
         title = str(slide.get("title") or "").strip()

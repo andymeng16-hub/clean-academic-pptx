@@ -1,4 +1,4 @@
-# `clean-academic-pptx` 工程架构说明（`v8.0.0`）
+# `clean-academic-pptx` 工程架构说明（`v9.0.0`）
 
 > **设计原则**：将“前期盘点、风格拍板、合同质检、双引擎编译、交付彩排”拆分为 **5 个职责单一、边界清晰的流水线阶段**，通过共享底层 `ooxml_kit.py` 消除双渲染引擎重复代码，所有能力统一挂载到唯一入口 `scripts/run_strict_pipeline.py`。
 
@@ -34,8 +34,9 @@
   │    ├─ add_native_editable_chart()   原生 PowerPoint <c:chart>（右键可改数据，--native-charts）
   │    ├─ apply_progressive_reveal()    克制学术 <p:timing> 逐条显现与变灰（--reveal / --dim-after）
   │    └─ set_slide_speaker_notes() / set_shape_alt_text()
-  ├─ 主力引擎（默认）：deck_to_html.py + svg_factory.py + html_to_pptx.py
+  ├─ 主力引擎（默认）：deck_to_html.py + illustration_engine.py + svg_factory.py + html_to_pptx.py
   │    └─ 研报/答辩级原生可编辑直角结构（实心抬头条 + 纯白细线框 + 原生 OOXML 矢量箭头，零整页死图与粉底卡片）
+  │       + 零外部 API 纯 Python 钢笔线稿插画引擎（`illustration_spec`: 6 构图场景 × 28 学科母题，任意大模型零坐标手算）
   │       + 精确 12×8 边界钳位（0.67–12.67 in）+ 编译后 Gate H5–H8 物理复检 → 100% 原生可编辑 .pptx
   └─ 纯 Python 零浏览器兜底引擎：build_academic_deck.py + chart_factory.py + backdrop_factory.py + redraw_illustration_lineart.py
        └─ 300 DPI 计量/think-cell/研报流程图 + 馆藏纸纹底图 + 插画描边重绘 → 原生可编辑 .pptx
@@ -62,7 +63,8 @@
 | **Stage 4** | `scripts/design_tokens.py` | 4 大色系 19 套 WCAG 色板、自动中英开源字族与 `finalize_pptx_mac_fonts()` | 双引擎共享 |
 | **Stage 4** | `scripts/grid_engine.py` | 16:9 的 12×8 网格坐标与通道数学常量 | 双引擎共享 |
 | **Stage 4** | `scripts/ooxml_kit.py` | 原生 PowerPoint `<c:chart>` 图表、统一 `<p:timing>` 渐进显现、备注与 Alt Text | 双引擎共享 |
-| **Stage 4** | `scripts/svg_factory.py` | 19 种原生单色板矢量 SVG（含 6 大逻辑图、桑基流、雷达、阶梯推进图） | HTML+SVG 引擎 |
+| **Stage 4** | `scripts/illustration_engine.py` | 零外部生图 API 的纯 Python 钢笔线稿插画引擎（6 构图场景 × 28 学科母题、建筑排线与白名单校验） | `illustration_spec` / `--list` / `--catalog` |
+| **Stage 4** | `scripts/svg_factory.py` | 19 种原生单色板矢量 SVG（含 6 大逻辑图、桑基流、雷达、阶梯推进图及 12 快捷线稿） | HTML+SVG 引擎 |
 | **Stage 4** | `scripts/deck_to_html.py` | `deck.json` 确定性编译为国际杂志刻度 16:9 HTML+SVG | HTML+SVG 引擎 |
 | **Stage 4** | `scripts/html_to_pptx.py` | Chromium DOM 实测防溢出 + 单色板核检 + 编译为原生可编辑 `.pptx` | HTML+SVG 引擎 |
 | **Stage 4** | `scripts/chart_factory.py` | 38 种 300 DPI Matplotlib 计量/think-cell/研报流程图与纯 Python 兜底 | 纯 Python 引擎 / 复杂计量图 |

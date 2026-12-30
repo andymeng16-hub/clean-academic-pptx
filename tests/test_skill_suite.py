@@ -3148,6 +3148,199 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                 for sh in sl.shapes:
                     self.assertLessEqual((sh.left + sh.width) / 914400.0, 12.72)
 
+    def test_v90_pure_python_compositional_illustration_engine(self) -> None:
+        """v9.0.0: Universal-LLM pure-Python pen-and-ink illustration engine (6 scenes x 28 motifs, ZERO external image APIs, strict Gate-1 validation, commanding v8.2 size floors)."""
+        import subprocess
+        import html_to_pptx
+        import illustration_engine
+        from pptx import Presentation
+
+        # 1. All 6 scenes & all 28 motifs render valid, zero-text, zero-gradient, zero-shadow palette-locked SVGs
+        self.assertEqual(len(illustration_engine.VALID_SCENES), 6)
+        self.assertEqual(len(illustration_engine.VALID_MOTIFS), 28)
+        vs = design_tokens.get_visual_system("oxford_editorial", "editorial_serif_sans")
+
+        for sc in sorted(illustration_engine.VALID_SCENES):
+            svg = illustration_engine.render_illustration_spec({"scene": sc}, vs, w=460, h=180)
+            self.assertIn('data-genuine-figure="1"', svg)
+            self.assertIn('max-width:100%', svg)
+            self.assertNotIn("<text", svg, f"Scene {sc} must contain ZERO embedded text")
+            self.assertNotIn("linearGradient", svg)
+            self.assertNotIn("feDropShadow", svg)
+
+        for motif in sorted(illustration_engine.VALID_MOTIFS):
+            svg = illustration_engine.render_illustration_spec({"scene": "stage_vignette", "motif": motif, "focal": True}, vs, w=224, h=148)
+            self.assertIn('data-genuine-figure="1"', svg)
+            self.assertNotIn("<text", svg, f"Motif {motif} must contain ZERO embedded text")
+            self.assertNotIn("linearGradient", svg)
+            self.assertNotIn("feDropShadow", svg)
+
+        # 2. Adversarial Gate-1 validation rejects unknown scene, unknown motif, and banned slop keys (text/color/gradient)
+        bad_spec = {
+            "mode": "paper_seminar",
+            "palette": "classic_academic",
+            "font_pairing": "editorial_serif_sans",
+            "slides": [
+                {
+                    "layout": "cover_editorial",
+                    "title": "Invalid Illustration Spec Audit",
+                    "illustration_spec": {
+                        "scene": "magic_3d_scene",
+                        "top_motif": "fake_unicorn_icon",
+                        "text": "Should Never Be Allowed Inside Art",
+                        "color": "#FF00FF",
+                    },
+                }
+            ],
+        }
+        v_rep = validate_deck_spec.validate_deck_spec(bad_spec)
+        self.assertFalse(v_rep.passed)
+        codes = {i.code for i in v_rep.issues}
+        self.assertIn("SCHEMA-ILLUSTRATION-SCENE", codes)
+        self.assertIn("SCHEMA-ILLUSTRATION-MOTIF", codes)
+        self.assertIn("SCHEMA-ILLUSTRATION-KEY", codes)
+
+        # 3. CLI --list works cleanly with zero external dependencies
+        res_list = subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "illustration_engine.py"), "--list"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(res_list.returncode, 0, res_list.stderr)
+        self.assertIn("cover_duet", res_list.stdout)
+        self.assertIn("balance_scale", res_list.stdout)
+        self.assertIn("factory_stack", res_list.stdout)
+
+        if not html_to_pptx.playwright_html_available():
+            self.skipTest("Playwright Chrome not available")
+
+        # 4. End-to-end ZERO-external-image 4-slide deck compiles cleanly with exact 12x8 bounds & v8.2 size floors
+        pure_spec = {
+            "mode": "paper_seminar",
+            "palette": "classic_academic",
+            "font_pairing": "editorial_serif_sans",
+            "short_title": "Pure Python Zero API Illustrations",
+            "slides": [
+                {
+                    "layout": "cover_editorial",
+                    "kicker": "Working Paper Seminar",
+                    "title": "Zero-API Pure-Python Pen-And-Ink Deck",
+                    "subtitle": "Compositional Editorial Illustrations Without External Image Models",
+                    "illustration_spec": {
+                        "scene": "cover_duet",
+                        "top_motif": "document_book",
+                        "top_companion": "magnifier",
+                        "bottom_motif": "factory_stack",
+                        "bottom_companion": "dial_gauge",
+                        "bottom_secondary": "balance_pan_tool",
+                    },
+                    "meta_phrases": ["Research Author", "Department Of Economics"],
+                    "meta_phrase": "December 2026",
+                },
+                {
+                    "layout": "research_report_synthesis",
+                    "title": "Contrast: Composed Split-Flow And Trio-Chain Plates",
+                    "lead_bullets": [
+                        {"lead_in": "Universal Grammar", "text": "Any text-only model composes domain illustrations from declarative JSON keys."}
+                    ],
+                    "zones": [
+                        {
+                            "header": "Registry Path",
+                            "subhead": "Split Flow",
+                            "illustration_spec": {
+                                "scene": "split_flow",
+                                "left_motif": "report_page",
+                                "connector": "dotted_line",
+                                "right_motif": "archive_folder",
+                            },
+                            "bullets": [{"lead_in": "Deterministic", "text": "Zero raw SVG coordinates or external image API calls."}],
+                        },
+                        {
+                            "header": "Physical Path",
+                            "subhead": "Trio Chain",
+                            "focal": True,
+                            "illustration_spec": {
+                                "scene": "trio_chain",
+                                "nodes": [{"motif": "factory_stack"}, {"motif": "dial_gauge", "focal": True}, {"motif": "balance_pan_tool"}],
+                                "connector": "dotted_line",
+                            },
+                            "bullets": [{"lead_in": "Palette Locked", "text": "Pen hatching and focal accent derive strictly from the active palette."}],
+                        },
+                    ],
+                    "bottom_takeaway": "Hypothesis: Pure-Python compositional scenes deliver consistent visual authority across every model tier.",
+                    "source": "Source: Pure-Python Illustration Engine Verification.",
+                },
+                {
+                    "layout": "empirical_figure_dominant",
+                    "title": "Pipeline: Three-Stage Pure-Python Vignettes",
+                    "chart_spec": {
+                        "type": "editorial_process",
+                        "steps": [
+                            {"code": "01", "phase": "Screen", "title": "Corpus Extraction", "illustration_spec": {"scene": "stage_vignette", "motif": "corpus_stack_funnel", "focal": True}, "detail": "Extract candidate disclosure sentences.", "output": "N = 344,440"},
+                            {"code": "02", "phase": "Classify", "title": "Embedding Tree", "illustration_spec": {"scene": "stage_vignette", "motif": "embedding_tree", "focal": True}, "detail": "Score sentence embeddings via GBDT.", "output": "AUC: 0.9941"},
+                            {"code": "03", "phase": "Calibrate", "title": "Conservative Sieve", "illustration_spec": {"scene": "stage_vignette", "motif": "calibrated_sieve", "focal": True}, "detail": "Isolate unit-consistent measurements.", "output": "1.47%", "focal": True},
+                        ],
+                    },
+                    "source": "Source: Pure-Python Pipeline Verification.",
+                },
+                {
+                    "layout": "empirical_figure_dominant",
+                    "title": "Mechanism: Pure-Python Analytical Balance Hub",
+                    "chart_spec": {
+                        "type": "editorial_hub",
+                        "direction": "converge",
+                        "hub": {
+                            "code": "SYNTHESIS",
+                            "title": "Asymmetric Equilibrium",
+                            "illustration_spec": {
+                                "scene": "balance_scale",
+                                "left_motif": "certificate_seal",
+                                "right_motif": "factory_stack",
+                                "tilt": "right_heavier",
+                            },
+                            "detail": "Mandatory discharge oversight drives physical measurement while voluntary registries expand citations.",
+                        },
+                        "branches": [
+                            {"code": "01", "title": "Statutory Law", "metric": "Mandatory", "detail": "Requires facility-level discharge monitoring."},
+                            {"code": "02", "title": "Public Registry", "metric": "+0.514***", "detail": "Lowers verification cost for named awards.", "focal": True},
+                        ],
+                    },
+                    "source": "Source: Pure-Python Hub Verification.",
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            sp = td_path / "pure_v90.json"
+            sp.write_text(json.dumps(pure_spec, ensure_ascii=False), encoding="utf-8")
+            out_pptx = td_path / "pure_v90.pptx"
+            res = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_pptx), "--no-ledger"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res.stdout)
+
+            prs = Presentation(str(out_pptx))
+            self.assertEqual(len(prs.slides), 4)
+            s1_pics = [sh for sh in prs.slides[0].shapes if sh.shape_type == 13]
+            s2_pics = [sh for sh in prs.slides[1].shapes if sh.shape_type == 13]
+            s3_pics = [sh for sh in prs.slides[2].shapes if sh.shape_type == 13]
+            s4_pics = [sh for sh in prs.slides[3].shapes if sh.shape_type == 13]
+            self.assertEqual(len(s1_pics), 1)
+            self.assertEqual(len(s2_pics), 2)
+            self.assertEqual(len(s3_pics), 3)
+            self.assertEqual(len(s4_pics), 1)
+            self.assertGreaterEqual(s1_pics[0].height / 914400.0, 5.0)
+            for pic in s2_pics:
+                self.assertGreaterEqual(pic.height / 914400.0, 1.50)
+            for pic in s3_pics:
+                self.assertGreaterEqual(pic.height / 914400.0, 1.40)
+            self.assertGreaterEqual(s4_pics[0].height / 914400.0, 2.05)
+            for s_i, sl in enumerate(prs.slides, 1):
+                for sh in sl.shapes:
+                    self.assertGreaterEqual(sh.left / 914400.0, 0.60, f"Slide {s_i} left bleed")
+                    self.assertLessEqual((sh.left + sh.width) / 914400.0, 12.72, f"Slide {s_i} right bleed")
+
     @staticmethod
     def grid_ref_r1() -> float:
         return grid_engine.EditorialGrid().row_top(1)

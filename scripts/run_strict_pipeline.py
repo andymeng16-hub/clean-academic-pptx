@@ -98,15 +98,27 @@ def _extract_verification_manifest(spec: Dict[str, Any]) -> Tuple[List[str], Lis
 
 def _spec_uses_html_flagship_charts(spec: Dict[str, Any], flagship_types: Set[str]) -> bool:
     for sl in (spec.get("slides") or []):
+        if sl.get("illustration_spec") or sl.get("schematic"):
+            return True
         for k in ("chart_spec", "left_chart_spec", "right_chart_spec", "mid_chart_spec"):
             cs = sl.get(k)
-            if isinstance(cs, dict) and str(cs.get("type") or "") in flagship_types:
-                return True
+            if isinstance(cs, dict):
+                if str(cs.get("type") or "") in flagship_types:
+                    return True
+                for lk in ("items", "columns", "steps", "milestones", "branches"):
+                    if any(isinstance(x, dict) and (x.get("illustration_spec") or x.get("schematic")) for x in (cs.get(lk) or [])):
+                        return True
+                if isinstance(cs.get("hub"), dict) and (cs["hub"].get("illustration_spec") or cs["hub"].get("schematic")):
+                    return True
         for pan in (sl.get("panels") or []):
+            if isinstance(pan, dict) and (pan.get("illustration_spec") or pan.get("schematic")):
+                return True
             cs = pan.get("chart_spec") if isinstance(pan, dict) else None
             if isinstance(cs, dict) and str(cs.get("type") or "") in flagship_types:
                 return True
         for zn in (sl.get("zones") or []):
+            if isinstance(zn, dict) and (zn.get("illustration_spec") or zn.get("schematic")):
+                return True
             cs = zn.get("chart_spec") if isinstance(zn, dict) else None
             if isinstance(cs, dict) and str(cs.get("type") or "") in flagship_types:
                 return True
