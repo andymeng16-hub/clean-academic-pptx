@@ -3037,6 +3037,109 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
                 html_to_pptx.compile_html_to_pptx(bad_html, td_path / "bad.pptx", palette_name="oxford_editorial", strict_audit=True)
             self.assertIn("R03-HTML-DEAD-BITMAP", str(ctx.exception))
 
+    def test_v81_editorial_illustrations_and_builtin_schematics(self) -> None:
+        """v8.1.0: All 12 built-in flat editorial vector schematics render cleanly and embed inside native Direction B modules alongside custom pure-white illustrations."""
+        import subprocess
+        import html_to_pptx
+        import svg_factory
+        from PIL import Image, ImageDraw
+        from pptx import Presentation
+
+        vs = design_tokens.get_visual_system("oxford_editorial", "editorial_serif_sans")
+        self.assertGreaterEqual(len(svg_factory.EDITORIAL_SCHEMATIC_KINDS), 12)
+        for kind in sorted(svg_factory.EDITORIAL_SCHEMATIC_KINDS):
+            svg = svg_factory.svg_editorial_schematic(kind, vs, w=240, h=120)
+            self.assertIn('data-genuine-figure="1"', svg)
+            self.assertNotIn("linearGradient", svg)
+            self.assertNotIn("feDropShadow", svg)
+
+        if not html_to_pptx.playwright_html_available():
+            self.skipTest("Playwright Chrome not available")
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            # Create a crisp synthetic pen-and-ink line-art JPEG with slight off-white 248 haze to verify pure-white snapping
+            illus_p = td_path / "line_art.jpg"
+            im = Image.new("RGB", (600, 360), (249, 249, 250))
+            dr = ImageDraw.Draw(im)
+            dr.rectangle([80, 60, 520, 300], outline=(22, 43, 73), width=6)
+            dr.ellipse([240, 120, 360, 240], outline=(184, 58, 45), width=6)
+            im.save(illus_p, format="JPEG", quality=92)
+
+            spec = {
+                "mode": "paper_seminar",
+                "palette": "classic_academic",
+                "font_pairing": "editorial_serif_sans",
+                "short_title": "Illustrated Direction B Test",
+                "slides": [
+                    {
+                        "layout": "cover_editorial",
+                        "kicker": "Working Paper Seminar",
+                        "title": "Illustrated Editorial Direction B Deck",
+                        "subtitle": "Flat Architectural Line Art Inside Native Editable Modules",
+                        "schematic": "cover_lookup_recompute",
+                        "meta_phrases": ["Research Author", "Economics Department"],
+                        "meta_phrase": "December 2026",
+                    },
+                    {
+                        "layout": "research_report_synthesis",
+                        "title": "Contrast: Bespoke Line Art And Built-In Schematics",
+                        "lead_bullets": [
+                            {"lead_in": "Visual Anchor", "text": "Each framed module pairs crisp line art with concise native text."}
+                        ],
+                        "zones": [
+                            {
+                                "header": "Custom Illustration",
+                                "subhead": "Pure White Snap",
+                                "figure_path": "line_art.jpg",
+                                "bullets": [{"lead_in": "Clean Blend", "text": "Near-white JPEG haze snaps cleanly to pure white."}],
+                            },
+                            {
+                                "header": "Built-In Schematic",
+                                "subhead": "Zero API",
+                                "focal": True,
+                                "schematic": "physical_recompute",
+                                "bullets": [{"lead_in": "Palette Lock", "text": "Vector schematic locks automatically to the active palette."}],
+                            },
+                        ],
+                        "bottom_takeaway": "Editorial illustrations strengthen visual storytelling without sacrificing native PowerPoint editability.",
+                        "source": "Source: Synthetic Verification Deck.",
+                    },
+                    {
+                        "layout": "empirical_figure_dominant",
+                        "title": "Workflow: Illustrated Three-Stage Pipeline",
+                        "chart_spec": {
+                            "type": "editorial_process",
+                            "steps": [
+                                {"code": "01", "phase": "Screen", "title": "Corpus Filter", "schematic": "corpus_docs", "detail": "Extract candidate sentences.", "output": "N = 344,440"},
+                                {"code": "02", "phase": "Model", "title": "GBDT Tree", "schematic": "ml_tree_embed", "detail": "Score sentence embeddings.", "output": "AUC: 0.9941"},
+                                {"code": "03", "phase": "Split", "title": "Final Share", "schematic": "taxonomy_split", "detail": "Isolate physical measurements.", "output": "1.47%", "focal": True},
+                            ],
+                        },
+                        "source": "Source: Synthetic Pipeline Spec.",
+                    },
+                ],
+            }
+            sp = td_path / "illus.json"
+            sp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            out_pptx = td_path / "illus.pptx"
+            res = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "run_strict_pipeline.py"), str(sp), "-o", str(out_pptx), "--no-ledger"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("[DELIVERY APPROVED]", res.stdout)
+            prs = Presentation(str(out_pptx))
+            self.assertEqual(len(prs.slides), 3)
+            # Every slide has embedded editorial illustrations AND native editable body textboxes within C1..C12 bounds
+            self.assertEqual(sum(1 for sh in prs.slides[0].shapes if sh.shape_type == 13), 1)
+            self.assertEqual(sum(1 for sh in prs.slides[1].shapes if sh.shape_type == 13), 2)
+            self.assertEqual(sum(1 for sh in prs.slides[2].shapes if sh.shape_type == 13), 3)
+            for s_i, sl in enumerate(prs.slides, 1):
+                self.assertGreaterEqual(sum(1 for sh in sl.shapes if sh.has_text_frame and sh.text_frame.text.strip()), 4, f"Slide {s_i} missing native editable textboxes")
+                for sh in sl.shapes:
+                    self.assertLessEqual((sh.left + sh.width) / 914400.0, 12.72)
+
     @staticmethod
     def grid_ref_r1() -> float:
         return grid_engine.EditorialGrid().row_top(1)

@@ -170,6 +170,7 @@ ALLOWED_SLIDE_KEYS: Set[str] = {
     "figure_path",
     "side_figure_path",
     "figure_style",
+    "schematic",
     "image_placeholder",
     "figure_caption",
     "alt_text",

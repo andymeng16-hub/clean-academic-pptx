@@ -1911,6 +1911,405 @@ def svg_editorial_pyramid(spec: Dict[str, Any], vs: VisualSystem, w: int = 1152,
 
 
 # =============================================================================
+# 12. BUILT-IN EDITORIAL TECHNICAL & CONCEPTUAL ILLUSTRATIONS (v8.1.0)
+#     100% local, palette-locked, flat architectural pen-and-ink SVG art
+#     (zero 3D gloss, zero gradients, zero shadows, zero external API needed).
+# =============================================================================
+
+EDITORIAL_SCHEMATIC_KINDS = {
+    "cover_lookup_recompute",
+    "registry_lookup",
+    "physical_recompute",
+    "corpus_docs",
+    "ml_tree_embed",
+    "llm_schema_gate",
+    "taxonomy_split",
+    "equilibrium_scale",
+    "law_monitoring",
+    "cert_audit_seal",
+    "causal_shock",
+    "network_nodes",
+}
+
+
+def svg_editorial_schematic(kind: str, vs: VisualSystem, w: int = 240, h: int = 120, alt_text: str = "") -> str:
+    """
+    Render a crisp, palette-locked flat architectural pen-and-ink editorial illustration
+    (Monocle / Nature Reviews / Economist technical drafting aesthetic) on pure paper canvas.
+    """
+    p = vs.palette
+    ink = p.primary
+    acc = p.accent
+    tint1 = _blend(p.primary, p.paper, 0.08)
+    tint2 = _blend(p.primary, p.paper, 0.16)
+    acc_tint = _blend(p.accent, p.paper, 0.14)
+    line_soft = _blend(p.primary, p.paper, 0.35)
+    k = str(kind or "corpus_docs").strip().lower()
+    alt = _esc(alt_text or f"Editorial technical illustration: {k.replace('_', ' ')}")
+
+    if k == "cover_lookup_recompute":
+        # Portrait 420x520 bespoke editorial plate: Upper Lookup Registry + Lower Physical Recomputation
+        vw, vh = 420, 520
+        body = f"""
+  <!-- Subtle architectural blueprint coordinate ticks (top/bottom corners only) -->
+  <line x1="12" y1="22" x2="28" y2="22" stroke="{line_soft}" stroke-width="1"/>
+  <line x1="20" y1="14" x2="20" y2="30" stroke="{line_soft}" stroke-width="1"/>
+  <line x1="392" y1="498" x2="408" y2="498" stroke="{line_soft}" stroke-width="1"/>
+  <line x1="400" y1="490" x2="400" y2="506" stroke="{line_soft}" stroke-width="1"/>
+
+  <!-- UPPER HALF: Institutional Registry Lookup (Open Folio + Seal + Magnifying Lens) -->
+  <g transform="translate(0, 12)">
+    <!-- Open Registry Ledger Book -->
+    <rect x="44" y="48" width="128" height="142" fill="{tint1}" stroke="{ink}" stroke-width="1.8"/>
+    <rect x="172" y="48" width="128" height="142" fill="{p.paper}" stroke="{ink}" stroke-width="1.8"/>
+    <line x1="172" y1="42" x2="172" y2="196" stroke="{ink}" stroke-width="2.4"/>
+    <!-- Left page ruled entries -->
+    <rect x="60" y="68" width="66" height="9" fill="{ink}"/>
+    <line x1="60" y1="92" x2="154" y2="92" stroke="{line_soft}" stroke-width="1.3"/>
+    <line x1="60" y1="108" x2="146" y2="108" stroke="{line_soft}" stroke-width="1.3"/>
+    <line x1="60" y1="124" x2="154" y2="124" stroke="{line_soft}" stroke-width="1.3"/>
+    <line x1="60" y1="140" x2="132" y2="140" stroke="{line_soft}" stroke-width="1.3"/>
+    <rect x="60" y="156" width="88" height="18" fill="{p.paper}" stroke="{ink}" stroke-width="1.2"/>
+    <line x1="68" y1="165" x2="136" y2="165" stroke="{ink}" stroke-width="1.5"/>
+    <!-- Right page certificate register + rosette seal -->
+    <line x1="190" y1="74" x2="282" y2="74" stroke="{ink}" stroke-width="1.6"/>
+    <line x1="190" y1="90" x2="270" y2="90" stroke="{line_soft}" stroke-width="1.2"/>
+    <line x1="190" y1="104" x2="278" y2="104" stroke="{line_soft}" stroke-width="1.2"/>
+    <!-- Embossed Certificate Seal & Ribbon -->
+    <polygon points="222,158 214,186 226,178 234,188 238,158" fill="{tint2}" stroke="{ink}" stroke-width="1.2"/>
+    <polygon points="244,158 248,188 256,178 268,186 260,158" fill="{tint2}" stroke="{ink}" stroke-width="1.2"/>
+    <circle cx="241" cy="142" r="24" fill="{p.paper}" stroke="{ink}" stroke-width="1.8"/>
+    <circle cx="241" cy="142" r="18" fill="{tint1}" stroke="{ink}" stroke-width="1.1" stroke-dasharray="3 2"/>
+    <polyline points="232,142 239,149 252,134" fill="none" stroke="{acc}" stroke-width="2.6" stroke-linecap="square"/>
+    <!-- Precision Magnifying Glass overlapping right edge -->
+    <circle cx="322" cy="112" r="42" fill="{p.paper}" fill-opacity="0.92" stroke="{ink}" stroke-width="2.4"/>
+    <circle cx="322" cy="112" r="34" fill="none" stroke="{line_soft}" stroke-width="1.0"/>
+    <line x1="302" y1="106" x2="342" y2="106" stroke="{ink}" stroke-width="1.4"/>
+    <line x1="302" y1="118" x2="334" y2="118" stroke="{line_soft}" stroke-width="1.3"/>
+    <circle cx="342" cy="118" r="5" fill="{acc}"/>
+    <line x1="352" y1="142" x2="384" y2="176" stroke="{ink}" stroke-width="5.5" stroke-linecap="square"/>
+    <line x1="265" y1="142" x2="280" y2="112" stroke="{ink}" stroke-width="1.1" stroke-dasharray="3 3"/>
+  </g>
+
+  <!-- Central Crisp Architectural Separator Line -->
+  <line x1="28" y1="248" x2="392" y2="248" stroke="{line_soft}" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <rect x="204" y="242" width="12" height="12" fill="{acc}"/>
+
+  <!-- LOWER HALF: Physical Emissions Monitoring & Mechanical Recomputation -->
+  <g transform="translate(0, 266)">
+    <!-- Industrial Smokestack & Inline Sensor Pipe -->
+    <rect x="42" y="128" width="104" height="72" fill="{tint1}" stroke="{ink}" stroke-width="1.8"/>
+    <polygon points="58,128 66,46 92,46 100,128" fill="{p.paper}" stroke="{ink}" stroke-width="1.8"/>
+    <line x1="64" y1="68" x2="94" y2="68" stroke="{ink}" stroke-width="1.4"/>
+    <line x1="62" y1="90" x2="96" y2="90" stroke="{ink}" stroke-width="1.4"/>
+    <!-- Calibrated emission sampling wave lines above stack -->
+    <path d="M 70 36 Q 82 24 96 28 T 124 18" fill="none" stroke="{line_soft}" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <path d="M 76 22 Q 92 10 112 12" fill="none" stroke="{line_soft}" stroke-width="1.2" stroke-dasharray="3 3"/>
+    <!-- Inline sensor probe collar & orthogonal conduit -->
+    <rect x="96" y="76" width="22" height="12" fill="{acc}"/>
+    <polyline points="118,82 162,82 162,102" fill="none" stroke="{ink}" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <!-- Windows on plant -->
+    <rect x="56" y="148" width="22" height="22" fill="{p.paper}" stroke="{ink}" stroke-width="1.2"/>
+    <rect x="90" y="148" width="22" height="22" fill="{p.paper}" stroke="{ink}" stroke-width="1.2"/>
+    <rect x="122" y="148" width="12" height="52" fill="{tint2}" stroke="{ink}" stroke-width="1.2"/>
+
+    <!-- Precision Circular Flow / Emissions Dial Gauge -->
+    <circle cx="212" cy="112" r="46" fill="{p.paper}" stroke="{ink}" stroke-width="2.2"/>
+    <circle cx="212" cy="112" r="38" fill="{tint1}" stroke="{line_soft}" stroke-width="1.0"/>
+    <!-- Radial ticks around dial -->
+    <line x1="212" y1="76" x2="212" y2="85" stroke="{ink}" stroke-width="1.6"/>
+    <line x1="248" y1="112" x2="239" y2="112" stroke="{ink}" stroke-width="1.6"/>
+    <line x1="176" y1="112" x2="185" y2="112" stroke="{ink}" stroke-width="1.6"/>
+    <line x1="237" y1="87" x2="231" y2="93" stroke="{ink}" stroke-width="1.3"/>
+    <line x1="187" y1="87" x2="193" y2="93" stroke="{ink}" stroke-width="1.3"/>
+    <!-- Crimson active gauge needle -->
+    <line x1="212" y1="112" x2="236" y2="86" stroke="{acc}" stroke-width="2.8"/>
+    <circle cx="212" cy="112" r="5.5" fill="{ink}"/>
+    <rect x="192" y="132" width="40" height="12" fill="{p.paper}" stroke="{ink}" stroke-width="1.1"/>
+
+    <!-- Orthogonal wire from gauge to precision balance scale -->
+    <line x1="258" y1="112" x2="290" y2="112" stroke="{ink}" stroke-width="1.5"/>
+    <polygon points="295,112 287,108 287,116" fill="{ink}"/>
+
+    <!-- Mechanical Balance & Calibration Grid Sheet -->
+    <rect x="296" y="42" width="84" height="158" fill="{p.paper}" stroke="{ink}" stroke-width="1.8"/>
+    <rect x="296" y="42" width="84" height="22" fill="{ink}"/>
+    <!-- Calibrated grid ticks inside calculation ledger -->
+    <line x1="310" y1="82" x2="366" y2="82" stroke="{line_soft}" stroke-width="1.1"/>
+    <line x1="310" y1="100" x2="366" y2="100" stroke="{line_soft}" stroke-width="1.1"/>
+    <line x1="310" y1="118" x2="366" y2="118" stroke="{line_soft}" stroke-width="1.1"/>
+    <line x1="338" y1="74" x2="338" y2="128" stroke="{line_soft}" stroke-width="1.1"/>
+    <!-- Mini proportional bar calibration -->
+    <rect x="312" y="140" width="14" height="44" fill="{tint2}" stroke="{ink}" stroke-width="1.2"/>
+    <rect x="331" y="156" width="14" height="28" fill="{tint2}" stroke="{ink}" stroke-width="1.2"/>
+    <rect x="350" y="168" width="14" height="16" fill="{acc}"/>
+    <line x1="306" y1="184" x2="370" y2="184" stroke="{ink}" stroke-width="1.6"/>
+    <!-- Ground baseline -->
+    <line x1="28" y1="200" x2="392" y2="200" stroke="{ink}" stroke-width="2.0"/>
+  </g>"""
+        return f'<svg data-genuine-figure="1" viewBox="0 0 {vw} {vh}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>{body}</svg>'
+
+    if k == "registry_lookup":
+        vw, vh = 460, 152
+        body = f"""
+  <!-- Left: Corporate Filing Page -->
+  <rect x="24" y="22" width="106" height="110" fill="{tint1}" stroke="{ink}" stroke-width="1.8"/>
+  <rect x="36" y="34" width="54" height="8" fill="{ink}"/>
+  <line x1="36" y1="54" x2="116" y2="54" stroke="{line_soft}" stroke-width="1.4"/>
+  <line x1="36" y1="68" x2="108" y2="68" stroke="{line_soft}" stroke-width="1.4"/>
+  <rect x="36" y="80" width="80" height="20" fill="{p.paper}" stroke="{ink}" stroke-width="1.4"/>
+  <line x1="44" y1="90" x2="106" y2="90" stroke="{acc}" stroke-width="2.2"/>
+  <line x1="36" y1="114" x2="98" y2="114" stroke="{line_soft}" stroke-width="1.4"/>
+
+  <!-- Center: Dotted Verification Beam & Magnifying Lens -->
+  <line x1="130" y1="90" x2="294" y2="90" stroke="{ink}" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <polygon points="302,90 292,85 292,95" fill="{ink}"/>
+  <circle cx="218" cy="72" r="32" fill="{p.paper}" stroke="{ink}" stroke-width="2.2"/>
+  <circle cx="218" cy="72" r="25" fill="{tint1}" stroke="{line_soft}" stroke-width="1.0"/>
+  <polyline points="207,72 215,80 231,62" fill="none" stroke="{acc}" stroke-width="3.0" stroke-linecap="square"/>
+  <line x1="241" y1="95" x2="262" y2="118" stroke="{ink}" stroke-width="4.5" stroke-linecap="square"/>
+
+  <!-- Right: Official Public Registry Cabinet & Embossed Seal -->
+  <rect x="310" y="20" width="124" height="112" fill="{p.paper}" stroke="{ink}" stroke-width="1.8"/>
+  <rect x="310" y="20" width="124" height="22" fill="{ink}"/>
+  <rect x="324" y="52" width="52" height="14" fill="{tint1}" stroke="{ink}" stroke-width="1.2"/>
+  <rect x="324" y="74" width="52" height="14" fill="{tint1}" stroke="{ink}" stroke-width="1.2"/>
+  <rect x="324" y="96" width="52" height="14" fill="{tint1}" stroke="{ink}" stroke-width="1.2"/>
+  <!-- Certificate Rosette Seal -->
+  <polygon points="396,96 390,122 400,115 406,123 410,96" fill="{tint2}" stroke="{ink}" stroke-width="1.2"/>
+  <circle cx="403" cy="82" r="19" fill="{p.paper}" stroke="{ink}" stroke-width="1.8"/>
+  <circle cx="403" cy="82" r="13" fill="{acc_tint}" stroke="{acc}" stroke-width="1.4"/>
+  <circle cx="403" cy="82" r="4" fill="{acc}"/>"""
+        return f'<svg data-genuine-figure="1" viewBox="0 0 {vw} {vh}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>{body}</svg>'
+
+    if k == "physical_recompute":
+        vw, vh = 460, 152
+        body = f"""
+  <!-- Left: Industrial Stack + Sensor Probe -->
+  <line x1="18" y1="130" x2="146" y2="130" stroke="{ink}" stroke-width="1.8"/>
+  <rect x="28" y="78" width="96" height="52" fill="{tint1}" stroke="{ink}" stroke-width="1.8"/>
+  <polygon points="44,78 52,24 72,24 80,78" fill="{p.paper}" stroke="{ink}" stroke-width="1.8"/>
+  <line x1="49" y1="42" x2="75" y2="42" stroke="{ink}" stroke-width="1.2"/>
+  <path d="M 58 18 Q 72 8 92 14 T 122 10" fill="none" stroke="{line_soft}" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <rect x="78" y="48" width="18" height="10" fill="{acc}"/>
+  <rect x="42" y="94" width="18" height="18" fill="{p.paper}" stroke="{ink}" stroke-width="1.2"/>
+  <rect x="70" y="94" width="18" height="18" fill="{p.paper}" stroke="{ink}" stroke-width="1.2"/>
+  <rect x="98" y="94" width="14" height="36" fill="{tint2}" stroke="{ink}" stroke-width="1.2"/>
+
+  <!-- Center: Calibrated Dial Gauge & Leader Conduit -->
+  <polyline points="96,53 162,53 162,74" fill="none" stroke="{ink}" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <circle cx="216" cy="76" r="42" fill="{p.paper}" stroke="{ink}" stroke-width="2.2"/>
+  <circle cx="216" cy="76" r="34" fill="{tint1}" stroke="{line_soft}" stroke-width="1.0"/>
+  <line x1="216" y1="44" x2="216" y2="52" stroke="{ink}" stroke-width="1.5"/>
+  <line x1="184" y1="76" x2="192" y2="76" stroke="{ink}" stroke-width="1.5"/>
+  <line x1="248" y1="76" x2="240" y2="76" stroke="{ink}" stroke-width="1.5"/>
+  <line x1="216" y1="76" x2="239" y2="54" stroke="{acc}" stroke-width="2.8"/>
+  <circle cx="216" cy="76" r="5" fill="{ink}"/>
+  <rect x="196" y="94" width="40" height="11" fill="{p.paper}" stroke="{ink}" stroke-width="1.1"/>
+  <line x1="258" y1="76" x2="300" y2="76" stroke="{ink}" stroke-width="1.6"/>
+  <polygon points="308,76 298,71 298,81" fill="{ink}"/>
+
+  <!-- Right: Precision Recomputation Balance & Unit Grid -->
+  <rect x="314" y="22" width="122" height="108" fill="{p.paper}" stroke="{ink}" stroke-width="1.8"/>
+  <rect x="314" y="22" width="122" height="20" fill="{acc}"/>
+  <!-- Precision Beam Scale inside sheet -->
+  <line x1="375" y1="54" x2="375" y2="112" stroke="{ink}" stroke-width="2.0"/>
+  <line x1="353" y1="112" x2="397" y2="112" stroke="{ink}" stroke-width="2.2"/>
+  <line x1="336" y1="68" x2="414" y2="62" stroke="{ink}" stroke-width="2.0"/>
+  <polygon points="375,58 369,68 381,68" fill="{acc}"/>
+  <!-- Left & Right Suspended Measurement Pans -->
+  <line x1="340" y1="68" x2="332" y2="92" stroke="{line_soft}" stroke-width="1.2"/>
+  <line x1="340" y1="68" x2="348" y2="92" stroke="{line_soft}" stroke-width="1.2"/>
+  <rect x="328" y="92" width="24" height="7" fill="{tint2}" stroke="{ink}" stroke-width="1.2"/>
+  <line x1="410" y1="62" x2="402" y2="86" stroke="{line_soft}" stroke-width="1.2"/>
+  <line x1="410" y1="62" x2="418" y2="86" stroke="{line_soft}" stroke-width="1.2"/>
+  <rect x="398" y="86" width="24" height="7" fill="{ink}"/>"""
+        return f'<svg data-genuine-figure="1" viewBox="0 0 {vw} {vh}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>{body}</svg>'
+
+    if k == "corpus_docs":
+        vw, vh = 220, 108
+        body = f"""
+  <!-- Layered Annual Report Corpus Stack -->
+  <rect x="18" y="14" width="66" height="80" fill="{tint1}" stroke="{line_soft}" stroke-width="1.3"/>
+  <rect x="28" y="20" width="66" height="80" fill="{tint1}" stroke="{ink}" stroke-width="1.4"/>
+  <rect x="38" y="26" width="66" height="80" fill="{p.paper}" stroke="{ink}" stroke-width="1.8"/>
+  <rect x="48" y="36" width="38" height="6" fill="{ink}"/>
+  <line x1="48" y1="50" x2="94" y2="50" stroke="{line_soft}" stroke-width="1.3"/>
+  <rect x="48" y="58" width="46" height="10" fill="{acc_tint}" stroke="{acc}" stroke-width="1.2"/>
+  <line x1="48" y1="76" x2="90" y2="76" stroke="{line_soft}" stroke-width="1.3"/>
+  <line x1="48" y1="86" x2="82" y2="86" stroke="{line_soft}" stroke-width="1.3"/>
+  <!-- Screening Funnel & Output Candidate Bars -->
+  <polygon points="118,30 156,30 144,64 144,86 130,86 130,64" fill="{tint1}" stroke="{ink}" stroke-width="1.6"/>
+  <line x1="104" y1="63" x2="124" y2="63" stroke="{acc}" stroke-width="1.8" stroke-dasharray="3 2"/>
+  <rect x="166" y="34" width="36" height="8" fill="{ink}"/>
+  <rect x="166" y="50" width="36" height="8" fill="{acc}"/>
+  <rect x="166" y="66" width="28" height="8" fill="{tint2}" stroke="{ink}" stroke-width="1.1"/>
+  <rect x="166" y="82" width="32" height="8" fill="{tint2}" stroke="{ink}" stroke-width="1.1"/>"""
+        return f'<svg data-genuine-figure="1" viewBox="0 0 {vw} {vh}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>{body}</svg>'
+
+    if k == "ml_tree_embed":
+        vw, vh = 220, 108
+        body = f"""
+  <!-- Left: 128-PC Embedding Space -->
+  <line x1="16" y1="90" x2="104" y2="90" stroke="{ink}" stroke-width="1.5"/>
+  <line x1="16" y1="16" x2="16" y2="90" stroke="{ink}" stroke-width="1.5"/>
+  <path d="M 24 84 Q 58 58 98 20" fill="none" stroke="{acc}" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <circle cx="32" cy="36" r="4" fill="{ink}"/>
+  <circle cx="46" cy="48" r="4" fill="{ink}"/>
+  <circle cx="38" cy="60" r="4" fill="{ink}"/>
+  <circle cx="56" cy="32" r="4" fill="{ink}"/>
+  <circle cx="74" cy="70" r="4.5" fill="{acc}"/>
+  <circle cx="88" cy="58" r="4.5" fill="{acc}"/>
+  <circle cx="82" cy="78" r="4.5" fill="{acc}"/>
+  <!-- Right: Orthogonal GBDT Decision Tree -->
+  <line x1="162" y1="24" x2="136" y2="54" stroke="{ink}" stroke-width="1.5"/>
+  <line x1="162" y1="24" x2="188" y2="54" stroke="{ink}" stroke-width="1.5"/>
+  <line x1="136" y1="54" x2="122" y2="84" stroke="{line_soft}" stroke-width="1.3"/>
+  <line x1="136" y1="54" x2="150" y2="84" stroke="{line_soft}" stroke-width="1.3"/>
+  <line x1="188" y1="54" x2="174" y2="84" stroke="{line_soft}" stroke-width="1.3"/>
+  <line x1="188" y1="54" x2="202" y2="84" stroke="{acc}" stroke-width="2.0"/>
+  <rect x="152" y="16" width="20" height="14" fill="{ink}"/>
+  <rect x="126" y="47" width="20" height="14" fill="{tint2}" stroke="{ink}" stroke-width="1.3"/>
+  <rect x="178" y="47" width="20" height="14" fill="{ink}"/>
+  <circle cx="122" cy="86" r="6" fill="{tint1}" stroke="{ink}" stroke-width="1.3"/>
+  <circle cx="150" cy="86" r="6" fill="{tint1}" stroke="{ink}" stroke-width="1.3"/>
+  <circle cx="174" cy="86" r="6" fill="{tint1}" stroke="{ink}" stroke-width="1.3"/>
+  <circle cx="202" cy="86" r="7" fill="{acc}"/>"""
+        return f'<svg data-genuine-figure="1" viewBox="0 0 {vw} {vh}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>{body}</svg>'
+
+    if k == "llm_schema_gate":
+        vw, vh = 220, 108
+        body = f"""
+  <!-- Left: Borderline Probability Band [0.05..0.95] -->
+  <rect x="34" y="22" width="54" height="66" fill="{acc_tint}"/>
+  <line x1="34" y1="22" x2="34" y2="88" stroke="{acc}" stroke-width="1.3" stroke-dasharray="3 2"/>
+  <line x1="88" y1="22" x2="88" y2="88" stroke="{acc}" stroke-width="1.3" stroke-dasharray="3 2"/>
+  <path d="M 14 86 C 24 86, 26 26, 36 26 C 48 26, 52 72, 62 72 C 74 72, 80 28, 92 28 C 100 28, 102 86, 110 86" fill="none" stroke="{ink}" stroke-width="2.0"/>
+  <line x1="12" y1="88" x2="112" y2="88" stroke="{ink}" stroke-width="1.5"/>
+  <!-- Routing arrow into Fixed Schema Checklist -->
+  <line x1="94" y1="54" x2="128" y2="54" stroke="{acc}" stroke-width="1.8"/>
+  <polygon points="134,54 126,50 126,58" fill="{acc}"/>
+  <!-- Fixed Schema Card -->
+  <rect x="138" y="16" width="68" height="78" fill="{p.paper}" stroke="{ink}" stroke-width="1.8"/>
+  <rect x="138" y="16" width="68" height="16" fill="{ink}"/>
+  <rect x="147" y="42" width="10" height="10" fill="{acc}"/>
+  <line x1="163" y1="47" x2="196" y2="47" stroke="{ink}" stroke-width="1.5"/>
+  <rect x="147" y="59" width="10" height="10" fill="{tint2}" stroke="{ink}" stroke-width="1.2"/>
+  <line x1="163" y1="64" x2="192" y2="64" stroke="{line_soft}" stroke-width="1.4"/>
+  <rect x="147" y="76" width="10" height="10" fill="{tint2}" stroke="{ink}" stroke-width="1.2"/>
+  <line x1="163" y1="81" x2="188" y2="81" stroke="{line_soft}" stroke-width="1.4"/>"""
+        return f'<svg data-genuine-figure="1" viewBox="0 0 {vw} {vh}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>{body}</svg>'
+
+    if k == "taxonomy_split":
+        vw, vh = 220, 108
+        body = f"""
+  <!-- Precision Three-Tier Calibrated Funnel / Sieve Bars -->
+  <line x1="20" y1="14" x2="20" y2="96" stroke="{ink}" stroke-width="1.8"/>
+  <!-- Tier 1: Raw hits -->
+  <rect x="20" y="20" width="174" height="18" fill="{tint2}" stroke="{ink}" stroke-width="1.3"/>
+  <line x1="194" y1="38" x2="108" y2="48" stroke="{line_soft}" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <!-- Tier 2: Citation anchors -->
+  <rect x="20" y="48" width="88" height="18" fill="{ink}"/>
+  <line x1="108" y1="66" x2="58" y2="76" stroke="{acc}" stroke-width="1.4" stroke-dasharray="3 2"/>
+  <!-- Tier 3: Conservative measurement focal core -->
+  <rect x="20" y="76" width="38" height="18" fill="{acc}"/>
+  <circle cx="72" cy="85" r="4" fill="{acc}"/>
+  <line x1="80" y1="85" x2="192" y2="85" stroke="{acc}" stroke-width="1.4" stroke-dasharray="4 3"/>"""
+        return f'<svg data-genuine-figure="1" viewBox="0 0 {vw} {vh}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>{body}</svg>'
+
+    if k == "equilibrium_scale":
+        vw, vh = 296, 146
+        body = f"""
+  <!-- Precision Scientific Analytical Beam Balance -->
+  <line x1="36" y1="132" x2="260" y2="132" stroke="{ink}" stroke-width="2.0"/>
+  <rect x="112" y="122" width="72" height="10" fill="{ink}"/>
+  <line x1="148" y1="32" x2="148" y2="122" stroke="{ink}" stroke-width="2.6"/>
+  <!-- Tilted Beam (Left lighter cert rises, Right denser measurement lowers) -->
+  <line x1="56" y1="42" x2="240" y2="66" stroke="{ink}" stroke-width="2.8"/>
+  <polygon points="148,42 138,58 158,58" fill="{acc}"/>
+  <!-- Left Suspended Pan: Lightweight Certificate Rosette -->
+  <line x1="64" y1="43" x2="46" y2="88" stroke="{line_soft}" stroke-width="1.3"/>
+  <line x1="64" y1="43" x2="82" y2="88" stroke="{line_soft}" stroke-width="1.3"/>
+  <rect x="38" y="88" width="52" height="7" fill="{ink}"/>
+  <circle cx="64" cy="72" r="14" fill="{p.paper}" stroke="{ink}" stroke-width="1.6"/>
+  <circle cx="64" cy="72" r="8" fill="{tint1}" stroke="{ink}" stroke-width="1.1"/>
+  <!-- Right Suspended Pan: Heavy Physical Cube & Dial Sensor -->
+  <line x1="232" y1="65" x2="214" y2="108" stroke="{line_soft}" stroke-width="1.3"/>
+  <line x1="232" y1="65" x2="250" y2="108" stroke="{line_soft}" stroke-width="1.3"/>
+  <rect x="206" y="108" width="52" height="7" fill="{acc}"/>
+  <rect x="216" y="82" width="32" height="26" fill="{tint2}" stroke="{ink}" stroke-width="1.8"/>
+  <circle cx="232" cy="95" r="7" fill="{p.paper}" stroke="{ink}" stroke-width="1.2"/>
+  <line x1="232" y1="95" x2="237" y2="90" stroke="{acc}" stroke-width="1.8"/>"""
+        return f'<svg data-genuine-figure="1" viewBox="0 0 {vw} {vh}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>{body}</svg>'
+
+    if k == "law_monitoring":
+        vw, vh = 220, 108
+        body = f"""
+  <!-- Regulatory Pillars + Monitoring Waveform -->
+  <rect x="18" y="18" width="76" height="10" fill="{ink}"/>
+  <rect x="24" y="28" width="12" height="54" fill="{tint1}" stroke="{ink}" stroke-width="1.4"/>
+  <rect x="50" y="28" width="12" height="54" fill="{tint1}" stroke="{ink}" stroke-width="1.4"/>
+  <rect x="76" y="28" width="12" height="54" fill="{tint1}" stroke="{ink}" stroke-width="1.4"/>
+  <rect x="14" y="82" width="84" height="10" fill="{ink}"/>
+  <rect x="114" y="22" width="90" height="70" fill="{p.paper}" stroke="{ink}" stroke-width="1.6"/>
+  <line x1="120" y1="42" x2="198" y2="42" stroke="{acc}" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <polyline points="122,74 138,66 150,72 164,38 178,56 196,48" fill="none" stroke="{ink}" stroke-width="2.0"/>
+  <circle cx="164" cy="38" r="4.5" fill="{acc}"/>"""
+        return f'<svg data-genuine-figure="1" viewBox="0 0 {vw} {vh}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>{body}</svg>'
+
+    if k == "cert_audit_seal":
+        vw, vh = 220, 108
+        body = f"""
+  <!-- Audit Checklist + Official Rosette Seal -->
+  <rect x="22" y="16" width="82" height="78" fill="{p.paper}" stroke="{ink}" stroke-width="1.8"/>
+  <rect x="44" y="10" width="38" height="12" fill="{ink}"/>
+  <polyline points="34,40 38,44 46,35" fill="none" stroke="{ink}" stroke-width="1.8"/>
+  <line x1="54" y1="40" x2="92" y2="40" stroke="{ink}" stroke-width="1.4"/>
+  <polyline points="34,58 38,62 46,53" fill="none" stroke="{ink}" stroke-width="1.8"/>
+  <line x1="54" y1="58" x2="88" y2="58" stroke="{line_soft}" stroke-width="1.4"/>
+  <polyline points="34,76 38,80 46,71" fill="none" stroke="{acc}" stroke-width="2.0"/>
+  <line x1="54" y1="76" x2="90" y2="76" stroke="{line_soft}" stroke-width="1.4"/>
+  <line x1="104" y1="54" x2="132" y2="54" stroke="{ink}" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <polygon points="154,66 146,96 158,88 166,96 170,66" fill="{tint2}" stroke="{ink}" stroke-width="1.2"/>
+  <polygon points="172,66 176,96 184,88 196,96 188,66" fill="{tint2}" stroke="{ink}" stroke-width="1.2"/>
+  <circle cx="171" cy="52" r="24" fill="{p.paper}" stroke="{ink}" stroke-width="2.0"/>
+  <circle cx="171" cy="52" r="16" fill="{acc_tint}" stroke="{acc}" stroke-width="1.5"/>
+  <circle cx="171" cy="52" r="5" fill="{acc}"/>"""
+        return f'<svg data-genuine-figure="1" viewBox="0 0 {vw} {vh}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>{body}</svg>'
+
+    if k == "causal_shock":
+        vw, vh = 220, 108
+        body = f"""
+  <!-- Policy Shock Trajectory Plot -->
+  <line x1="20" y1="90" x2="202" y2="90" stroke="{ink}" stroke-width="1.6"/>
+  <line x1="20" y1="16" x2="20" y2="90" stroke="{ink}" stroke-width="1.6"/>
+  <line x1="104" y1="16" x2="104" y2="90" stroke="{acc}" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <polygon points="104,58 148,38 194,24 194,44 148,54 104,66" fill="{acc_tint}"/>
+  <polyline points="28,66 64,64 104,62 148,60 194,58" fill="none" stroke="{line_soft}" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <polyline points="28,64 64,62 104,60 148,44 194,32" fill="none" stroke="{acc}" stroke-width="2.4"/>
+  <circle cx="104" cy="60" r="4.5" fill="{ink}"/>
+  <circle cx="194" cy="32" r="5" fill="{acc}"/>"""
+        return f'<svg data-genuine-figure="1" viewBox="0 0 {vw} {vh}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>{body}</svg>'
+
+    # Default / network_nodes
+    vw, vh = 220, 108
+    body = f"""
+  <!-- Orthogonal Institutional Network Graph -->
+  <line x1="40" y1="30" x2="110" y2="54" stroke="{line_soft}" stroke-width="1.5"/>
+  <line x1="40" y1="80" x2="110" y2="54" stroke="{line_soft}" stroke-width="1.5"/>
+  <line x1="110" y1="54" x2="180" y2="28" stroke="{ink}" stroke-width="1.8"/>
+  <line x1="110" y1="54" x2="180" y2="80" stroke="{acc}" stroke-width="2.0"/>
+  <line x1="40" y1="30" x2="40" y2="80" stroke="{line_soft}" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <rect x="26" y="20" width="28" height="20" fill="{tint1}" stroke="{ink}" stroke-width="1.5"/>
+  <rect x="26" y="70" width="28" height="20" fill="{tint1}" stroke="{ink}" stroke-width="1.5"/>
+  <circle cx="110" cy="54" r="18" fill="{p.paper}" stroke="{acc}" stroke-width="2.2"/>
+  <circle cx="110" cy="54" r="7" fill="{acc}"/>
+  <rect x="166" y="18" width="28" height="20" fill="{ink}"/>
+  <rect x="166" y="70" width="28" height="20" fill="{acc}"/>"""
+    return f'<svg data-genuine-figure="1" viewBox="0 0 {vw} {vh}" width="{w}" height="{h}" aria-label="{alt}"><title>{alt}</title>{body}</svg>'
+
+
+# =============================================================================
 # UNIFIED DISPATCHER (Inline SVG OR 300-DPI Matplotlib Base64 Fallback)
 # =============================================================================
 

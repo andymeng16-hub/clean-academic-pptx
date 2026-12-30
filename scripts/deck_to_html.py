@@ -20,7 +20,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
@@ -28,7 +28,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from design_tokens import VisualSystem, resolve_visual_system_for_spec, spec_has_cjk  # noqa: E402
 from ooxml_kit import is_native_chart_eligible  # noqa: E402
-from svg_factory import _blend, render_chart_html_snippet  # noqa: E402
+from svg_factory import _blend, render_chart_html_snippet, svg_editorial_schematic  # noqa: E402
 
 HTML_FLAGSHIP_CHARTS = {
     "editorial_cover_plate",
@@ -192,7 +192,63 @@ def _pptx_arrow_html(direction: str, color: str, width_px: int = 34, height_px: 
     return f'<div class="db-arrow-h" style="width:{width_px}px;height:{height_px}px;" data-pptx-arrow="right" data-arrow-color="{color}" data-arrow-width="{stroke_px}">{inner}</div>'
 
 
-def _render_native_direction_b_structure(cs: Dict[str, Any], vs: VisualSystem, w_px: int, h_px: int) -> str:
+def _img_data_uri_pure_white(fp: Path) -> Tuple[str, str]:
+    """Encode an illustration cleanly as PNG, snapping faint near-white JPEG compression haze to pure #FFFFFF."""
+    import io
+    from PIL import Image
+    import numpy as np
+
+    im = Image.open(fp).convert("RGB")
+    arr = np.asarray(im, dtype=np.uint8).copy()
+    # Snap near-white background pixels (all channels >= 245) to exact #FFFFFF so illustrations blend invisibly!
+    mask = (arr[:, :, 0] >= 245) & (arr[:, :, 1] >= 245) & (arr[:, :, 2] >= 245)
+    arr[mask] = 255
+    # Gently crop excessive uniform white outer margins while preserving balanced 4% breathing room
+    non_w = np.where(~mask)
+    if non_w[0].size > 64:
+        y0, y1 = int(non_w[0].min()), int(non_w[0].max()) + 1
+        x0, x1 = int(non_w[1].min()), int(non_w[1].max()) + 1
+        H, W = arr.shape[:2]
+        pad_y = max(8, int((y1 - y0) * 0.04))
+        pad_x = max(8, int((x1 - x0) * 0.04))
+        arr = arr[max(0, y0 - pad_y):min(H, y1 + pad_y), max(0, x0 - pad_x):min(W, x1 + pad_x)]
+    buf = io.BytesIO()
+    Image.fromarray(arr).save(buf, format="PNG", optimize=True)
+    return "image/png", base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def _render_module_visual(
+    obj: Dict[str, Any],
+    vs: VisualSystem,
+    w_px: int,
+    h_px: int,
+    base_dir: Path,
+    wrap_cls: str = "db-mod-vis",
+) -> str:
+    """Render an optional per-module bespoke editorial illustration (`figure_path`) OR built-in flat vector `schematic`."""
+    if obj.get("figure_path"):
+        fp = Path(obj["figure_path"])
+        if not fp.is_absolute():
+            fp = base_dir / fp
+        if fp.exists():
+            mime, b64 = _img_data_uri_pure_white(fp)
+            alt = _esc(obj.get("alt_text") or obj.get("title") or obj.get("header") or fp.stem)
+            img_tag = (
+                f'<img data-genuine-figure="1" src="data:{mime};base64,{b64}" '
+                f'style="display:block;max-width:{w_px}px;max-height:{h_px}px;width:auto;height:auto;object-fit:contain;" alt="{alt}"/>'
+            )
+            return f'<div class="{wrap_cls}" style="height:{h_px}px;">{img_tag}</div>'
+    if obj.get("schematic"):
+        svg_s = svg_editorial_schematic(
+            str(obj["schematic"]), vs, w=w_px, h=h_px, alt_text=str(obj.get("alt_text") or obj.get("title") or "")
+        )
+        return f'<div class="{wrap_cls}" style="height:{h_px}px;">{svg_s}</div>'
+    return ""
+
+
+def _render_native_direction_b_structure(
+    cs: Dict[str, Any], vs: VisualSystem, w_px: int, h_px: int, base_dir: Optional[Path] = None
+) -> str:
     """
     Direction B Structural Research-Report / Grant-Defense Native DOM Renderer (v8.0.0):
     Compiles `editorial_parallel`, `editorial_process`, `editorial_hub`, and `editorial_pyramid`
@@ -201,6 +257,7 @@ def _render_native_direction_b_structure(cs: Dict[str, Any], vs: VisualSystem, w
     """
     kind = str(cs.get("type") or "")
     p = vs.palette
+    bdir = base_dir or Path(".")
 
     if kind == "editorial_parallel":
         items = [it for it in (cs.get("items") or cs.get("columns") or []) if isinstance(it, dict)][:6]
@@ -218,6 +275,9 @@ def _render_native_direction_b_structure(cs: Dict[str, Any], vs: VisualSystem, w
                 tag_tok = str(it.get("stat") or it.get("kicker") or it.get("subtitle") or it.get("code") or f"{idx + 1:02d}")
                 title_s = str(it.get("title") or "")
                 inner_p: List[str] = []
+                vis_h = _render_module_visual(it, vs, 480, 146, bdir, wrap_cls="db-mod-vis")
+                if vis_h:
+                    inner_p.append(vis_h)
                 if it.get("subtitle") and tag_tok != str(it.get("subtitle")):
                     inner_p.append(f'<div class="db-mod-sub">{_esc(it["subtitle"])}</div>')
                 if it.get("bullets"):
@@ -291,13 +351,14 @@ def _render_native_direction_b_structure(cs: Dict[str, Any], vs: VisualSystem, w
             detail_s = str(st.get("detail") or st.get("text") or "")
             out_s = str(st.get("output") or st.get("metric") or st.get("stat") or "").strip()
             txt_cls = "db-step-txt dense" if n >= 5 else "db-step-txt"
+            vis_s = _render_module_visual(st, vs, 210 if n >= 4 else 280, 102, bdir, wrap_cls="db-step-vis")
             out_html = f'<div class="db-step-out {"accent" if is_f else ""}">{_esc(out_s)}</div>' if out_s else ""
             row_parts.append(
                 f'<div class="{box_cls}" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
                 f'<div class="{hdr_cls}" data-pptx-name="STRUCTURAL_SOLID_BAR">{_esc(hdr_txt)}</div>'
                 f'<div class="db-step-body">'
                 f'<div><div class="db-step-title">{_esc(title_s)}</div>'
-                f'<div class="db-step-rule" style="margin:10px 0 12px 0;"></div>'
+                f'{vis_s if vis_s else "<div class=db-step-rule style=margin:10px 0 12px 0;></div>"}'
                 f'<div class="{txt_cls}">{_esc(detail_s)}</div></div>'
                 f"{out_html}</div></div>"
             )
@@ -318,12 +379,13 @@ def _render_native_direction_b_structure(cs: Dict[str, Any], vs: VisualSystem, w
         branches = [b for b in (cs.get("branches") or cs.get("items") or []) if isinstance(b, dict)][:5]
 
         hub_tag = str(hub.get("code") or hub.get("kicker") or ("CORE SYNTHESIS" if not is_div else "CORE ARCHITECTURE"))
+        hub_vis = _render_module_visual(hub, vs, 296, 152, bdir, wrap_cls="db-hub-vis")
         hub_html = (
             f'<div class="db-hub-box" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
             f'<div class="db-hub-hdr" data-pptx-name="STRUCTURAL_SOLID_BAR">{_esc(hub_tag)}</div>'
             f'<div class="db-hub-body">'
             f'<div class="db-hub-title">{_esc(str(hub.get("title") or ""))}</div>'
-            f'<div class="db-step-rule"></div>'
+            f'{hub_vis if hub_vis else "<div class=db-step-rule></div>"}'
             f'<div class="db-hub-txt">{_esc(str(hub.get("detail") or hub.get("text") or ""))}</div>'
             f"</div></div>"
         )
@@ -422,7 +484,7 @@ def _figure_or_svg(
         cs = sdata["chart_spec"]
         ctype = str(cs.get("type") or "")
         if ctype in NATIVE_STRUCTURAL_CHARTS:
-            return _render_native_direction_b_structure(cs, vs, w_px, h_px)
+            return _render_native_direction_b_structure(cs, vs, w_px, h_px, base_dir=base_dir)
         inner_svg = _mark_genuine_figure(render_chart_html_snippet(cs, vs, w_px, h_px))
         if is_native_chart_eligible(cs, deck_native_charts=deck_native_charts):
             b64_spec = base64.b64encode(json.dumps(cs, ensure_ascii=False).encode("utf-8")).decode("ascii")
@@ -434,10 +496,11 @@ def _figure_or_svg(
         if not fp.is_absolute():
             fp = base_dir / fp
         if fp.exists():
-            mime = "image/png" if fp.suffix.lower() == ".png" else "image/jpeg"
-            b64 = base64.b64encode(fp.read_bytes()).decode("ascii")
+            mime, b64 = _img_data_uri_pure_white(fp) if fp.suffix.lower() in (".jpg", ".jpeg", ".png") else ("image/png", base64.b64encode(fp.read_bytes()).decode("ascii"))
             alt = _esc(sdata.get("alt_text") or sdata.get("title") or fp.stem)
-            return f'<img data-genuine-figure="1" src="data:{mime};base64,{b64}" width="{w_px}" height="{h_px}" style="display:block;width:{w_px}px;height:{h_px}px;object-fit:contain;" alt="{alt}"/>'
+            return f'<img data-genuine-figure="1" src="data:{mime};base64,{b64}" style="display:block;max-width:{w_px}px;max-height:{h_px}px;width:auto;height:auto;margin:0 auto;object-fit:contain;" alt="{alt}"/>'
+    if sdata.get("schematic"):
+        return svg_editorial_schematic(str(sdata["schematic"]), vs, w=w_px, h=h_px, alt_text=str(sdata.get("alt_text") or sdata.get("title") or ""))
     return ""
 
 
@@ -563,9 +626,9 @@ def _build_css(vs: VisualSystem) -> str:
   .cov-meta-v {{ font-size: 20px; font-weight: 700; color: var(--primary); }}
   .cov-meta-s {{ font-size: 18.5px; color: var(--muted); }}
   .cov-art {{
-    position: absolute; left: 756px; top: 56px; width: 460px; height: 596px;
+    position: absolute; left: 744px; top: 56px; width: 472px; height: 596px;
     border-left: 1px solid var(--hairline); padding-left: 28px;
-    display: flex; flex-direction: column; justify-content: space-between;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
   }}
   .cov-plate-hdr {{
     font-size: 14.5px; font-weight: 700; letter-spacing: 1.4px; color: var(--muted);
@@ -684,8 +747,24 @@ def _build_css(vs: VisualSystem) -> str:
   .db-mod-hdr.accent {{ background: var(--accent); }}
   .db-mod-tag {{ font-size: 16.5px; font-weight: 700; color: {_blend(p.paper, p.primary, 0.85)}; white-space: nowrap; }}
   .db-mod-hdr.accent .db-mod-tag {{ color: var(--paper); }}
-  .db-mod-body {{ flex: 1; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; background: var(--paper); }}
+  .db-mod-body {{ flex: 1; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; background: var(--paper); }}
+  .db-mod-body.has-vis {{ padding: 10px 22px 14px 22px; gap: 10px; }}
+  .db-mod-body.has-vis ul.beamer-list.db-bullets {{ gap: 10px; }}
+  .db-mod-body.has-vis ul.beamer-list.db-bullets li {{ font-size: 19px; line-height: 1.40; }}
   .db-mod-body.compact {{ padding: 14px 16px; gap: 8px; }}
+  .db-mod-vis {{
+    display: flex; align-items: center; justify-content: center;
+    padding: 4px 4px 10px 4px; border-bottom: 1px solid var(--rule-soft); margin-bottom: 4px; flex-shrink: 0;
+  }}
+  .db-step-vis {{
+    display: flex; align-items: center; justify-content: center;
+    padding: 6px 0 8px 0; margin: 6px 0 8px 0;
+    border-top: 1px solid var(--rule-soft); border-bottom: 1px solid var(--rule-soft);
+  }}
+  .db-hub-vis {{
+    display: flex; align-items: center; justify-content: center;
+    padding: 6px 0 10px 0; border-bottom: 1px solid var(--rule-soft); flex-shrink: 0;
+  }}
   .db-mod-sub {{ font-size: 18px; font-weight: 700; color: var(--muted); }}
   .db-mod-txt {{ font-size: 19.5px; line-height: 1.46; color: var(--ink); }}
   .db-mod-txt.compact {{ font-size: 18px; line-height: 1.42; }}
@@ -1032,7 +1111,7 @@ def _render_slide_html(
         return _figure_or_svg(obj, vs, w_px, h_px, base_dir, deck_native_charts=deck_native_charts)
 
     if layout == "cover_editorial":
-        has_plate = bool(sdata.get("chart_spec") or sdata.get("figure_path"))
+        has_plate = bool(sdata.get("chart_spec") or sdata.get("figure_path") or sdata.get("schematic"))
         left_cls = "cov-left" if has_plate else "cov-left wide"
         kicker_html = f'<div class="cov-kicker">{_esc(sdata["kicker"].upper())}</div>' if sdata.get("kicker") else ""
         raw_title = str(sdata.get("title", ""))
@@ -1064,10 +1143,14 @@ def _render_slide_html(
         meta_html = f'<div class="cov-meta">{left_col}{right_col}</div>' if (m_left_v or m_left_s or m_right_v or m_right_s) else ""
         body_parts.append(f'<div class="{left_cls}">{kicker_html}<h1 class="cov-h1">{title_html}</h1>{sub_html}{meta_html}</div>')
         if has_plate:
-            plate_svg = _figure_or_svg(sdata, vs, 432, 540, base_dir)
-            plate_cap = _esc((sdata.get("chart_spec") or {}).get("plate_title", "FIG. 01 — ARCHITECTURAL PLATE"))
-            plate_scale = _esc((sdata.get("chart_spec") or {}).get("plate_scale", "1 : 200"))
-            body_parts.append(f'<div class="cov-art"><div class="cov-plate-hdr"><span>{plate_cap}</span><span>{plate_scale}</span></div>{plate_svg}</div>')
+            plate_h = 540 if sdata.get("chart_spec") else 576
+            plate_svg = _figure_or_svg(sdata, vs, 440, plate_h, base_dir)
+            if sdata.get("chart_spec"):
+                plate_cap = _esc((sdata.get("chart_spec") or {}).get("plate_title", "FIG. 01 — ARCHITECTURAL PLATE"))
+                plate_scale = _esc((sdata.get("chart_spec") or {}).get("plate_scale", "1 : 200"))
+                body_parts.append(f'<div class="cov-art" style="justify-content:space-between;align-items:stretch;"><div class="cov-plate-hdr"><span>{plate_cap}</span><span>{plate_scale}</span></div>{plate_svg}</div>')
+            else:
+                body_parts.append(f'<div class="cov-art">{plate_svg}</div>')
 
     elif layout == "empirical_figure_dominant":
         body_parts.append(f'<h1 class="slide-title">{_esc(sdata.get("title", ""))}</h1>')
@@ -1367,8 +1450,14 @@ def _render_slide_html(
                 hdr_txt = str(zn.get("header") or zn.get("title") or "")
                 sub_tag = str(zn.get("subhead") or "")
                 z_inner: List[str] = []
-                if zn.get("chart_spec") or zn.get("figure_path"):
-                    z_inner.append(_fig(zn, max(200, z_w - 44), max(160, est_stage_h - 96)))
+                has_vis = False
+                if zn.get("chart_spec"):
+                    z_inner.append(_fig(zn, max(200, z_w - 44), max(140, est_stage_h - (180 if zn.get("bullets") else 96))))
+                    has_vis = True
+                elif zn.get("figure_path") or zn.get("schematic"):
+                    vis_h_px = 114 if (zn.get("bullets") or zn.get("text")) else max(180, est_stage_h - 96)
+                    z_inner.append(_render_module_visual(zn, vs, max(200, z_w - 44), vis_h_px, base_dir, wrap_cls="db-mod-vis"))
+                    has_vis = True
                 if zn.get("table"):
                     z_inner.append(_render_booktabs_table_html(zn["table"], vs, compact=True))
                 if zn.get("metrics"):
@@ -1388,7 +1477,7 @@ def _render_slide_html(
                 ) if hdr_txt else ""
                 z_cards.append(
                     f'<div class="{box_c}" data-pptx-name="STRUCTURAL_OUTLINE_BOX">{hdr_html}'
-                    f'<div class="db-mod-body">{"".join(z_inner)}</div></div>'
+                    f'<div class="db-mod-body {"has-vis" if has_vis else ""}">{"".join(z_inner)}</div></div>'
                 )
             rrs_parts.append(f'<div class="rrs-stage"><div class="{z_grid_cls}">{"".join(z_cards)}</div></div>')
         elif sdata.get("chart_spec") or sdata.get("figure_path"):
@@ -1552,9 +1641,12 @@ def _render_slide_html(
                     parts_z.append(f'<div class="cg-zhdr {f_cls}">{_esc(zn["header"])}</div>')
                 if zn.get("subhead"):
                     parts_z.append(f'<div class="cg-zsub">{_esc(zn["subhead"])}</div>')
-            if zn.get("chart_spec") or zn.get("figure_path"):
-                fig_h = in_h - (80 if (zn.get("bullets") or zn.get("text")) else 0)
-                parts_z.append(_fig(zn, in_w, max(140, fig_h)))
+            if zn.get("chart_spec") or zn.get("figure_path") or zn.get("schematic"):
+                fig_h = in_h - (110 if (zn.get("bullets") or zn.get("text")) else 0)
+                if zn.get("chart_spec"):
+                    parts_z.append(_fig(zn, in_w, max(140, fig_h)))
+                else:
+                    parts_z.append(_render_module_visual(zn, vs, in_w, max(120, min(180, fig_h)), base_dir, wrap_cls="db-mod-vis"))
             if zn.get("table"):
                 parts_z.append(_render_booktabs_table_html(zn["table"], vs, compact=True))
             if zn.get("metrics"):
