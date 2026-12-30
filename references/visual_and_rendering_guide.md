@@ -18,6 +18,44 @@ Rather than memorizing or cloning fixed external slide templates, design **every
 
 ---
 
+## Part 0.5 — Editorial Illustration Philosophy, Minimum Size Floors & Prompt Blueprint (`v8.2.0`)
+
+Clean framing and alignment alone are NOT enough if conceptual, methodology, and mechanism slides remain walls of text-filled boxes. Follow these **6 non-negotiable Editorial Illustration Rules**:
+
+1. **Illustration-First Anti-Text-Wall Discipline**: Never ship 3+ consecutive conceptual/methodology/mechanism slides as plain text boxes. Pair concise native editable prose (`<= 2` crisp lines per bullet) with a **domain-matched editorial illustration** (`figure_path` OR built-in `schematic`) inside `cover_editorial`, `research_report_synthesis`, `editorial_parallel`, `editorial_process`, `editorial_hub`, and `composed_grid`—while keeping **100% of headers, borders, bullets, and arrows natively editable in PowerPoint**.
+2. **Commanding Visual Presence (Minimum Size Floors — ZERO Shy Thumbnails)**: Illustrations must read effortlessly from the back row and occupy real visual authority inside their frames:
+
+| Slide / Module Role | Minimum Rendered PowerPoint Size | Share of Slot |
+|---|---|---|
+| **Cover Editorial Plate (`cover_editorial`)** | `>= 4.5 × 5.5 in` (`460 × 594 px`) | `~36–40%` of slide width |
+| **Dual-Module Contrast Illustration (`research_report_synthesis` / `editorial_parallel`)** | **`>= 1.60 in` tall** (`162–168 px`), spanning `65–85%` of module width | `~40–45%` of module body |
+| **Multi-Stage Pipeline Schematic (`editorial_process`)** | **`>= 1.45 in` tall** (`144–156 px`) per stage | `~36–42%` of stage body |
+| **Synthesis Hub Focal Illustration (`editorial_hub`)** | **`>= 2.15 in` tall** (`216 px`) inside full-height synthesis hub | `~42–48%` of hub body |
+| **Magazine Spread Companion Chart (`magazine_spread`)** | **`>= 2.80 in` tall** (`276 px`) above concise takeaways | `~55%` of right rail |
+
+3. **Flat Architectural Pen-and-Ink Contract (Zero AI Gloss)**:
+   - **Pure `#FFFFFF` edge-to-edge background** (no gray box, no beige tint, no border frame, no drop shadow, no gradient, no 3D shading).
+   - **Single-Palette Ink Lock**: Dominant lines in the deck's locked `Primary` ink (e.g., `#162B49` Oxford Navy or `#22252A` Charcoal), minimal flat pale-Primary shading (`8–16%`), and **EXACTLY ONE restrained `Accent` focal point** (`<= 5%` area: needle, checkmark, or fulcrum).
+   - **STRICTLY ZERO TEXT / LETTERS / NUMBERS inside raster illustrations**: ALL headings, metrics, and labels remain outside the artwork as 100% native editable PowerPoint textboxes.
+4. **Automatic Pure-White Canvas Harmonization**: `deck_to_html.py` automatically runs `_img_data_uri_pure_white()` on embedded `figure_path` illustrations—snapping near-white JPEG compression haze (`RGB >= 245`) to exact `#FFFFFF` and trimming excessive outer dead margin with 4% breathing room so illustrations melt invisibly into the slide. For glossy/gradient external artwork, harmonize via `scripts/redraw_illustration_lineart.py` (`figure_style: "line_art"`).
+5. **Side-by-Side Aspect Harmony**: When pairing two illustrations inside twin horizontal modules (e.g., two contrast zones), match both illustrations to a balanced wide aspect (`~2.0:1` to `16:9`) so neither side looks cramped next to a wide companion.
+6. **Two-Tier Zero-Failure Illustration Routing**:
+   - **Tier 1 (Bespoke Concept Art → `figure_path`)**: When an image generator is available, generate bespoke zero-text flat pen-and-ink art using the copy-ready prompt blueprint below:
+     ```text
+     Generate a clean minimalist editorial technical pen-and-ink illustration (aspect ratio [3:4 cover | 16:9 twin module | 4:3 hub]) depicting [CONCRETE DOMAIN SCENE & MECHANISM].
+     Strict Style Rules:
+     - Pure solid #FFFFFF white background edge-to-edge (NO gray box, NO texture, NO border frame, NO drop shadow, NO gradient, NO 3D shading).
+     - Crisp flat [PRIMARY_NAME (#PRIMARY_HEX)] architectural pen-and-ink line art (Monocle / Economist / Nature technical style) with minimal flat pale-tint structural shading.
+     - Exactly ONE restrained [ACCENT_NAME (#ACCENT_HEX)] focal highlight strictly on [SINGLE FOCAL OBJECT].
+     - STRICTLY ZERO TEXT, ZERO LETTERS, ZERO NUMBERS anywhere in the image.
+     ```
+   - **Tier 2 (Zero-API Built-In Vector Schematics → `schematic`)**: When offline, rate-limited, or illustrating structured pipelines, pick any of the **12 built-in palette-locked vector schematics** in `scripts/svg_factory.py`:
+     - `cover_lookup_recompute` (portrait split editorial plate) · `registry_lookup` (filing → dotted beam → archive & seal) · `physical_recompute` (stack sensor → dial gauge → balance)
+     - `corpus_docs` (layered corpus stack + screening funnel) · `ml_tree_embed` (embedding space + decision tree) · `llm_schema_gate` (borderline probability band + schema gate) · `taxonomy_split` (3-tier calibrated sieve)
+     - `equilibrium_scale` (asymmetric beam balance) · `law_monitoring` (statute pillars + monitoring waveform) · `cert_audit_seal` (audit checklist + rosette seal) · `causal_shock` (policy shock trajectories) · `network_nodes` (institutional network graph)
+
+---
+
 ## Part 1 — Restrained Visual System, Strict Rule 04 Tonal Ladder, Unified EN/ZH Fonts & 5-Tier Box Grammar
 
 Enforces **Rule 01**, **Rule 02**, and **Rule 04**: strict color restraint, maximum two font families, and complete eradication of AI-generated presentation clichés.

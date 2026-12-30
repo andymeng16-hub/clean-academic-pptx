@@ -3131,10 +3131,18 @@ class TestPalettesAndEndToEndDecks(unittest.TestCase):
             self.assertIn("[DELIVERY APPROVED]", res.stdout)
             prs = Presentation(str(out_pptx))
             self.assertEqual(len(prs.slides), 3)
-            # Every slide has embedded editorial illustrations AND native editable body textboxes within C1..C12 bounds
-            self.assertEqual(sum(1 for sh in prs.slides[0].shapes if sh.shape_type == 13), 1)
-            self.assertEqual(sum(1 for sh in prs.slides[1].shapes if sh.shape_type == 13), 2)
-            self.assertEqual(sum(1 for sh in prs.slides[2].shapes if sh.shape_type == 13), 3)
+            # Every slide has commanding editorial illustrations (enforcing v8.2 minimum size floors!) + native editable body textboxes within C1..C12 bounds
+            s1_pics = [sh for sh in prs.slides[0].shapes if sh.shape_type == 13]
+            s2_pics = [sh for sh in prs.slides[1].shapes if sh.shape_type == 13]
+            s3_pics = [sh for sh in prs.slides[2].shapes if sh.shape_type == 13]
+            self.assertEqual(len(s1_pics), 1)
+            self.assertEqual(len(s2_pics), 2)
+            self.assertEqual(len(s3_pics), 3)
+            self.assertGreaterEqual(s1_pics[0].height / 914400.0, 5.0, "Cover editorial plate must be commanding (>= 5.0 in tall)")
+            for pic in s2_pics:
+                self.assertGreaterEqual(pic.height / 914400.0, 1.55, "Contrast module illustration must be >= 1.55 in tall")
+            for pic in s3_pics:
+                self.assertGreaterEqual(pic.height / 914400.0, 1.40, "Process stage schematic must be >= 1.40 in tall")
             for s_i, sl in enumerate(prs.slides, 1):
                 self.assertGreaterEqual(sum(1 for sh in sl.shapes if sh.has_text_frame and sh.text_frame.text.strip()), 4, f"Slide {s_i} missing native editable textboxes")
                 for sh in sl.shapes:

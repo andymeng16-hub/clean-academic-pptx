@@ -3,7 +3,7 @@
 **去 AI 味学术与研报 12×8 栅格 PPTX 生成与重排技能（中英双语幻灯片均适用）**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162B49.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-8.1.0-B83A2D.svg)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-8.2.0-B83A2D.svg)](./SKILL.md)
 [![Grid](https://img.shields.io/badge/Grid-12x8%202D%20Layout-205C6C.svg)](./references/layout_and_chart_guide.md)
 
 > **智能体统一主入口**：[SKILL.md](./SKILL.md) ｜ **五阶段工程架构**：[ARCHITECTURE.md](./ARCHITECTURE.md) ｜ **AI 贡献披露**：[AI_CONTRIBUTION.md](./AI_CONTRIBUTION.md) ｜ **完整法律与学术合规免责声明**：[DISCLAIMER.md](./DISCLAIMER.md)
@@ -100,7 +100,7 @@
 
 ---
 
-## 五阶段清晰工程架构与研报级插画原生引擎（`v8.1.0`）
+## 五阶段清晰工程架构与研报级插画原生引擎（`v8.2.0`）
 
 为彻底消除“脚本职责交叉、双引擎能力割裂、结构页退化为死图截屏与 AI 卡片回潮”等问题，本仓库采用 **5 个职责单一的模块化流水线阶段**（完整架构图与模块映射见 [ARCHITECTURE.md](./ARCHITECTURE.md)），全部挂载在唯一命令 `scripts/run_strict_pipeline.py` 下：
 
@@ -109,7 +109,7 @@
 3. **Stage 3 · 窄桥底线与双轨规范**：将 6 条不可妥协的结果底线与执行手段解耦，强化字段白名单、去 AI 化与防备注泄露闸门。
 4. **Stage 4 · 研报级原生可编辑结构语法 + 共享 OOXML 底座（`scripts/ooxml_kit.py`）**：
    - **100% 原生可编辑结构页（零整页死图、零粉底 AI 卡片）**：论点先行综合页（`research_report_synthesis`）、并列对比、多阶段流程、总分架构与金字塔全部以**纯白 `#FFFFFF` 画布 ＋ 实心直角主色抬头条 ＋ 细线直角白底模块 ＋ 原生 OOXML 矢量箭头**直接编译为可点击修改的 PowerPoint 对象；仅真正的实证/统计图（如森林图、事件研究图、桑基图与原始科研照片）以 300 DPI 嵌入。
-   - **模块化编辑级扁平插画与内建 12 种学术线稿示意引擎（`v8.1.0`）**：彻底告别“全是纯文字白框”的单调感——封面、双栏对比模块、四阶段研究流水线与机制综合框均原生支持两类去 AI 味扁平插画：**自定义纯白钢笔线稿插画**（`figure_path`，自动提纯近白底色并无缝融入 `#FFFFFF` 画布，或经 `redraw_illustration_lineart.py` 自动去渐变描边）以及 **12 种零依赖单色板内建技术线稿矢量图**（`schematic`：`corpus_docs`、`ml_tree_embed`、`llm_schema_gate`、`taxonomy_split`、`registry_lookup`、`physical_recompute`、`equilibrium_scale`、`law_monitoring`、`cert_audit_seal`、`causal_shock`、`network_nodes`、`cover_lookup_recompute`），同时确保周边全部框体、文字与箭头仍为 100% 原生可编辑对象。
+   - **模块化编辑级扁平插画规范与醒目尺寸下限（`v8.2.0`）**：将“拒绝连续纯文字白框、拒绝怯生生小图标、纯白钢笔线稿零内嵌乱码文字”正式沉淀为技能规范——封面插画 `>= 4.5×5.5 in`、双栏对比插画高度 `>= 1.60 in`（左右横纵比齐平）、四阶段流程线稿 `>= 1.45 in`、综合机理插画 `>= 2.15 in`、杂志跨页伴生图表 `>= 2.80 in`。支持**定制纯白扁平钢笔线稿**（`figure_path`，自动清除近白灰边融入 `#FFFFFF`，含可复用生图提示词蓝本）与 **12 种零依赖单色板内建技术线稿矢量图**（`schematic`），周边全部框体、文字与箭头仍保持 100% 原生可编辑。
    - **原生右键可改数据图表（`--native-charts`）**：对柱状图、折线图、分组对比图与堆叠柱图，直接写入原生 PowerPoint `<c:chart>` 与内嵌数据表（自动套用锁死单色板），合作者右键即可修改数值。
    - **跨引擎克制学术渐进显现（`--reveal --dim-after`）**：双引擎共享同一份 `<p:timing>` 生成器，支持点击逐条显现与前项柔和变灰聚焦。
 5. **Stage 5 · 编译后 OOXML 物理复检与离线彩排（`scripts/web_rehearsal.py`，`--web-deck`）**：补齐 HTML→PPTX 编译后物理门禁（校验 `13.333 × 7.500 in` 尺寸、全元素严锁 `0.67–12.67 in` 零右溢、实测字号底线、禁用细竖条卡片与整页死图），除交付 100% 原生可编辑 `.pptx` 外，可一键伴生单文件 100% 离线交互彩排页（键盘翻页、`S` 键演讲备注提词窗与单页倒计时）。

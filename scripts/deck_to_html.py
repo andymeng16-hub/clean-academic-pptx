@@ -275,7 +275,7 @@ def _render_native_direction_b_structure(
                 tag_tok = str(it.get("stat") or it.get("kicker") or it.get("subtitle") or it.get("code") or f"{idx + 1:02d}")
                 title_s = str(it.get("title") or "")
                 inner_p: List[str] = []
-                vis_h = _render_module_visual(it, vs, 480, 146, bdir, wrap_cls="db-mod-vis")
+                vis_h = _render_module_visual(it, vs, 480, 168, bdir, wrap_cls="db-mod-vis")
                 if vis_h:
                     inner_p.append(vis_h)
                 if it.get("subtitle") and tag_tok != str(it.get("subtitle")):
@@ -351,7 +351,9 @@ def _render_native_direction_b_structure(
             detail_s = str(st.get("detail") or st.get("text") or "")
             out_s = str(st.get("output") or st.get("metric") or st.get("stat") or "").strip()
             txt_cls = "db-step-txt dense" if n >= 5 else "db-step-txt"
-            vis_s = _render_module_visual(st, vs, 210 if n >= 4 else 280, 102, bdir, wrap_cls="db-step-vis")
+            vis_w = 224 if n >= 4 else 300
+            vis_h_st = 144 if n >= 4 else 156
+            vis_s = _render_module_visual(st, vs, vis_w, vis_h_st, bdir, wrap_cls="db-step-vis")
             out_html = f'<div class="db-step-out {"accent" if is_f else ""}">{_esc(out_s)}</div>' if out_s else ""
             row_parts.append(
                 f'<div class="{box_cls}" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
@@ -379,9 +381,10 @@ def _render_native_direction_b_structure(
         branches = [b for b in (cs.get("branches") or cs.get("items") or []) if isinstance(b, dict)][:5]
 
         hub_tag = str(hub.get("code") or hub.get("kicker") or ("CORE SYNTHESIS" if not is_div else "CORE ARCHITECTURE"))
-        hub_vis = _render_module_visual(hub, vs, 296, 152, bdir, wrap_cls="db-hub-vis")
+        hub_vis = _render_module_visual(hub, vs, 316, 216, bdir, wrap_cls="db-hub-vis")
+        hub_cls = "db-hub-box has-vis" if hub_vis else "db-hub-box"
         hub_html = (
-            f'<div class="db-hub-box" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
+            f'<div class="{hub_cls}" data-pptx-name="STRUCTURAL_OUTLINE_BOX">'
             f'<div class="db-hub-hdr" data-pptx-name="STRUCTURAL_SOLID_BAR">{_esc(hub_tag)}</div>'
             f'<div class="db-hub-body">'
             f'<div class="db-hub-title">{_esc(str(hub.get("title") or ""))}</div>'
@@ -610,24 +613,24 @@ def _build_css(vs: VisualSystem) -> str:
   table.booktabs-tbl tr:last-child td {{ border-bottom: 2.2px solid var(--primary); }}
 
   /* Cover Editorial — Authoritative Direction B Masthead (45pt H1, 18pt Sub, 15pt Meta, ZERO micro-labels/dashes!) */
-  .cov-left {{ position: absolute; left: 64px; top: 64px; width: 656px; height: 588px; }}
+  .cov-left {{ position: absolute; left: 64px; top: 64px; width: 644px; height: 588px; }}
   .cov-left.wide {{ width: 1152px; }}
   .cov-kicker {{ font-size: 18.5px; font-weight: 700; letter-spacing: 2.0px; color: var(--accent); margin-bottom: 20px; }}
   .cov-h1 {{ font-family: var(--font-cover); font-size: 60px; font-weight: 700; line-height: 1.18; color: var(--primary); margin-bottom: 24px; text-wrap: balance; }}
   .cov-left.wide .cov-h1 {{ max-width: 1040px; }}
-  .cov-sub {{ font-size: 24px; line-height: 1.48; color: var(--muted); max-width: 640px; }}
+  .cov-sub {{ font-size: 24px; line-height: 1.48; color: var(--muted); max-width: 628px; }}
   .cov-left.wide .cov-sub {{ max-width: 960px; }}
   .cov-meta {{
     position: absolute; left: 0; right: 0; bottom: 0;
     border-top: 1.5px solid var(--primary); padding-top: 18px;
-    display: flex; justify-content: space-between; align-items: flex-end; gap: 32px;
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 18px;
   }}
   .cov-meta-col {{ display: flex; flex-direction: column; gap: 6px; }}
-  .cov-meta-v {{ font-size: 20px; font-weight: 700; color: var(--primary); }}
-  .cov-meta-s {{ font-size: 18.5px; color: var(--muted); }}
+  .cov-meta-v {{ font-size: 19px; font-weight: 700; color: var(--primary); white-space: nowrap; }}
+  .cov-meta-s {{ font-size: 18px; color: var(--muted); }}
   .cov-art {{
-    position: absolute; left: 744px; top: 56px; width: 472px; height: 596px;
-    border-left: 1px solid var(--hairline); padding-left: 28px;
+    position: absolute; left: 730px; top: 48px; width: 486px; height: 608px;
+    border-left: 1px solid var(--hairline); padding-left: 24px;
     display: flex; flex-direction: column; justify-content: center; align-items: center;
   }}
   .cov-plate-hdr {{
@@ -748,22 +751,22 @@ def _build_css(vs: VisualSystem) -> str:
   .db-mod-tag {{ font-size: 16.5px; font-weight: 700; color: {_blend(p.paper, p.primary, 0.85)}; white-space: nowrap; }}
   .db-mod-hdr.accent .db-mod-tag {{ color: var(--paper); }}
   .db-mod-body {{ flex: 1; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; background: var(--paper); }}
-  .db-mod-body.has-vis {{ padding: 10px 22px 14px 22px; gap: 10px; }}
-  .db-mod-body.has-vis ul.beamer-list.db-bullets {{ gap: 10px; }}
-  .db-mod-body.has-vis ul.beamer-list.db-bullets li {{ font-size: 19px; line-height: 1.40; }}
+  .db-mod-body.has-vis {{ padding: 8px 20px 10px 20px; gap: 8px; }}
+  .db-mod-body.has-vis ul.beamer-list.db-bullets {{ gap: 8px; }}
+  .db-mod-body.has-vis ul.beamer-list.db-bullets li {{ font-size: 18.8px; line-height: 1.36; }}
   .db-mod-body.compact {{ padding: 14px 16px; gap: 8px; }}
   .db-mod-vis {{
     display: flex; align-items: center; justify-content: center;
-    padding: 4px 4px 10px 4px; border-bottom: 1px solid var(--rule-soft); margin-bottom: 4px; flex-shrink: 0;
+    padding: 2px 2px 8px 2px; border-bottom: 1px solid var(--rule-soft); margin-bottom: 2px; flex-shrink: 0;
   }}
   .db-step-vis {{
     display: flex; align-items: center; justify-content: center;
-    padding: 6px 0 8px 0; margin: 6px 0 8px 0;
+    padding: 4px 0 6px 0; margin: 6px 0 10px 0;
     border-top: 1px solid var(--rule-soft); border-bottom: 1px solid var(--rule-soft);
   }}
   .db-hub-vis {{
     display: flex; align-items: center; justify-content: center;
-    padding: 6px 0 10px 0; border-bottom: 1px solid var(--rule-soft); flex-shrink: 0;
+    padding: 4px 0 8px 0; border-bottom: 1px solid var(--rule-soft); flex-shrink: 0;
   }}
   .db-mod-sub {{ font-size: 18px; font-weight: 700; color: var(--muted); }}
   .db-mod-txt {{ font-size: 19.5px; line-height: 1.46; color: var(--ink); }}
@@ -821,14 +824,15 @@ def _build_css(vs: VisualSystem) -> str:
   /* Direction B Native Hub Architecture (Converge / Diverge — ZERO side-accent slop cards!) */
   .db-hub-wrap {{ flex: 1; display: flex; align-items: stretch; gap: 0; }}
   .db-hub-box {{
-    width: 344px; flex-shrink: 0; border: 1.8px solid var(--primary); background: var(--paper);
-    display: flex; flex-direction: column; align-self: center; min-height: 332px;
+    width: 364px; flex-shrink: 0; border: 1.8px solid var(--primary); background: var(--paper);
+    display: flex; flex-direction: column; align-self: center; min-height: 344px;
   }}
+  .db-hub-box.has-vis {{ align-self: stretch; }}
   .db-hub-hdr {{
     height: 46px; padding: 0 20px; background: var(--primary); color: var(--paper);
     display: flex; align-items: center; font-size: 18.5px; font-weight: 700; letter-spacing: 0.6px; flex-shrink: 0;
   }}
-  .db-hub-body {{ flex: 1; padding: 22px 22px 24px 22px; display: flex; flex-direction: column; gap: 14px; background: var(--paper); }}
+  .db-hub-body {{ flex: 1; padding: 18px 20px 20px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; background: var(--paper); }}
   .db-hub-title {{ font-family: var(--font-display); font-size: 25px; font-weight: 700; line-height: 1.26; color: var(--primary); }}
   .db-hub-txt {{ font-size: 19px; line-height: 1.48; color: var(--ink); }}
   .db-hub-bus {{ width: 68px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 0; }}
@@ -1143,8 +1147,9 @@ def _render_slide_html(
         meta_html = f'<div class="cov-meta">{left_col}{right_col}</div>' if (m_left_v or m_left_s or m_right_v or m_right_s) else ""
         body_parts.append(f'<div class="{left_cls}">{kicker_html}<h1 class="cov-h1">{title_html}</h1>{sub_html}{meta_html}</div>')
         if has_plate:
-            plate_h = 540 if sdata.get("chart_spec") else 576
-            plate_svg = _figure_or_svg(sdata, vs, 440, plate_h, base_dir)
+            plate_h = 540 if sdata.get("chart_spec") else 594
+            plate_w = 432 if sdata.get("chart_spec") else 460
+            plate_svg = _figure_or_svg(sdata, vs, plate_w, plate_h, base_dir)
             if sdata.get("chart_spec"):
                 plate_cap = _esc((sdata.get("chart_spec") or {}).get("plate_title", "FIG. 01 — ARCHITECTURAL PLATE"))
                 plate_scale = _esc((sdata.get("chart_spec") or {}).get("plate_scale", "1 : 200"))
@@ -1455,8 +1460,8 @@ def _render_slide_html(
                     z_inner.append(_fig(zn, max(200, z_w - 44), max(140, est_stage_h - (180 if zn.get("bullets") else 96))))
                     has_vis = True
                 elif zn.get("figure_path") or zn.get("schematic"):
-                    vis_h_px = 114 if (zn.get("bullets") or zn.get("text")) else max(180, est_stage_h - 96)
-                    z_inner.append(_render_module_visual(zn, vs, max(200, z_w - 44), vis_h_px, base_dir, wrap_cls="db-mod-vis"))
+                    vis_h_px = 162 if (zn.get("bullets") or zn.get("text")) else max(220, est_stage_h - 96)
+                    z_inner.append(_render_module_visual(zn, vs, max(240, z_w - 40), vis_h_px, base_dir, wrap_cls="db-mod-vis"))
                     has_vis = True
                 if zn.get("table"):
                     z_inner.append(_render_booktabs_table_html(zn["table"], vs, compact=True))
@@ -1596,8 +1601,8 @@ def _render_slide_html(
         has_tbl = bool(sdata.get("table"))
         r_bullets = list(sdata.get("bullets") or sdata.get("takeaways") or sdata.get("right_bullets") or [])
         if has_fig:
-            fh = 224 if (has_tbl or r_bullets) else 468
-            right_parts.append(_fig(sdata, 604, fh))
+            fh = 276 if (has_tbl or r_bullets) else 472
+            right_parts.append(_fig(sdata, 608, fh))
         if has_tbl:
             right_parts.append(_render_booktabs_table_html(sdata["table"], vs, compact=bool(has_fig or r_bullets)))
         if r_bullets:
